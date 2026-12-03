@@ -61,3 +61,37 @@ than rewriting it to meet a quota.
 
 Describe the current product in public guides. Preserve attribution and license
 notices, and do not add implementation history or unsupported promotional claims.
+
+## Codex and Claude Code development workflow
+
+Apply this repository policy on every development machine. Use the least
+expensive available model that can answer the question. Routine work needs one
+model; use a second model when it can provide independent evidence or own a
+separate task. Use scripts or CI directly for deterministic builds, transfers,
+hash checks and long simulations. Do not restart a healthy job or repeat a
+verified stage without a reason.
+
+- Codex Luna, when available: collect logs and receipts, compare manifests, or
+  run known procedures. Return the command, result and original evidence path.
+- Codex Sol: default for daily engineering. Own scoped features, reproducible
+  bugs, packaging and CI changes. Reproduce the issue when applicable, make a
+  focused change and verify the affected entry point.
+- Claude Sonnet: independently verify release-critical changes on the target
+  platform, or own a separate implementation task end to end. Report what
+  actually ran or loaded, not just what built.
+- Claude Opus: investigate recurring failures when plausible causes imply
+  different fixes. Provide the exact revision, original logs and prior attempts.
+  Ask for the smallest experiment that separates the causes before another
+  expensive build or physical run.
+- Codex Astra: define the plan and acceptance criteria for substantial changes.
+  Use it for architectural or simulator behavior decisions, conflicting evidence
+  and merge or release readiness. Keep approval and existing release gates intact.
+
+The orchestrator owns task assignment and candidate tracking. Assign one writer
+per worktree and one operator per physical test session. Parallelize independent
+work only when writable paths, hardware and acceptance questions do not conflict.
+Each handoff names the exact revision, target machine, existing job or artifact,
+acceptance command and evidence path. Reuse shared artifacts only after verifying
+the SHA-256 or OCI digest and provenance. Match the worker to the required OS,
+GPU or physical hardware; keep production services isolated and use the private
+fleet inventory for machine-specific assignments.
