@@ -179,7 +179,7 @@ jobs:
             --entrypoint bash "$IMAGE_NAME:$IMAGE_TAG" -s < .docker/test-image.sh
       - name: Preserve image test results
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: image-tests-${{ matrix.arch }}-${{ github.run_attempt }}
           path: >-
@@ -267,7 +267,7 @@ jobs:
           python3 extras/release/reuse_image.py record --sha "$SOURCE_SHA" \
             --tree "$SOURCE_TREE" --tag "$IMAGE_TAG" --kind "$PUBLICATION_KIND" \
             --output "$RUNNER_TEMP/image-receipt.json"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: posim-image-receipt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/image-receipt.json
