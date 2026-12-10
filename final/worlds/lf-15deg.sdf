@@ -1,0 +1,131 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sdf xmlns:ns0="http://gazebosim.org" version="1.10">
+  <world name="oculus_tank">
+    <gravity>0 0 0</gravity>
+    <physics name="fixed" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics" />
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster" />
+    <plugin filename="multibeam_sonar_system" name="custom::MultibeamSonarSystem" />
+    <model name="circular_tank">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <mesh>
+              <uri>model://oculus_case2_assets/tank.stl</uri>
+            </mesh>
+          </geometry>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <mesh>
+              <uri>model://oculus_case2_assets/tank.stl</uri>
+            </mesh>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="aluminum_6061_rod">
+      <static>true</static>
+      <pose>0.1423573901 0.0030291940 0.6 1.5707963267948966 0 0.2617993877991494</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <cylinder>
+              <radius>0.0508</radius>
+              <length>0.1778</length>
+            </cylinder>
+          </geometry>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius>0.0508</radius>
+              <length>0.1778</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="oculus">
+      <static>true</static>
+      <pose>-0.4389050007 0 0.6 0 0 0</pose>
+      <link name="sonar_link">
+        <sensor name="multibeam_sonar" type="custom" ns0:type="multibeam_sonar">
+          <always_on>true</always_on>
+          <update_rate>5</update_rate>
+          <topic>/sensor/multibeam_sonar</topic>
+          <visualize>false</visualize>
+          <ns0:multibeam_sonar>
+            <ray degrees="false">
+              <scan>
+                <horizontal>
+                  <beams>256</beams>
+                  <min_angle>-1.1344640137963142</min_angle>
+                  <max_angle>1.1344640137963142</max_angle>
+                </horizontal>
+                <vertical>
+                  <rays>102</rays>
+                  <min_angle>-0.17453292519943295</min_angle>
+                  <max_angle>0.17453292519943295</max_angle>
+                </vertical>
+              </scan>
+              <range>
+                <min>0.1</min>
+                <max>1.9901088322460652</max>
+              </range>
+            </ray>
+            <spec>
+              <verticalFOV>20</verticalFOV>
+              <sonarFreq>1196808.5</sonarFreq>
+              <bandwidth>150368.28396076363</bandwidth>
+              <soundSpeed>1500</soundSpeed>
+              <sourceLevel>170.74726867675781</sourceLevel>
+              <maxDistance>1.9901088322460652</maxDistance>
+              <raySkips>1</raySkips>
+              <sensorGain>0.15149906277656555</sensorGain>
+              <randomizeSpeckleNoise>true</randomizeSpeckleNoise>
+              <writeLog>false</writeLog>
+              <debugFlag>false</debugFlag>
+              <sonarImageRawTopicName>sonar_image_raw</sonarImageRawTopicName>
+              <sonarImageTopicName>sonar_image</sonarImageTopicName>
+              <pointCloudTopicName>geometry/points</pointCloudTopicName>
+              <frameName>oculus/sonar</frameName>
+            </spec>
+          </ns0:multibeam_sonar>
+          <frame_id>oculus/sonar</frame_id>
+        </sensor>
+      </link>
+    </model>
+    <model name="render_trigger">
+      <static>true</static>
+      <pose>0 0 3 0 -1.57079633 0</pose>
+      <link name="link">
+        <sensor name="camera" type="camera">
+          <always_on>true</always_on>
+          <update_rate>5</update_rate>
+          <topic>/oculus_diag_visibility</topic>
+          <camera>
+            <horizontal_fov>1</horizontal_fov>
+            <image>
+              <width>32</width>
+              <height>32</height>
+              <format>R8G8B8</format>
+            </image>
+            <clip>
+              <near>0.1</near>
+              <far>2</far>
+            </clip>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

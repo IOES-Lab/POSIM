@@ -1,6 +1,6 @@
 """Recalculate the three report-selected centerlines and echo metrics on native grids."""
 import csv
-import json
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -15,8 +15,8 @@ def read(path):
         return list(csv.DictReader(f))
 
 
-def write(name, rows):
-    with (OUTPUT/name).open('w',newline='') as f:
+def write(output, name, rows):
+    with (output/name).open('w',newline='') as f:
         writer=csv.DictWriter(f,rows[0],lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
@@ -31,17 +31,25 @@ def model_profile(folder, first):
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--joint-fit',action='store_true',help='Score the final shared material/gain fit on disjoint measured pings')
+    joint=parser.parse_args().joint_fit
+    output=ROOT/'final' if joint else OUTPUT
+    output.mkdir(exist_ok=True)
+    measured_first=100 if joint else 0
     peaks, profiles = [], []
     for case in CASES:
         measured = ROOT/'report-measurements'
         obs = read(measured/f'{case}-profile.csv')
-        gates=read(measured/f'{case}-peaks.csv')
-        for source, first in [('Oculus',0),('WGPU',100),('CUDA',0)]:
+        gates=[row for row in read(measured/f'{case}-repeatability.csv') if int(row['first_ping'])==measured_first]
+        for source, first in [('Oculus',measured_first),('WGPU',100),('CUDA',0)]:
             if source=='Oculus':
                 r=np.array([float(row['range_m']) for row in obs])
-                a=np.array([float(row['mean_code_0_99']) for row in obs])
+                a=np.array([float(row[f'mean_code_{first}_{first+99}']) for row in obs])
             else:
                 folder=(ROOT/'report-cases/results'/case if source=='WGPU' else ROOT/'report-cuda'/case)
+                if joint:
+                    folder=(ROOT/'selected/two-mode-replays/effective_lf_source'/case if source=='WGPU' else ROOT/'final-cuda'/case)
                 r,a=model_profile(folder,first)
             assert np.all(np.isfinite(a)) and np.all(a>=0) and np.all(np.diff(r)>0)
             bg=float(np.median(a[(r>=.80)&(r<=1.20)]))
@@ -60,8 +68,8 @@ def main():
                                   contrast_db=contrast, range_error_mm=1000*(float(r[i])-float(gate['peak_range_m'])),
                                   level_error_db=float(db[i])-float(gate['peak_db']),
                                   contrast_error_db=contrast-float(gate['peak_to_background_db'])))
-    write('peaks.csv',peaks)
-    write('profiles.csv',profiles)
+    write(output,'peaks.csv',peaks)
+    write(output,'profiles.csv',profiles)
 
 
 if __name__=='__main__':

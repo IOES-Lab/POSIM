@@ -1,0 +1,79 @@
+{
+  "actual_speckle_seed": "time(NULL)",
+  "adapter": "Quadro RTX 3000 with Max-Q Design",
+  "backend": "cuda",
+  "case": "lf-30deg",
+  "data_sha256": "ff4ee1e060477974f1608b78caf2cc4d9f7fd1cc75344d9362d5c2dde1db5d75",
+  "disjoint_seed_intervals": true,
+  "distinct_central_complex_frames": 100,
+  "exact_seed_seconds": 100,
+  "executable_sha256": "a89e43e7e532fd0f68419668941f8e21531616f97b0ef2cbb45e1906fe22e675",
+  "fitting_data": "HF 0 degrees and LF +15 degrees; LF +30 degrees withheld",
+  "frames": [
+    0,
+    99
+  ],
+  "frozen_input_parameters": {
+    "attenuation": "0.0040755756145994613",
+    "backend": "wgpu",
+    "bandwidth": "150368.28396076363",
+    "beams": "256",
+    "columns": "256",
+    "frame_index": "3",
+    "frequencies": "400",
+    "gain_v120": "0.15149906277656555",
+    "h_fov": "2.2689280275926285",
+    "max_distance": "1.9901088322460652",
+    "n_output_ranges_api": "0",
+    "output_ranges": "400",
+    "physical": "0",
+    "randomize": "1",
+    "rays": "102",
+    "seed": "12345",
+    "sonar_freq": "1196808.5",
+    "sound_speed": "1500",
+    "source_level": "170.74726867675781",
+    "stamp_ns": "600000000",
+    "stride": "1",
+    "v_fov": "0.3490658503988659"
+  },
+  "input_sha256": {
+    "depth.bin": "04befccac6ea2db5f1c71c558f41dd6c200deab21468837fb21aed292fb75698",
+    "elevation.bin": "ee84f067bacffe3b4679b4b9f58f2e94b44518171bf46f79ee58d73ff07c85a5",
+    "input.txt": "1d0b6eeefe6a8a6ffc3f3b94e78a62b3f314138d65bea0645f1c48b9152452a3",
+    "matrix.bin": "5099becf3a7aae9775747a3cb19f25c6e1a7b05d87c4b54fe24f4aa790d9d915",
+    "normal.bin": "d122bcc2c4e47421e1c4f7959fde707740dca27b9473dee33bcc9bfe8f78b8ea",
+    "ranges.bin": "76196132b47517e73407966e891ac7282193b8b7c2837dc95695f41596ed99e5",
+    "receiver.bin": "d004645c42709585a2a3a7ba9760952e65ec570be67250af3ea55bc36885d82a",
+    "reflectivity.bin": "eb7afd8c449a10310511c3e0ceaed9f417cc4be34f10419da306fbd1eee7ca85",
+    "window.bin": "6f98f16ba84289cc513d3913b0e2055bd28fd12e23a48f141d679cd57a88451b"
+  },
+  "peaks": {
+    "rod": {
+      "db": 41.31669113545587,
+      "index": 111,
+      "mean_amplitude": 116.3682643424088,
+      "range_m": 0.5536406636238098
+    },
+    "wall": {
+      "db": 46.26647203194952,
+      "index": 324,
+      "mean_amplitude": 205.74230524870967,
+      "range_m": 1.616032361984253
+    }
+  },
+  "pings": 100,
+  "range_gates_m": {
+    "rod": [
+      0.5,
+      0.62
+    ],
+    "wall": [
+      1.54,
+      1.68
+    ]
+  },
+  "seed_second_max": 1796925423,
+  "seed_second_min": 1796925324,
+  "source_revision": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba"
+}

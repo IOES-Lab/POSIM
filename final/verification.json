@@ -1,0 +1,23 @@
+[
+  {
+    "case": "hf-0deg",
+    "frame": 3,
+    "cells": 179968,
+    "relative_complex_l2": 2.2957997167518243e-05,
+    "limit": 0.0002
+  },
+  {
+    "case": "lf-15deg",
+    "frame": 3,
+    "cells": 102400,
+    "relative_complex_l2": 1.2908315733705896e-05,
+    "limit": 0.0002
+  },
+  {
+    "case": "lf-30deg",
+    "frame": 3,
+    "cells": 102400,
+    "relative_complex_l2": 1.292844165068301e-05,
+    "limit": 0.0002
+  }
+]

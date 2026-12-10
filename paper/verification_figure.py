@@ -7,9 +7,9 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import numpy as np
 
-DATA = Path(__file__).resolve().parents[1]/'selected'
+DATA = Path(__file__).resolve().parents[1]/'final'
 CASES = ('hf-0deg','lf-15deg','lf-30deg')
-CONDITIONS = ('2.10 MHz · 0°','1.20 MHz · 15°','1.20 MHz · 30°')
+CONDITIONS = ('2.10 MHz · 0° · fit repeat','1.20 MHz · 15° · fit repeat','1.20 MHz · 30° · held out')
 SOURCES = ('Oculus','WGPU','CUDA')
 STYLE = {
     'Oculus': dict(color='#9aaeb8',linewidth=2.4),
@@ -59,16 +59,16 @@ def manuscript_figure(verification_panel):
     ax.set_title('A   Numerical verification · physical model',loc='left',fontsize=10)
     ax.legend(loc='center',bbox_to_anchor=(.48,.52),ncol=1,frameon=False,fontsize=7.2)
     b=fig.add_subplot(top[1])
-    colors={'Oculus':'#91a5b1','WGPU':'#00658b','CUDA':'#ba5316'}
-    for idx,source in enumerate(SOURCES):
+    for source, marker, color, offset in [('WGPU','o','#00658b',-.07),('CUDA','x','#ba5316',.07)]:
         for ti,target in enumerate(('rod','wall')):
-            val=[float(next(r['contrast_db'] for r in peaks if r['case']==c and r['target']==target and r['source']==source)) for c in CASES]
-            pos=np.arange(3)*2.8 + ti + (idx-1)*.12
-            b.plot(pos,val,marker=('_','o','x')[idx],color=colors[source],lw=0,ms=(9,4.8,5.3)[idx])
+            errors=[float(next(r['level_error_db'] for r in peaks if r['case']==case and r['source']==source and r['target']==target)) for case in CASES]
+            pos=np.arange(3)*2.8+ti+offset
+            b.plot(pos,errors,marker=marker,color=color,lw=0,ms=5.3)
     b.set_xticks([.5,3.3,6.1],['HF 0°','LF 15°','LF 30°'])
-    b.set_ylabel('Peak above tank background (dB)')
+    b.set_ylabel('Model minus experiment (dB)')
+    b.axhline(0,color='#91a5b1',linewidth=1.6)
     b.set_xlim(-.5,7.1);b.grid(axis='y',alpha=.2)
-    b.set_title('B   Rod (left) and wall (right) contrasts',loc='left',fontsize=10)
+    b.set_title('B   Rod (left) and wall (right) peak errors',loc='left',fontsize=10)
     legend(fig.add_subplot(gs[1]))
     for j,(bounds,label) in enumerate([((.45,.62),'Rod region'),((1.54,1.69),'Tank wall')]):
         level=[]
@@ -99,7 +99,7 @@ def full_profiles():
     for i,case in enumerate(CASES):
         ax=fig.add_subplot(gs[i+1])
         range_panel(ax,rows,case,(.10,1.85),(.8,1.2))
-        ax.set_title(CONDITIONS[i]+(' · HF calibration repeat' if i==0 else ' · fixed-parameter transfer'),loc='left',fontsize=10)
+        ax.set_title(CONDITIONS[i],loc='left',fontsize=10)
         ax.set_ylabel('Echo level (dB re 1 code)')
         ax.text(1.0,.025,'Background interval',ha='center',va='bottom',
                 transform=ax.get_xaxis_transform(),fontsize=8)
