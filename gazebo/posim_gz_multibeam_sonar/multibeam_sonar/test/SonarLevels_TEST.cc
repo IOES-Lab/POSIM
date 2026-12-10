@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 #include "AcousticReadout.hh"
@@ -93,6 +94,64 @@ auto Backend(const std::string & name, const SonarComputeInput & input)
   auto backend = CreateComputeBackend(name, input);
   Require(backend && backend->Name() == name, "Requested backend is unavailable: " + name);
   return backend;
+}
+
+void CheckCpuBeamCorrection()
+{
+  SingleEcho echo(4, 3);
+  // Three vertical rays make the phase at a given row equal across the four beams.
+  // Bin 0 stays empty, bin 1 has two equal weak echoes, and bin 2 has four.
+  echo.input.sensorGain = 1e-20f;
+  const float step = echo.input.soundSpeed / (2 * echo.input.bandwidth);
+  echo.depth.setTo(16.f);
+  echo.depth.row(1).setTo(2 * step);
+  echo.depth.at<float>(0, 0) = echo.depth.at<float>(0, 2) = step;
+  echo.window[0] = -1.f;
+  auto backend = Backend("cpu", echo.input);
+  SonarComputeOutput raw;
+  echo.input.beamCorrector = nullptr;
+  Require(backend->Compute(echo.input, raw), "Uncorrected CPU frame failed");
+  Require(raw.At(0, 1) != std::complex<float>{}, "Missing weak reference echo");
+
+  for (int b = 0; b < echo.input.nBeams; ++b)
+  {
+    for (int k = 0; k < echo.input.nBeams; ++k)
+    {
+      echo.rows[b][k] = static_cast<float>(b - k + 1);
+    }
+  }
+  echo.input.beamCorrector = echo.rows.data();
+  auto check = [&]()
+  {
+    SonarComputeOutput corrected;
+    Require(backend->Compute(echo.input, corrected), "Corrected CPU frame failed");
+    auto same = [](float a, float b)
+    { return (a == b && std::signbit(a) == std::signbit(b)) || (std::isnan(a) && std::isnan(b)); };
+    for (int b = 0; b < echo.input.nBeams; ++b)
+    {
+      for (int f = 0; f < echo.input.nFreq; ++f)
+      {
+        std::complex<float> expected{};
+        for (int k = 0; k < echo.input.nBeams; ++k)
+        {
+          expected += raw.At(k, f) * echo.rows[b][k];
+        }
+        const auto actual = corrected.At(b, f);
+        Require(
+          same(actual.real(), expected.real()) && same(actual.imag(), expected.imag()),
+          "CPU beam correction changed an ordered complex sum");
+      }
+    }
+  };
+  check();
+  echo.rows[0][0] = std::numeric_limits<float>::infinity();
+  echo.rows[2][1] = std::numeric_limits<float>::quiet_NaN();
+  check();
+
+  echo.depth.setTo(16.f);
+  echo.rows[1] = nullptr;
+  SonarComputeOutput output;
+  Require(!backend->Compute(echo.input, output), "CPU accepted a null matrix row on an empty ping");
 }
 
 void CheckIncidenceAndGain(const std::string & name)
@@ -208,6 +267,10 @@ int main(int argc, char ** argv)
     }
     else
     {
+      if (name == "cpu")
+      {
+        CheckCpuBeamCorrection();
+      }
       CheckIncidenceAndGain(name);
       CheckBeamCount(name);
     }

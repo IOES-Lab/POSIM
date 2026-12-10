@@ -139,25 +139,50 @@ public:
     // Apply beam correction matrix when available.
     if (input.beamCorrector)
     {
-      std::vector<std::complex<float>> corrected = output.beamSpectrum;
+      bool finiteWeights = true;
       for (int b = 0; b < input.nBeams; ++b)
       {
-        if (!input.beamCorrector[b])
+        const float * weights = input.beamCorrector[b];
+        if (!weights)
         {
           return false;
         }
-        for (int f = 0; f < input.nFreq; ++f)
+        finiteWeights =
+          finiteWeights &&
+          std::all_of(weights, weights + input.nBeams, [](float w) { return std::isfinite(w); });
+      }
+
+      struct BeamSample
+      {
+        int beam;
+        std::complex<float> pressure;
+      };
+      std::vector<BeamSample> samples;
+      samples.reserve(input.nBeams);
+      for (int f = 0; f < input.nFreq; ++f)
+      {
+        // Snapshot this range before overwriting it. Keep beam order and retain
+        // zero terms for nonfinite weights, where zero times infinity or NaN is NaN.
+        samples.clear();
+        for (int k = 0; k < input.nBeams; ++k)
         {
-          std::complex<float> accum{0.0f, 0.0f};
-          for (int k = 0; k < input.nBeams; ++k)
+          const auto pressure = output.At(k, f);
+          if (pressure != std::complex<float>{} || !finiteWeights)
           {
-            const float w = input.beamCorrector[b][k];
-            accum += output.At(k, f) * w;
+            samples.push_back({k, pressure});
           }
-          corrected[static_cast<size_t>(b) * input.nFreq + f] = accum;
+        }
+        for (int b = 0; b < input.nBeams; ++b)
+        {
+          const float * weights = input.beamCorrector[b];
+          std::complex<float> accum{};
+          for (const auto & sample : samples)
+          {
+            accum += sample.pressure * weights[sample.beam];
+          }
+          output.At(b, f) = accum;
         }
       }
-      output.beamSpectrum.swap(corrected);
     }
 
     const auto stop = std::chrono::high_resolution_clock::now();
