@@ -17,6 +17,17 @@ Für das Standardmodell mit Strahlenraster versucht `auto` die Backends in der R
 
 Wähle `wgpu`, um die Empfangsbreite unabhängig vom Strahlenraster festzulegen. Füge dazu `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>` in `<spec>` ein. Das Beispiel setzt die volle Halbwertsbreite der Leistung auf 0,02 Radiant. Der Fächer muss symmetrisch und auf jeder Achse schmaler als 180° sein.
 
+Bei einer positiven Breite helfen diese Meldungen, das Startverhalten einzuordnen.
+
+| Backend | Verhalten bei positiver Breite |
+| --- | --- |
+| `cuda` | Weist das zweite Empfangsmodell zurück und meldet `CUDA backend requested but failed to initialize.` |
+| `auto` | Wählt WGPU, wenn dessen Initialisierung gelingt, und meldet `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`. Andernfalls erscheint `No backend supports the configured readout.` und der Sensor startet nicht. |
+| `wgpu` | Ist WGPU nicht verfügbar, scheitert die Prüfung des physikalischen Empfangsmodells. Im Protokoll stehen `Physical readout probe failed` und `WGPU backend requested but FAILED to initialize.` Der Sensor startet nicht. |
+| `cpu` | Weist den Sensor beim Laden zurück und meldet `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.` |
+
+Wenn `cuda`, `auto` oder `wgpu` das Empfangsmodell nicht initialisieren kann, meldet der Sensor `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` Dabei steht `BACKEND` für die gewählte Einstellung und `N` für die interne Zahl der Frequenzwerte. Gazebo entfernt den Sensor. Die übrigen Sensoren und die Simulation laufen weiter.
+
 ## Sonarpakete bauen {#build-the-sonar-packages}
 
 Ausgangspunkt ist die [Installation aus dem Quellcode](install.md) mit allen Abhängigkeiten. `wgpu_vendor` baut die Rust-Bibliothek auch für CPU-Betrieb. Prüfe Rust und Cargo; fehlen sie, folge der [offiziellen Installationsanleitung](https://www.rust-lang.org/tools/install).
@@ -89,11 +100,11 @@ Der Entfernungsabstand ist `soundSpeed / (2 × bandwidth)`; das Raster hat `ceil
 
 WGPU erhält die angeforderte Transformationslänge auch bei Nicht-Zweierpotenzen und wählt die FFT-Stufen automatisch. Größere Reichweite und Bandbreite erhöhen Speicherbedarf und Rechenaufwand. Im Standardraster ordnet CPU Echos der nächsten Entfernungszelle zu; GPU verarbeitet im Frequenzbereich. Vergleiche beim Backendwechsel auch Amplitude und Entfernungsantwort.
 
-In allen Backends folgt die Echoamplitude `√μ × cos θ × sensorGain`. Dabei ist μ das Reflexionsvermögen (0,001) und θ der Einfallswinkel zur Oberflächennormalen. Auf der Strahlachse beträgt der Gewinn des Strahlmusters 1.
+Bei einer dem Sensor zugewandten Fläche geht der Faktor `√μ × cos θ × sensorGain` in allen Backends in die Echoamplitude ein. Dabei ist μ das Reflexionsvermögen (0,001) und θ der Einfallswinkel zur Oberflächennormalen. Auf der Strahlachse beträgt der Gewinn des Strahlmusters 1.
 
 ## Vergleich reproduzierbar aufzeichnen
 
-Lass den Renderer warmlaufen. Schalte `writeLog` und `debugFlag` für Durchsatzmessungen aus; zeichne getrennt mit [CSV](sonar.md) oder [ROS](visualization.md) auf. Bei CUDA hält `randomizeSpeckleNoise=false` das Specklemuster mit Startwert 1234 fest. WGPU erzeugt das Specklemuster für jedes Bild mit Philox neu (Startwert 12345). Das CPU-Backend verwendet ein festes Phasenmuster.
+Lass den Renderer warmlaufen. Schalte `writeLog` und `debugFlag` für Durchsatzmessungen aus; zeichne getrennt mit [CSV](sonar.md) oder [ROS](visualization.md) auf. Bei CUDA hält `randomizeSpeckleNoise=false` das Specklemuster mit Startwert 1234 fest. Bei `true` liest CUDA für jede Berechnung die Systemzeit mit Sekundenauflösung als Startwert. WGPU erzeugt das Specklemuster für jedes Bild mit Philox neu (Startwert 12345). Das CPU-Backend verwendet ein festes Phasenmuster.
 
 Bewahre SDF, POSIM-Revision, Backend/Adapter, Treiber-/Toolkit-Versionen, Bildzeit, Empfangsrate, Echtzeitfaktor und Speichernutzung auf. Vergleiche rohe Intensitäts-/Entfernungsdaten zusätzlich zu Screenshots. Die [Quellenangaben](citation.md) nennen das Forschungsmodell.
 
@@ -101,7 +112,7 @@ Bewahre SDF, POSIM-Revision, Backend/Adapter, Treiber-/Toolkit-Versionen, Bildze
 
 {{MEDIA:sonar-tuning}}
 
-Die Stufen umfassen Strahlsummierung, Strahlkorrektur und FFT. WGPU und CUDA wenden ein Hamming-Fenster auf die Empfangsspektren an. Das CPU-Backend wendet ein Hamming-Fenster entlang der Entfernungszellen an. Miss Berechnung und Speichertransfers getrennt. Abbildung: POSIM Notion Wiki.
+Die Stufen umfassen Strahlsummierung, Strahlkorrektur und FFT. Beim Empfangsmodell mit Strahlenraster wenden WGPU und CUDA dasselbe periodische Hamming-Fenster auf die Empfangsspektren an. Das CPU-Backend wendet es entlang der Entfernungszellen an. Miss Berechnung und Speichertransfers getrennt. Abbildung: POSIM Notion Wiki.
 
 Mit dem getesteten macOS-SDK von Gazebo Sim 10.5 können Welten mit Sonar als einzigem Sensor bei der Ogre2-Initialisierung abstürzen. Fügen Sie bei diesem SDK eine kleine integrierte Kamera zur Welt hinzu.
 

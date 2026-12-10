@@ -17,6 +17,17 @@ Use the [prepared POSIM terminals](terminals.md). Edit, build and run inside the
 
 To set the receive beamwidth independently of the ray grid, select `wgpu` and add `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>` inside `<spec>`. This example sets the full width at half maximum power to 0.02 rad. Keep the fan symmetric and narrower than 180° on each axis.
 
+For a positive width, use this startup behavior to interpret the logs.
+
+| Backend | Result with a positive width |
+| --- | --- |
+| `cuda` | Rejects the second receive model. The factory reports `CUDA backend requested but failed to initialize.` |
+| `auto` | Selects WGPU if it initializes and reports `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`. Otherwise it reports `No backend supports the configured readout.` and the sensor fails to start. |
+| `wgpu` | If WGPU is unavailable, the physical readout probe fails. The log shows `Physical readout probe failed` and `WGPU backend requested but FAILED to initialize.` The sensor fails to start. |
+| `cpu` | Rejects the sensor during load and reports `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.` |
+
+When `cuda`, `auto` or `wgpu` fails to initialize the configured readout, the sensor reports `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` Here `BACKEND` is the requested selection and `N` is the internal frequency count. Gazebo removes the failed sensor. Other sensors and the simulation keep running.
+
 ## Build the sonar packages
 
 Start from a [source installation](install.md) with its dependencies installed. The `wgpu_vendor` package builds the Rust library, including for CPU use. Confirm that Rust and Cargo are available; install them using [Rust's installation instructions](https://www.rust-lang.org/tools/install) if needed.
@@ -118,11 +129,11 @@ Range spacing is `soundSpeed / (2 × bandwidth)`. The published grid has `ceil(m
 
 WGPU preserves the requested transform length, including non-powers of two, and selects FFT stages automatically. Longer ranges and larger bandwidths increase memory and work. In the default grid-based mode, CPU assigns returns to the nearest physical range bin; GPU paths use frequency-domain processing. Treat backend comparisons as separate measurements, including amplitude and range response.
 
-All backends use `√μ × cos θ × sensorGain` for echo amplitude, with reflectivity μ = 0.001 and incidence angle θ measured from the surface normal. The beam pattern has unit gain on axis.
+For a front-facing surface, all backends include the factor `√μ × cos θ × sensorGain` in the echo amplitude. Reflectivity μ is 0.001, and θ is the incidence angle measured from the surface normal. The beam pattern has unit gain on axis.
 
 ## Record a repeatable comparison
 
-Warm up rendering. Keep `writeLog` and `debugFlag` off for throughput measurements; record data separately using the [sonar CSV workflow](sonar.md) or [ROS recording guide](visualization.md). On CUDA, `randomizeSpeckleNoise=false` keeps the speckle pattern fixed with seed 1234. WGPU redraws speckle each frame with Philox (seed 12345). CPU uses a fixed phase pattern.
+Warm up rendering. Keep `writeLog` and `debugFlag` off for throughput measurements; record data separately using the [sonar CSV workflow](sonar.md) or [ROS recording guide](visualization.md). On CUDA, `randomizeSpeckleNoise=false` keeps the speckle pattern fixed with seed 1234. With `true`, CUDA takes its seed from the wall clock for each calculation, at one-second resolution. WGPU redraws speckle each frame with Philox (seed 12345). CPU uses a fixed phase pattern.
 
 Save the SDF, POSIM revision, selected backend/adapter, driver/toolkit versions, frame time, received rate, real-time factor and memory usage. Compare raw intensity/range data as well as screenshots. The [citation page](citation.md) identifies the research model.
 
@@ -130,7 +141,7 @@ Save the SDF, POSIM revision, selected backend/adapter, driver/toolkit versions,
 
 <figure><a href="{{ASSET_PREFIX}}media/notion/sonar-optimization-a26c9419.png"><img width="1049" height="554" src="{{ASSET_PREFIX}}media/notion/sonar-optimization-a26c9419.png" alt="GPU stages in sonar processing" loading="lazy" decoding="async"></a><figcaption>GPU stages in sonar processing</figcaption></figure>
 
-GPU processing includes ray summation, beam correction and FFT stages. WGPU and CUDA apply a Hamming window to the beam spectra. CPU uses a Hamming window along the range bins. Profile computation and memory transfers separately. Figure: POSIM Notion Wiki.
+GPU processing includes ray summation, beam correction and FFT stages. With the ray-grid receive model, WGPU and CUDA apply the same periodic Hamming window to the beam spectra. CPU applies it along the range bins. Profile computation and memory transfers separately. Figure: POSIM Notion Wiki.
 
 Sonar-only worlds can crash during Ogre2 initialization with the tested Gazebo Sim 10.5 macOS SDK. Include a small built-in camera in the world when using that SDK.
 

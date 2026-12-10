@@ -17,6 +17,17 @@
 
 要独立于射线网格设置接收波束宽度，请选择 `wgpu`，并在 `<spec>` 中添加 `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>`。此例将功率半高全宽设为 0.02 弧度。请保持视场对称，各轴的宽度均须小于 180°。
 
+宽度为正时，可根据下表查看启动日志。
+
+| 后端 | 宽度为正时的行为 |
+| --- | --- |
+| `cuda` | 拒绝第二种接收模型，并输出 `CUDA backend requested but failed to initialize.`。 |
+| `auto` | WGPU 初始化成功时，选择 WGPU 并输出 `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`。否则输出 `No backend supports the configured readout.`，传感器无法启动。 |
+| `wgpu` | WGPU 不可用时，物理接收模型探测失败，日志会输出 `Physical readout probe failed` 和 `WGPU backend requested but FAILED to initialize.`，传感器无法启动。 |
+| `cpu` | 在加载传感器时拒绝此设置，并输出 `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.`。 |
+
+`cuda`、`auto` 或 `wgpu` 无法初始化所配置的接收模型时，传感器会输出 `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).`，其中 `BACKEND` 是指定的后端，`N` 是内部频率采样数。Gazebo 会移除初始化失败的传感器，其他传感器和仿真继续运行。
+
 ## 编译声呐包 {#build-the-sonar-packages}
 
 先完成[源码安装](install.md)及其依赖安装。即使使用 CPU，`wgpu_vendor` 也会编译 Rust 库。检查 Rust 和 Cargo；若未安装，请按 [Rust 官方说明](https://www.rust-lang.org/tools/install)操作。
@@ -89,11 +100,11 @@ Linux 容器需在主机配置 [NVIDIA Container Toolkit](https://docs.nvidia.co
 
 WGPU 保留请求的变换长度，包括非 2 的幂长度，并自动选择 FFT 阶段。增大距离和带宽会增加内存与计算量。在默认网格模式下，CPU 将回波分配到最近的距离单元；GPU 在频域中处理。比较后端时，还应分别测量幅值和距离响应。
 
-所有后端的回波幅值均遵循 `√μ × cos θ × sensorGain`。μ 为反射率（0.001），θ 为相对表面法线的入射角。波束方向图的轴向增益为 1。
+对于朝向传感器的表面，所有后端在计算回波幅值时都会乘以因子 `√μ × cos θ × sensorGain`。μ 为反射率（0.001），θ 为相对表面法线的入射角。波束方向图的轴向增益为 1。
 
 ## 记录可复现的对比
 
-等待渲染稳定后再测量。测试吞吐量时关闭 `writeLog` 和 `debugFlag`，使用 [CSV](sonar.md) 或 [ROS](visualization.md) 另行记录数据。在 CUDA 上，`randomizeSpeckleNoise=false` 使用种子 1234 固定散斑图样。WGPU 使用种子为 12345 的 Philox，每帧重新生成散斑。CPU 使用固定的相位模式。
+等待渲染稳定后再测量。测试吞吐量时关闭 `writeLog` 和 `debugFlag`，使用 [CSV](sonar.md) 或 [ROS](visualization.md) 另行记录数据。在 CUDA 上，`randomizeSpeckleNoise=false` 使用种子 1234 固定散斑图样。设为 `true` 时，CUDA 每次计算都读取实际时钟，以秒为单位取种子。WGPU 使用种子为 12345 的 Philox，每帧重新生成散斑。CPU 使用固定的相位模式。
 
 保存 SDF、POSIM 版本、后端与适配器、驱动和工具包版本、每帧耗时、接收频率、实时因子及内存用量。除了截图，还应比较原始强度与距离数据。研究模型来源见[引用说明](citation.md)。
 
@@ -101,7 +112,7 @@ WGPU 保留请求的变换长度，包括非 2 的幂长度，并自动选择 FF
 
 {{MEDIA:sonar-tuning}}
 
-处理包括射线求和、波束校正和 FFT 等阶段。WGPU 和 CUDA 在波束频谱上应用汉明窗。CPU 沿距离单元应用汉明窗。请分别测量计算与内存传输耗时。图片来源：POSIM Notion Wiki。
+处理包括射线求和、波束校正和 FFT 等阶段。使用射线网格接收模型时，WGPU 和 CUDA 在波束频谱上应用相同的周期型汉明窗。CPU 沿距离单元应用此窗。请分别测量计算与内存传输耗时。图片来源：POSIM Notion Wiki。
 
 使用经过测试的 Gazebo Sim 10.5 macOS SDK 时，仅有声呐的世界可能在初始化 Ogre2 时崩溃。使用该 SDK 时，请在世界中加入一个小型内置摄像头。
 

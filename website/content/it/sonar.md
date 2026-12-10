@@ -22,7 +22,11 @@ Gazebo fornisce la geometria della scena. Il modello stima le normali delle supe
 
 Con `spec/receiveDirectivityBeamWidth` maggiore di zero e minore di π radianti, WGPU usa il secondo modello di ricezione. Il modello usa le coordinate XYZ misurate da una camera di profondità che copre tutto il campo del sonar. Campioni geometrici, direzioni riceventi e uscite in distanza sono indipendenti. Le celle con centro nel campo ne ripartiscono l'intero angolo solido; le loro aree di superficie proiettate e la risposta ricevente con segno determinano i contributi ai fasci. Il modello usa un impulso Hamming in banda base, con larghezza di banda fissa e picco unitario. L'intervallo di calcolo interno è più lungo dell'intervallo di distanza pubblicato. Il passo di uscita è `soundSpeed / (2 × bandwidth)`; la lunghezza di calcolo non determina il guadagno dell'impulso. L'intervallo di guardia interno non viene pubblicato e non cambia questo passo.
 
-`ray/scan/horizontal/samples` definisce le colonne geometriche, `ray/scan/vertical/rays` le righe dell'immagine e `beams` le direzioni riceventi. La modalità fisica richiede un campo simmetrico inferiore a 180° su ogni asse. I limiti di distanza sono radiali; i pixel fuori dal campo o dai limiti hanno XYZ non valide nella nuvola organizzata. `spec/receiveDirectivityBeamWidth` indica la larghezza totale a metà potenza in radianti. Se ometti il valore o lo imposti a 0, la distanza angolare tra i fasci segue il passo della griglia dei raggi. Per una larghezza positiva, seleziona esplicitamente `wgpu`. Il backend CPU rifiuta questa configurazione all'avvio. Non esiste un limite fisso di 4096 campioni di frequenza; le griglie grandi restano soggette alle risorse del motore e alle dimensioni rappresentabili. I coefficienti di diffusione sono generati per immagine e cella geometrica. Il modello descrive echi in banda base, senza propagazione della fase portante né calibrazione dell'ampiezza dell'hardware.
+`ray/scan/horizontal/samples` definisce le colonne geometriche, `ray/scan/vertical/rays` le righe dell'immagine e `beams` le direzioni riceventi. La modalità fisica richiede un campo simmetrico inferiore a 180° su ogni asse. I limiti di distanza sono radiali; i pixel fuori dal campo o dai limiti hanno XYZ non valide nella nuvola organizzata.
+
+`receiveDirectivityBeamWidth` indica la larghezza totale a metà potenza. Il valore deve essere finito e compreso nell'intervallo `[0, π)` radianti, indipendentemente dal valore di `degrees` nella scansione. Un valore negativo, uguale a π o maggiore impedisce il caricamento del sensore. Se ometti il valore o lo imposti a 0, si usa il passo della griglia dei raggi. In questa modalità, `samples` assume per impostazione predefinita il valore di `beams` e i due valori devono coincidere. Il backend CPU rifiuta una larghezza positiva al caricamento del sensore.
+
+Non esiste un limite fisso di 4096 campioni di frequenza; le griglie grandi restano soggette alle risorse del motore e alle dimensioni rappresentabili. I coefficienti di diffusione sono generati per immagine e cella geometrica. Il modello descrive echi in banda base, senza propagazione della fase portante né calibrazione dell'ampiezza dell'hardware.
 
 ## Controllare i dati
 
@@ -58,7 +62,7 @@ L'esempio richiede 512 fasci orizzontali su circa 130°, 300 raggi verticali su 
 | `sourceLevel` | Livello della sorgente, dB | 220 | 220 |
 | `maxDistance` | Distanza di elaborazione, m; da allineare alla portata dei raggi | 60 | 10 |
 | `raySkips` | Passo di campionamento verticale; intero positivo | 10 | 10 |
-| `sensorGain` | Fattore lineare che moltiplica l'ampiezza degli echi in tutti i backend e in entrambi i modelli di ricezione | 1 | 1 |
+| `sensorGain` | Fattore lineare finito e non negativo che moltiplica l'ampiezza degli echi in tutti i backend e modelli di ricezione supportati | 1 | 1 |
 | `receiveDirectivityBeamWidth` | Larghezza totale a metà potenza, in radianti. Con 0 si usa il passo della griglia dei raggi. Un valore maggiore di 0 e minore di π seleziona il modello di ricezione WGPU descritto sopra. | 0 | Omesso |
 | `randomizeSpeckleNoise` | Solo CUDA. Con `false`, il motivo di speckle resta fisso con il seme 1234. Con `true`, il seme deriva dall'orologio di sistema. | false | true |
 | `pointCloudTopicName` | Suffisso del topic Gazebo della nuvola di punti | `point_cloud` | Uguale |
@@ -70,7 +74,7 @@ L'esempio richiede 512 fasci orizzontali su circa 130°, 300 raggi verticali su 
 | `debugFlag` | Messaggi diagnostici nella console | false | false |
 | `plotScaler` | Letto e stampato, ma non usato nella generazione dell'immagine | 10 | Non specificato |
 
-I modelli di sonar BlueView P900 e BlueROV2 Heavy inclusi usano `sensorGain=1`. Raddoppiare `sensorGain` raddoppia l'ampiezza grezza degli echi e aumenta il livello di circa 6,02 dB. La visualizzazione normalizza ogni fotogramma al suo valore massimo. Per confrontare i livelli, usa gli echi grezzi o i file CSV.
+I modelli di sonar BlueView P900 e BlueROV2 Heavy inclusi usano `sensorGain=1`. Raddoppiare `sensorGain` raddoppia l'ampiezza grezza degli echi e aumenta il livello di circa 6,02 dB. La visualizzazione copre i 60 dB sotto il massimo di ciascun fotogramma. Il topic ROS grezzo pubblica il livello `20 × log10(|return|)` in dB senza normalizzazione. Il log CSV conserva gli echi complessi.
 
 ### Topic e sistemi di riferimento
 
@@ -92,9 +96,9 @@ Disattiva la registrazione quando misuri le prestazioni, a meno che faccia parte
 
 | Scelta | Comportamento |
 | --- | --- |
-| `auto` | Scelta predefinita. Con la griglia dei raggi, prova CUDA, WGPU e CPU, in quest'ordine. |
+| `auto` | Scelta predefinita. Con la griglia dei raggi, prova CUDA, WGPU e CPU, in quest'ordine. Con una larghezza positiva può avviarsi solo WGPU. |
 | `wgpu` | Usa un adattatore Vulkan/Metal compatibile; se manca, il sensore non si inizializza |
-| `cuda` | Richiede GPU NVIDIA e backend CUDA compilato e installato; l'inizializzazione fallisce se non sono disponibili |
+| `cuda` | Richiede una GPU NVIDIA e il backend CUDA compilato e installato. Con una larghezza positiva l'inizializzazione fallisce. |
 | `cpu` | Calcola gli echi sulla CPU; il rendering di Gazebo resta necessario |
 
 L'esempio dedicato accetta `compute_backend`; gli altri avvii leggono `POSIM_SONAR_COMPUTE_BACKEND`. Controlla la riga `Using sonar compute backend:` all'avvio. La guida [Configurare il sonar](sonar-tuning.md) spiega la scelta dell'adattatore, i requisiti e le differenze numeriche.

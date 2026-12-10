@@ -43,7 +43,11 @@ Gazebo supplies scene geometry. The sonar model estimates surface normals, compu
 
 With a positive `spec/receiveDirectivityBeamWidth` below π radians, WGPU uses the second receive model. It uses XYZ measured by a depth camera that covers the complete sonar fan. Geometry samples, receiver directions and range outputs are independent. Cells with centers inside the fan partition its full solid angle; their projected surface areas and signed receive response determine the beam contributions. A fixed-bandwidth, unit-peak baseband Hamming pulse uses a longer internal calculation interval than the published range interval. Range spacing is `soundSpeed / (2 × bandwidth)`; calculation length does not set pulse gain.
 
-Set `ray/scan/horizontal/samples` for geometry columns, `ray/scan/vertical/rays` for image rows and `beams` for receiver directions. The physical mode requires a symmetric fan narrower than 180° on each axis. Range limits are radial; pixels outside the fan or range limits have invalid XYZ in the organized point cloud. `spec/receiveDirectivityBeamWidth` specifies the full width at half maximum power, in radians. Omit it or set it to 0 to tie the beams to the ray grid. For a positive width, select `wgpu` explicitly. The CPU backend rejects this configuration at initialization. There is no fixed 4096-sample frequency cap. Larger grids remain subject to backend resource limits and representable dimensions. The internal guard interval is not published and does not change the output spacing. Scattering coefficients are generated per frame and geometry cell. This model represents baseband returns; carrier-phase propagation and hardware amplitude calibration are not provided.
+Set `ray/scan/horizontal/samples` for geometry columns, `ray/scan/vertical/rays` for image rows and `beams` for receiver directions. The physical mode requires a symmetric fan narrower than 180° on each axis. Range limits are radial; pixels outside the fan or range limits have invalid XYZ in the organized point cloud.
+
+`receiveDirectivityBeamWidth` is the full width at half maximum power. It must be finite and in `[0, π)` radians, regardless of the scan's `degrees` setting. Negative values, π and larger values prevent the sensor from loading. Omit it or set it to 0 to use the ray-grid spacing. In that mode, `samples` defaults to `beams` and must match it. CPU rejects a positive width during sensor load.
+
+There is no fixed 4096-sample frequency cap. Larger grids remain subject to backend resource limits and representable dimensions. The internal guard interval is not published and does not change the output spacing. Scattering coefficients are generated per frame and geometry cell. This model represents baseband returns; carrier-phase propagation and hardware amplitude calibration are not provided.
 
 ## Sensor configuration
 
@@ -131,7 +135,7 @@ The actual received rate depends on computation and rendering. Read [the sensor 
 | `sourceLevel` | Source level, dB | 220 | 220 |
 | `maxDistance` | Processing range, m; match ray range | 60 | 10 |
 | `raySkips` | Elevation sampling stride; use a positive integer | 10 | 10 |
-| `sensorGain` | Linear echo amplitude multiplier for every backend and both receive models | 1 | 1 |
+| `sensorGain` | Finite, nonnegative linear echo amplitude multiplier in every supported backend and receive model | 1 | 1 |
 | `receiveDirectivityBeamWidth` | Full width at half maximum power, rad. Zero uses ray-grid spacing. A value between 0 and π selects the WGPU receive model described above. | 0 | Omitted |
 | `randomizeSpeckleNoise` | CUDA only. `false` keeps one speckle pattern with seed 1234. `true` seeds the pattern from the wall clock. | false | true |
 | `pointCloudTopicName` | Gazebo point-cloud suffix | `point_cloud` | Same |
@@ -143,7 +147,7 @@ The actual received rate depends on computation and rendering. Read [the sensor 
 | `debugFlag` | Diagnostic console output | false | false |
 | `plotScaler` | Parsed and printed, but not used in image generation | 10 | Omitted |
 
-The shipped BlueView P900 and BlueROV2 Heavy sonar models use `sensorGain=1`. Doubling `sensorGain` doubles the raw echo amplitude, an increase of about 6.02 dB. The display rescales each frame to its own maximum. Use raw returns or CSV logs to compare levels.
+The shipped BlueView P900 and BlueROV2 Heavy sonar models use `sensorGain=1`. Doubling `sensorGain` doubles the raw echo amplitude, an increase of about 6.02 dB. The display shows the 60 dB below each frame's peak. The raw ROS topic carries unnormalized levels as `20 × log10(|return|)` in dB. The CSV log stores the complex returns.
 
 ### Topics and frames
 
@@ -165,9 +169,9 @@ Keep the ray range and `maxDistance` consistent.
 
 | Selection | Behavior |
 | --- | --- |
-| `auto` | With the ray-grid model, try CUDA, then WGPU, then CPU (default selection). |
+| `auto` | With the ray-grid model, try CUDA, then WGPU, then CPU (default selection). With a positive width, only WGPU can start. |
 | `wgpu` | Use a compatible Vulkan/Metal adapter; fail sensor initialization if unavailable |
-| `cuda` | Use an NVIDIA GPU with the CUDA backend built and installed; fail if unavailable |
+| `cuda` | Use an NVIDIA GPU with the CUDA backend built and installed. A positive width prevents initialization. |
 | `cpu` | Compute acoustic returns on the CPU; Gazebo rendering is still required |
 
 The dedicated launch accepts `compute_backend`. Other launches read the environment variable `POSIM_SONAR_COMPUTE_BACKEND`. Check `Using sonar compute backend:` in the launch output. [Configure and tune sonar](sonar-tuning.md) explains adapter selection, platform requirements and numerical differences.
