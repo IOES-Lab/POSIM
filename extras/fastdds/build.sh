@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backport the TypeLookup shutdown ordering fix without replacing ROS files.
+# Build the Fast DDS participant and timer corrections in a private prefix.
 set -eo pipefail
 root=$(cd -- "$(dirname -- "$0")" && pwd)
 prefix=/opt/posim/fastdds
@@ -21,8 +21,9 @@ curl --fail --location --connect-timeout 20 --max-time 300 --retry 3 \
 echo "7ae3e55067a5337da98bc7997ec476fe04218c655457c10d4fbf74576d83f221  $prefix/source.tar.gz" | sha256sum -c -
 tar -xzf "$prefix/source.tar.gz" -C "$prefix/src"
 source_dir="$prefix/src/Fast-DDS-3.6.2"
-git -C "$source_dir" apply --check "$root/stop-request-before-history.patch"
-git -C "$source_dir" apply "$root/stop-request-before-history.patch"
+patches=("$root/stop-request-before-history.patch" "$root/wait-for-own-timer.patch")
+git -C "$source_dir" apply --check "${patches[@]}"
+git -C "$source_dir" apply "${patches[@]}"
 cmake -S "$source_dir" -B "$prefix/build" \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" \
     -DBUILD_TESTING=OFF -DCOMPILE_EXAMPLES=OFF -DSECURITY=ON
@@ -31,7 +32,7 @@ cmake --build "$prefix/build" --target fastdds --parallel 2
 install -m 755 "$prefix/build/src/cpp/libfastdds.so.3.6.2.0" "$prefix/lib/"
 ln -s libfastdds.so.3.6.2.0 "$prefix/lib/libfastdds.so.3.6"
 ln -s libfastdds.so.3.6 "$prefix/lib/libfastdds.so"
-cp "$root/"{build.sh,stop-request-before-history.patch,README.md} "$prefix/recipe/"
+cp "$root/build.sh" "$root/README.md" "${patches[@]}" "$prefix/recipe/"
 cp "$source_dir/LICENSE" "$prefix/recipe/LICENSE.Fast-DDS"
 sha256sum /opt/ros/lyrical/lib/libfastdds.so.3.6.2.0 > "$prefix/underlay.sha256"
 sha256sum "$prefix/lib/libfastdds.so.3.6.2.0" > "$prefix/library.sha256"

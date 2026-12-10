@@ -1,0 +1,341 @@
+Wait for the timer being unregistered and fence both WriterProxy timers.
+
+Copyright 2026 Provizio Ltd.
+SPDX-License-Identifier: Apache-2.0
+Source: https://github.com/provizio/provizio_dds/blob/5aa6e846276dabe07560ba917d7be4b211fd1cc4/cmake/fast_dds/resource_event_per_timer_wait.cmake
+Applied to Fast DDS v3.6.2, eProsima/Fast-DDS#6502.
+
+diff --git a/src/cpp/rtps/reader/WriterProxy.cpp b/src/cpp/rtps/reader/WriterProxy.cpp
+index 0721ba2..0e2e13d 100644
+--- a/src/cpp/rtps/reader/WriterProxy.cpp
++++ b/src/cpp/rtps/reader/WriterProxy.cpp
+@@ -173,9 +173,13 @@ void WriterProxy::stop()
+     if ((prev_code = state_.exchange(StateCode::STOPPED)) == StateCode::BUSY)
+     {
+         // TimedEvent being performed, wait for it to finish.
+-        // It does not matter which of the two events is the one on execution, but we must wait on initial_acknack_ as
+-        // it could be restarted if only cancelled while its callback is being triggered.
++        // [provizio_dds r2] ResourceEvent::unregister_timer waits for the callback of the event being
++        // unregistered only (eProsima/Fast-DDS#6502), no longer for the timer thread's whole pass, so
++        // recreating initial_acknack_ alone would not fence a heartbeat_response_ callback in flight:
++        // recreate both. initial_acknack_ has to be recreated rather than cancelled as it could be
++        // restarted if only cancelled while its callback is being triggered.
+         initial_acknack_->recreate_timer();
++        heartbeat_response_->recreate_timer();
+     }
+     else
+     {
+diff --git a/src/cpp/rtps/resources/ResourceEvent.cpp b/src/cpp/rtps/resources/ResourceEvent.cpp
+index 954f63c..c4e2d89 100644
+--- a/src/cpp/rtps/resources/ResourceEvent.cpp
++++ b/src/cpp/rtps/resources/ResourceEvent.cpp
+@@ -84,15 +84,6 @@ void ResourceEvent::unregister_timer(
+
+     bool is_service_thread = thread_->is_calling_thread();
+
+-    //! Let the service thread to manipulate resources
+-    if (!is_service_thread)
+-    {
+-        cv_manipulation_.wait(lock, [&]()
+-                {
+-                    return allow_vector_manipulation_;
+-                });
+-    }
+-
+     bool should_notify = false;
+     std::vector<TimedEventImpl*>::iterator it;
+
+@@ -104,25 +95,59 @@ void ResourceEvent::unregister_timer(
+         should_notify = true;
+     }
+
+-    // Remove from active
++    // Remove from active. [provizio_dds r2] Safe at any time now: the execution thread only
++    // touches active_timers_ under mutex_, and re-validates its snapshot against this
++    // generation before triggering anything.
+     it = std::find(active_timers_.begin(), active_timers_.end(), event);
+     if (it != active_timers_.end())
+     {
+         active_timers_.erase(it);
+-
+-        if (is_service_thread)
+-        {
+-            //! Warn the do_timer_actions loop to skip checking the rest of active_timers
+-            //! in this iteration to prevent iterator invalidation
+-            skip_checking_active_timers_.store(true);
+-        }
+-
++        ++active_timers_generation_;
+         should_notify = true;
+     }
+
+     // Decrement counter of created timers
+     --timers_count_;
+
++    // [provizio_dds r2] The guarantee callers rely on -- TimedEvent::~TimedEvent deletes the
++    // event right after this returns, and WriterProxy::stop() calls recreate_timer() exactly
++    // to wait for an in-flight callback -- is that THIS event's callback is no longer
++    // running. Wait for that, and for nothing else: waiting for the execution thread to
++    // finish its whole pass deadlocked whenever the callback in progress needed a mutex the
++    // calling thread already held (eProsima/Fast-DDS#6502).
++    if (!is_service_thread)
++    {
++        cv_manipulation_.wait(lock, [&]()
++                {
++                    return executing_timer_ != event;
++                });
++
++        // [provizio_dds r2] That wait RELEASED the mutex, and a callback is free to restart its
++        // own timer while it runs -- ResourceEvent::notify() then puts this very pointer back
++        // into pending_timers_ behind us. Erasing it before the wait is therefore not enough
++        // on its own: TimedEvent::~TimedEvent deletes the event the moment this returns, and
++        // the requeued pointer is dereferenced on the execution thread's next pass, through
++        // event_compare() and TimedEventImpl::next_trigger_time() (heap-use-after-free, seen
++        // under ASan with a callback that rearms while another thread unregisters it). So
++        // sweep both collections again here, where the callback has provably finished and the
++        // mutex is held again, and nothing can put it back. Dropping that late restart is the
++        // correct outcome: the caller is destroying the timer.
++        it = std::find(pending_timers_.begin(), pending_timers_.end(), event);
++        if (it != pending_timers_.end())
++        {
++            pending_timers_.erase(it);
++            should_notify = true;
++        }
++
++        it = std::find(active_timers_.begin(), active_timers_.end(), event);
++        if (it != active_timers_.end())
++        {
++            active_timers_.erase(it);
++            ++active_timers_generation_;
++            should_notify = true;
++        }
++    }
++
+     if (should_notify)
+     {
+         // Notify the execution thread that something changed
+@@ -196,10 +221,6 @@ void ResourceEvent::event_service()
+             continue;
+         }
+
+-        // Allow other threads to manipulate the timer collections while we wait.
+-        allow_vector_manipulation_ = true;
+-        cv_manipulation_.notify_all();
+-
+         // Wait for the first timer to be triggered
+         std::chrono::steady_clock::time_point next_trigger =
+                 active_timers_.empty() ?
+@@ -214,16 +235,11 @@ void ResourceEvent::event_service()
+
+         cv_.wait_until(lock, next_trigger);
+
+-        // Don't allow other threads to manipulate the timer collections
+-        allow_vector_manipulation_ = false;
+         resize_collections();
+     }
+
+-    // Thread being stopped. Allow other threads to manipulate the timer collections.
+-    {
+-        std::lock_guard<TimedMutex> guard(mutex_);
+-        allow_vector_manipulation_ = true;
+-    }
++    // Thread being stopped. [provizio_dds r2] executing_timer_ is already nullptr here; wake anyone
++    // still waiting in unregister_timer so it re-checks and returns.
+     cv_manipulation_.notify_all();
+ }
+
+@@ -244,69 +260,88 @@ void ResourceEvent::do_timer_actions()
+
+     bool did_something = false;
+
++    // [provizio_dds r2] mutex_ is held for everything here except the callbacks themselves, so a
++    // thread unregistering a timer can always get in; it then waits only if the timer it is
++    // unregistering is the one whose callback is running.
++    std::unique_lock<TimedMutex> lock(mutex_);
++
+     // Process pending orders
++    for (TimedEventImpl* tp : pending_timers_)
+     {
+-        std::lock_guard<TimedMutex> lock(mutex_);
+-        for (TimedEventImpl* tp : pending_timers_)
++        // Remove item from active timers
++        auto current_pos = std::lower_bound(active_timers_.begin(), active_timers_.end(), tp, event_compare);
++        current_pos = std::find(current_pos, active_timers_.end(), tp);
++        if (current_pos != active_timers_.end())
++        {
++            active_timers_.erase(current_pos);
++            ++active_timers_generation_;
++        }
++
++        // Update timer info
++        if (tp->update(current_time_, cancel_time))
+         {
+-            // Remove item from active timers
+-            auto current_pos = std::lower_bound(active_timers_.begin(), active_timers_.end(), tp, event_compare);
+-            current_pos = std::find(current_pos, active_timers_.end(), tp);
+-            if (current_pos != active_timers_.end())
+-            {
+-                active_timers_.erase(current_pos);
+-            }
+-
+-            // Update timer info
+-            if (tp->update(current_time_, cancel_time))
+-            {
+-                // Timer has to be activated: add to active timers
+-                std::vector<TimedEventImpl*>::iterator low_bound;
+-
+-                // Insert on correct position
+-                low_bound = std::lower_bound(active_timers_.begin(), active_timers_.end(), tp, event_compare);
+-                active_timers_.emplace(low_bound, tp);
+-            }
++            // Timer has to be activated: add to active timers
++            std::vector<TimedEventImpl*>::iterator low_bound;
++
++            // Insert on correct position
++            low_bound = std::lower_bound(active_timers_.begin(), active_timers_.end(), tp, event_compare);
++            active_timers_.emplace(low_bound, tp);
+         }
+-        pending_timers_.clear();
+     }
++    pending_timers_.clear();
+
+-    // Trigger active timers
+-    skip_checking_active_timers_.store(false);
++    // Trigger active timers. active_timers_ is sorted, so the due ones are a prefix; take them
++    // as a snapshot, because the collection may change while a callback runs.
++    due_timers_.clear();
+     for (TimedEventImpl* tp : active_timers_)
+     {
+-        if (tp->next_trigger_time() <= current_time_)
++        if (tp->next_trigger_time() > current_time_)
+         {
+-            did_something = true;
+-            tp->trigger(current_time_, cancel_time);
+-
+-            //! skip this iteration as active_timers has been manipulated
+-            if (skip_checking_active_timers_.load())
+-            {
+-                break;
+-            }
++            break;
+         }
+-        else
++        due_timers_.push_back(tp);
++    }
++    const uint64_t snapshot_generation = active_timers_generation_;
++
++    for (TimedEventImpl* tp : due_timers_)
++    {
++        // Still registered? Free when nothing was erased since the snapshot. Otherwise the
++        // pointer is looked up by VALUE, never dereferenced: an erased timer may already have
++        // been deleted by its owner.
++        if (snapshot_generation != active_timers_generation_ &&
++                std::find(active_timers_.begin(), active_timers_.end(), tp) == active_timers_.end())
+         {
+-            break;
++            continue;
+         }
++
++        did_something = true;
++        executing_timer_ = tp;
++        lock.unlock();
++        tp->trigger(current_time_, cancel_time);
++        lock.lock();
++        executing_timer_ = nullptr;
++        // Wake an unregister_timer() that is waiting for exactly this callback to finish.
++        cv_manipulation_.notify_all();
+     }
++    due_timers_.clear();
+
+     // If an action was made, keep active_timers_ sorted
+     if (did_something)
+     {
+         sort_timers();
+-        active_timers_.erase(
+-            std::lower_bound(active_timers_.begin(), active_timers_.end(), nullptr,
+-            [cancel_time](
+-                TimedEventImpl* a,
+-                TimedEventImpl* b)
+-            {
+-                (void)b;
+-                return a->next_trigger_time() < cancel_time;
+-            }),
+-            active_timers_.end()
+-            );
++        auto first_cancelled = std::lower_bound(active_timers_.begin(), active_timers_.end(), nullptr,
++                        [cancel_time](
++                            TimedEventImpl* a,
++                            TimedEventImpl* b)
++                        {
++                            (void)b;
++                            return a->next_trigger_time() < cancel_time;
++                        });
++        if (first_cancelled != active_timers_.end())
++        {
++            active_timers_.erase(first_cancelled, active_timers_.end());
++            ++active_timers_generation_;
++        }
+     }
+ }
+
+@@ -317,7 +352,6 @@ void ResourceEvent::init_thread(
+ {
+     std::lock_guard<TimedMutex> lock(mutex_);
+
+-    allow_vector_manipulation_ = false;
+     stop_.store(false);
+     resize_collections();
+
+diff --git a/src/cpp/rtps/resources/ResourceEvent.h b/src/cpp/rtps/resources/ResourceEvent.h
+index e623ec8..b5a85f9 100644
+--- a/src/cpp/rtps/resources/ResourceEvent.h
++++ b/src/cpp/rtps/resources/ResourceEvent.h
+@@ -23,6 +23,7 @@
+ #ifndef DOXYGEN_SHOULD_SKIP_THIS_PUBLIC
+
+ #include <atomic>
++#include <cstdint>
+ #include <functional>
+ #include <memory>
+ #include <vector>
+@@ -118,11 +119,17 @@ private:
+     //! Protects internal data.
+     TimedMutex mutex_;
+
+-    //! Used to warn about changes on allow_vector_manipulation_.
++    //! Used to warn that executing_timer_ has changed.
+     TimedConditionVariable cv_manipulation_;
+
+-    //! Flag used to allow a thread to manipulate the timer collections when the execution thread is not using them.
+-    bool allow_vector_manipulation_ = true;
++    //! [provizio_dds r2] The timer whose callback the execution thread is running right now, or nullptr.
++    //! Protected by mutex_. unregister_timer() of exactly this timer waits for it to be cleared;
++    //! unregistering any other timer never waits. See resource_event_per_timer_wait.cmake.
++    TimedEventImpl* executing_timer_ = nullptr;
++
++    //! [provizio_dds r2] Bumped under mutex_ on every erase from active_timers_, so the execution
++    //! thread can tell whether the snapshot it works from is still exactly the collection.
++    uint64_t active_timers_generation_ = 0;
+
+     //! Used to warn there are new TimedEventImpl objects to be processed.
+     TimedConditionVariable cv_;
+@@ -136,8 +143,9 @@ private:
+     //! Collection of registered events waiting completion.
+     std::vector<TimedEventImpl*> active_timers_;
+
+-    //! Prevents iterator invalidation when active_timers are manipulated inside loops
+-    std::atomic<bool> skip_checking_active_timers_;
++    //! [provizio_dds r2] The timers found due at the start of a do_timer_actions() pass. A member
++    //! only to reuse its capacity; meaningful solely within that call, on the execution thread.
++    std::vector<TimedEventImpl*> due_timers_;
+
+     //! Current time as seen by the execution thread.
+     std::chrono::steady_clock::time_point current_time_;
+@@ -171,6 +179,7 @@ private:
+     {
+         pending_timers_.reserve(timers_count_);
+         active_timers_.reserve(timers_count_);
++        due_timers_.reserve(timers_count_);
+     }
+
+ };
