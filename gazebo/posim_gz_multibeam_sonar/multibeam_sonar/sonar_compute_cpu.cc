@@ -253,8 +253,8 @@ std::unique_ptr<ComputeBackend> CreateComputeBackend(
     auto cpuBackend = std::make_unique<CpuComputeBackend>();
     if (cpuBackend->Initialize(prototype))
     {
-      std::cerr << "[sonar_compute_factory] Auto-selected CPU: CUDA/WGPU do not support the "
-                   "configured readout on this host."
+      std::cerr << "[sonar_compute_factory] Auto-selected CPU: CUDA and WGPU are unavailable on "
+                   "this host."
                 << std::endl;
       return cpuBackend;
     }

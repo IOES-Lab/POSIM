@@ -233,13 +233,19 @@ bool ReadSonarParameter(
   }
   if (spec.HasElement(oldName))
   {
-    gzwarn << "Sonar parameter [" << oldName << "] is deprecated. Use [" << name << "]."
-           << std::endl;
+    gzwarn << "Sonar parameter [" << oldName << "] is deprecated. Use [" << name << "]. "
+           << "The old name will be removed in the release after 1.2.0." << std::endl;
     const auto oldValue = spec.Get<T>(errors, oldName, value).first;
     if (!errors.empty() || (present && current != oldValue))
     {
       gzerr << "Invalid or conflicting sonar parameters [" << oldName << "] and [" << name << "]."
             << std::endl;
+      if (errors.empty())
+      {
+        gzerr << "Values: [" << oldName << "]=" << spec.Get<std::string>(oldName) << ", [" << name
+              << "]=" << spec.Get<std::string>(name) << ". Keep [" << name << "] and delete ["
+              << oldName << "]." << std::endl;
+      }
       return false;
     }
     current = oldValue;
@@ -427,7 +433,8 @@ bool MultibeamSonarSensor::Load(const sdf::Sensor & _sdf)
   if (backend == "cpu" && parameters->receiveDirectivityBeamWidth > 0)
   {
     gzerr << "The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. "
-             "Use WGPU or unset receiveDirectivityBeamWidth."
+             "Use WGPU or unset receiveDirectivityBeamWidth. "
+             "To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu."
           << std::endl;
     return false;
   }
@@ -1052,9 +1059,20 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
     gzerr << "Sonar backend [" << this->requestedBackend << "] cannot initialize the configured "
           << (this->physicalReadout ? "area-sinc-v1" : "legacy-grid") << " readout ("
           << this->spectrumSamples << " frequencies)." << std::endl;
+    if (receiveDirectivityBeamWidth > 0)
+    {
+      gzerr << "A positive receiveDirectivityBeamWidth selects a receive model that runs only on "
+               "WGPU. Set POSIM_SONAR_COMPUTE_BACKEND=wgpu on a machine with a supported graphics "
+               "adapter, or set receiveDirectivityBeamWidth to 0."
+            << std::endl;
+    }
     return false;
   }
   gzmsg << "Using sonar compute backend: " << this->computeBackend->Name() << std::endl;
+  if (this->randomizeSpeckleNoise && std::strcmp(this->computeBackend->Name(), "cuda") != 0)
+  {
+    gzmsg << "Only the CUDA backend uses randomizeSpeckleNoise." << std::endl;
+  }
 
   return true;
 }

@@ -74,7 +74,8 @@ TEST_P(SonarAliasTest, LoadsWithOneWarningAndSameValue)
   const auto newElement = Element(alias.newName, alias.value);
   ASSERT_TRUE(Load(oldElement));
   const auto log = messages.str();
-  const std::string warning = "[" + alias.oldName + "] is deprecated. Use [" + alias.newName + "]";
+  const std::string warning = "[" + alias.oldName + "] is deprecated. Use [" + alias.newName +
+                              "]. The old name will be removed in the release after 1.2.0.";
   ASSERT_NE(log.find(warning), std::string::npos) << log;
   EXPECT_EQ(log.find(warning), log.rfind(warning)) << log;
   const auto oldParameters = ReadSonarSdfParameters(settings);
@@ -100,6 +101,10 @@ TEST_P(SonarAliasTest, RejectsConflictingValues)
   const auto log = messages.str();
   EXPECT_NE(log.find("[" + alias.oldName + "] and [" + alias.newName + "]"), std::string::npos)
     << log;
+  const auto details = "Values: [" + alias.oldName + "]=" + alias.value + ", [" + alias.newName +
+                       "]=" + alias.conflictingValue + ". Keep [" + alias.newName +
+                       "] and delete [" + alias.oldName + "].";
+  EXPECT_NE(log.find(details), std::string::npos) << log;
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -118,7 +123,10 @@ TEST_F(SonarParametersTest, CpuRejectsPhysicalModelAtLoad)
   EXPECT_EQ(defaults->sensorGain, 1.0f);
   EXPECT_TRUE(Load("<receiveDirectivityBeamWidth>0</receiveDirectivityBeamWidth>"));
   EXPECT_FALSE(Load("<receiveDirectivityBeamWidth>0.08</receiveDirectivityBeamWidth>"));
-  EXPECT_NE(messages.str().find("Use WGPU or unset receiveDirectivityBeamWidth"), std::string::npos)
+  EXPECT_NE(
+    messages.str().find("Use WGPU or unset receiveDirectivityBeamWidth. "
+                        "To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu."),
+    std::string::npos)
     << messages.str();
 }
 }  // namespace
