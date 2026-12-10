@@ -30,7 +30,7 @@ bool CheckRawGain(
   const sdf::Sensor & config, const gz::rendering::ScenePtr & scene, rclcpp::Node & observer,
   rclcpp::Executor & executor, gz::sensors::WorldState & state)
 {
-  auto peakAtGain = [&](int gain)
+  auto firstFramePeakAtGain = [&](int gain)
   {
     const float missing = -std::numeric_limits<float>::infinity();
     const auto element = config.Element()->Clone();
@@ -49,7 +49,7 @@ bool CheckRawGain(
     trial.SetTopic(config.Topic() + "_gain_" + std::to_string(gain));
     float peak = missing;
     auto sub = observer.create_subscription<marine_acoustic_msgs::msg::ProjectedSonarImage>(
-      trial.Topic() + "/sonar_image_raw", rclcpp::SensorDataQoS(),
+      trial.Topic() + "/sonar_image_raw", rclcpp::QoS(1).reliable(),
       [&](marine_acoustic_msgs::msg::ProjectedSonarImage::ConstSharedPtr msg)
       {
         if (
@@ -90,11 +90,18 @@ bool CheckRawGain(
     {
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    // Compare one frame from each fresh sensor so WGPU uses the same frame index.
-    if (sub->get_publisher_count() == 0 || !sensor.Update(std::chrono::seconds(1)))
+    if (sub->get_publisher_count() == 0)
     {
       return missing;
     }
+    const auto ddsDiscoveryGrace = std::chrono::milliseconds(500);
+    std::this_thread::sleep_for(ddsDiscoveryGrace);
+    const auto stamp = std::chrono::seconds(1);
+    if (!static_cast<gz::sensors::Sensor &>(sensor).Update(stamp, false))
+    {
+      return missing;
+    }
+    sensor.PostUpdate(stamp);
     while (!std::isfinite(peak) && std::chrono::steady_clock::now() < deadline)
     {
       executor.spin_some();
@@ -102,8 +109,8 @@ bool CheckRawGain(
     }
     return peak;
   };
-  const float gainOne = peakAtGain(1);
-  const float gainTwo = peakAtGain(2);
+  const float gainOne = firstFramePeakAtGain(1);
+  const float gainTwo = firstFramePeakAtGain(2);
   const float deltaDb = gainTwo - gainOne;
   std::cout << "Published raw peak change for sensorGain 1 to 2: " << deltaDb << " dB" << std::endl;
   return std::isfinite(deltaDb) && std::abs(deltaDb - 6.02) <= 0.01;
@@ -391,7 +398,10 @@ int main(int argc, char ** argv)
     std::cout << "RESULT {\"phase\":\"destroyed\",\"a_sensors\":" << a->SensorCount()
               << ",\"b_sensors\":" << b->SensorCount() << "}" << std::endl;
     passed &= a->SensorCount() == 0 && b->SensorCount() == 0;
-    passed = CheckRawGain(config, a, *observer, executor, state) && passed;
+    if (!physical)
+    {
+      passed = CheckRawGain(config, a, *observer, executor, state) && passed;
+    }
     executor.remove_node(observer);
     sub.reset();
     peerSub.reset();

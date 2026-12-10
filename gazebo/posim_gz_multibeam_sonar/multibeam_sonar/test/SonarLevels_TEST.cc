@@ -191,9 +191,8 @@ void CheckRangeWindow()
   Require(std::abs(energy - 1.) <= 1e-6, "Sonar window must have unit energy");
   CheckRangeResponse(echo, nullptr);
 
-  // Keep the phase 1 reporting scale for comparison across releases.
-  echo.window = MakePeriodicHammingWindow(echo.input.nFreq);
-  echo.input.window = echo.window.data();
+  const auto historicalWindow = MakePeriodicHammingWindow(echo.input.nFreq);
+  echo.input.window = historicalWindow.data();
   CheckRangeResponse(echo, &std::cout);
 }
 }  // namespace
