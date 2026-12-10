@@ -129,9 +129,9 @@ void Controls(ComputeBackend & backend)
   auto base = Compute(backend, scene.input);
   const double energy = Energy(base);
   Require(energy > 0, "non-divisible endpoint lost");
-  scene.input.receiveGain = 2;
+  scene.input.sensorGain = 2;
   Require(std::abs(Energy(Compute(backend, scene.input)) / energy - 4) < .003, "receive gain");
-  scene.input.receiveGain = 1;
+  scene.input.sensorGain = 1;
   scene.depth.setTo(0);
   scene.depth.at<float>(3, 2) = 5;
   Require(Energy(Compute(backend, scene.input)) == 0, "unselected elevation row contributed");
@@ -239,7 +239,7 @@ void WeakReturns(ComputeBackend & backend)
       }
       for (float gain : {1.f, .1f, .01f, .001f, .0001f, 1e-5f, 1e-6f, 1e-7f, 0.f, 1.f})
       {
-        scene.input.receiveGain = gain;
+        scene.input.sensorGain = gain;
         SonarComputeOutput reference;
         Require(ComputePhysicalSonarCpu(scene.input, reference), "weak-return CPU reference");
         auto actual = Compute(backend, scene.input);
@@ -260,9 +260,9 @@ void WeakReturns(ComputeBackend & backend)
           std::sqrt(difference / Energy(reference)) < 3e-4,
           "weak-return CPU/GPU relative error exceeds physical tolerance");
       }
-      // Low reflectivity is not equivalent to moving receiveGain after a
+      // Low reflectivity is not equivalent to moving sensorGain after a
       // quantized reduction: the scattering sum itself must remain floating point.
-      scene.input.receiveGain = 1;
+      scene.input.sensorGain = 1;
       scene.reflectivity.setTo(1e-16f);
       SonarComputeOutput reference;
       Require(ComputePhysicalSonarCpu(scene.input, reference), "low-reflectivity CPU reference");
@@ -380,7 +380,7 @@ void IndependentRangeEndpoints(ComputeBackend & backend)
     input.bandwidth = bandwidth;
     input.sourceLevel = 220;
     input.attenuation = .02f;
-    input.receiveGain = 1e-7f;
+    input.sensorGain = 1e-7f;
     input.seed = 73;
     input.frameIndex = (uint64_t(1) << 33) + 20;
     input.window = pulse.spectrum.data();
@@ -394,8 +394,7 @@ void IndependentRangeEndpoints(ComputeBackend & backend)
       const auto amplitude =
         ReferenceNoise(input.seed, input.frameIndex) *
         (std::pow(10., input.sourceLevel / 20.) * 1e-6 * std::exp(-2. * input.attenuation * range) /
-         range * std::sqrt(double(.3f)) * double(.8f) * std::sqrt(double(.01f)) *
-         input.receiveGain);
+         range * std::sqrt(double(.3f)) * double(.8f) * std::sqrt(double(.01f)) * input.sensorGain);
       cv::Mat spectrum(1, input.nFreq, CV_64FC2), transformed;
       for (int f = 0; f < input.nFreq; ++f)
       {

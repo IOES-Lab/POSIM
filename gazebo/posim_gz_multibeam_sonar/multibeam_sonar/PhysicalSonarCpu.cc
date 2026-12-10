@@ -69,7 +69,7 @@ bool ComputePhysicalSonarCpu(const SonarComputeInput & input, SonarComputeOutput
       const float magnitude = source * std::exp(-2.f * float(input.attenuation) * range) /
                               (range * range) * std::sqrt(cells.reflectivity[i]) *
                               std::abs(cells.normal[i * 3 + 2]) * range *
-                              std::sqrt(cells.angularArea[i]) * input.receiveGain;
+                              std::sqrt(cells.angularArea[i]) * input.sensorGain;
       const auto amplitude =
         ScatterNoise(input.seed, input.frameIndex, uint32_t(i)) / std::sqrt(2.f) * magnitude;
       for (int f = 0; f < count; ++f)

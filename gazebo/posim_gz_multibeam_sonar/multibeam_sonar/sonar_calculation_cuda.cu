@@ -207,7 +207,7 @@ __global__ void sonar_calculation(
   float soundSpeed, float sourceTerm, int nBeams, int nRays, int raySkips,
   PosimGazeboSonar::CudaRayLayout layout, float sonarFreq,
   float delta_f, int nFreq, float bandwidth, float maxDistance, float attenuation,
-  float area_scaler)
+  float sensorGain, float area_scaler)
 {
   // 2D Index of current thread
   const int beam = blockIdx.x * blockDim.x + threadIdx.x;
@@ -260,7 +260,7 @@ __global__ void sonar_calculation(
       thrust::complex<float>(distance * sqrt(area_scaler), 0.0);
     thrust::complex<float> propagationTerm =
       thrust::complex<float>(1.0 / pow(distance, 2.0) * exp(-2.0 * attenuation * distance), 0.0);
-    thrust::complex<float> amplitude = randomAmps * thrust::complex<float>(sourceTerm, 0.0) *
+    thrust::complex<float> amplitude = randomAmps * thrust::complex<float>(sensorGain * sourceTerm, 0.0) *
                                        propagationTerm * beamPattern * lambert_sqrt *
                                        targetArea_sqrt;
 
@@ -356,7 +356,7 @@ CArray2D sonar_calculation_wrapper(
   double _soundSpeed, double _maxDistance, double _sourceLevel, int _nBeams, int _nRays,
   int _raySkips, double _sonarFreq, double _bandwidth, int _nFreq,
   const cv::Mat & reflectivity_image, double _attenuation, float * window, float ** beamCorrector,
-  bool debugFlag, bool blazingFlag)
+  float sensorGain, bool debugFlag, bool blazingFlag)
 {
   std::lock_guard<std::mutex> lock(cudaMemoryMutex);
   // Start the timer for the entire function
@@ -533,7 +533,7 @@ CArray2D sonar_calculation_wrapper(
     hPixelSize, vPixelSize, hFOV, vFOV, beam_azimuthAngleWidth, beam_elevationAngleWidth,
     ray_azimuthAngleWidth, d_ray_elevationAngles, ray_elevationAngleWidth, soundSpeed, sourceTerm,
     nBeams, nRays, raySkips, rayLayout, sonarFreq, delta_f, nFreq, bandwidth, max_distance, attenuation,
-    area_scaler);
+    sensorGain, area_scaler);
 
   // Synchronize to check for any kernel launch errors
   SAFE_CALL(cudaDeviceSynchronize(), "Kernel Launch Failed");

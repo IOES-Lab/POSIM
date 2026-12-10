@@ -168,7 +168,6 @@ private:
     std::vector<float> window;
     float plotScaler;
     float sensorGain;
-    float receiveGain{1.f};
     // Immutable after setup; geometry angles stay separate from receiver directions.
     std::unique_ptr<const AcousticReadout> physicalReadout;
     std::unique_ptr<const PerspectiveSonarGeometry> perspectiveGeometry;

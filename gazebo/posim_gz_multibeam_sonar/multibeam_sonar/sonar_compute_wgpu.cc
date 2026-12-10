@@ -18,8 +18,8 @@ extern "C"
     const float * depth, const float * normal, const float * reflectivity,
     const float * angular_area, const float * pressure_response, const float * window,
     uint32_t n_geometry, uint32_t n_selected_rays, uint32_t n_receivers, uint32_t n_freq,
-    float sound_speed, float max_distance, float source_level, float attenuation,
-    float receive_gain, float bandwidth, uint64_t frame_index, uint64_t seed, bool debug_flag);
+    float sound_speed, float max_distance, float source_level, float attenuation, float sensor_gain,
+    float bandwidth, uint64_t frame_index, uint64_t seed, bool debug_flag);
 
   float * sonar_wgpu_compute(
     const float * depth_flat, const float * normal_flat, const float * reflectivity_flat,
@@ -126,7 +126,7 @@ bool WgpuComputeBackend::Compute(const SonarComputeInput & input, SonarComputeOu
       cells.depth.data(), cells.normal.data(), cells.reflectivity.data(), cells.angularArea.data(),
       input.physicalReadout->pressureResponse.data(), input.window, cells.geometryColumns,
       cells.selectedRows, input.nBeams, input.nFreq, input.soundSpeed, input.maxDistance,
-      input.sourceLevel, input.attenuation, input.receiveGain, input.bandwidth, input.frameIndex,
+      input.sourceLevel, input.attenuation, input.sensorGain, input.bandwidth, input.frameIndex,
       input.seed, input.debugFlag);
     if (!result)
     {

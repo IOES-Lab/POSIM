@@ -499,7 +499,7 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   this->plotScaler = sensorElement->Get<float>("plotScaler", 10).first;
   gzmsg << "plotScaler: " << this->plotScaler << std::endl;
 
-  this->sensorGain = sensorElement->Get<float>("sensorGain", 0.02).first;
+  this->sensorGain = sensorElement->Get<float>("sensorGain", 1.f).first;
   gzmsg << "sensorGain: " << this->sensorGain << std::endl;
 
   this->debugFlag = sensorElement->Get<bool>("debugFlag", false).first;
@@ -609,11 +609,10 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   // Full power FWHM in radians, independent of the scan's degrees attribute.
   // Zero/missing retains the explicitly reported legacy grid-coupled model.
   const double receiveBeamWidth = sensorElement->Get<double>("receiveBeamWidth", 0.).first;
-  this->receiveGain = sensorElement->Get<float>("receiveGain", 1.f).first;
   if (
     beamCount < 2 || horizontalSamples < 2 || rayCount < 2 || !std::isfinite(receiveBeamWidth) ||
-    receiveBeamWidth < 0 || receiveBeamWidth >= M_PI || !std::isfinite(this->receiveGain) ||
-    this->receiveGain < 0 || this->raySkips < 1 ||
+    receiveBeamWidth < 0 || receiveBeamWidth >= M_PI || !std::isfinite(this->sensorGain) ||
+    this->sensorGain < 0 || this->raySkips < 1 ||
     (receiveBeamWidth == 0 && horizontalSamples != beamCount))
   {
     gzerr << "Invalid sonar sampling/readout: counts must be >= 2, stride >= 1; independent "
@@ -780,7 +779,7 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   gzmsg << "Sonar receive model: "
         << (this->physicalReadout ? "perspective-area-sinc-v1" : "legacy-grid") << "; geometry "
         << horizontalSamples << " x " << rayCount << "; receivers " << this->nBeams
-        << "; power FWHM " << receiveBeamWidth << " rad; pressure gain " << this->receiveGain
+        << "; power FWHM " << receiveBeamWidth << " rad; pressure gain " << this->sensorGain
         << std::endl;
 
   auto & intrinsics = this->raySensorIntrinsics;
@@ -943,7 +942,6 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   prototype.normalImage = &probeNormal;
   prototype.reflectivityImage = &probeReflectivity;
   prototype.physicalReadout = this->physicalReadout.get();
-  prototype.receiveGain = this->receiveGain;
   prototype.nBeams = this->nBeams;
   prototype.nRays = this->nRays;
   prototype.nFreq = this->spectrumSamples;
@@ -1382,7 +1380,6 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
   SonarComputeInput input;
   input.depthImage = &depthSnapshot;
   input.physicalReadout = this->physicalReadout.get();
-  input.receiveGain = this->receiveGain;
   input.normalImage = &normal_image;
   input.reflectivityImage = &this->reflectivityImage;
   input.nBeams = this->nBeams;
