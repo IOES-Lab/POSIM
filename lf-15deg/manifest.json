@@ -1,0 +1,43 @@
+{
+  "all_central_matches": true,
+  "all_mean_power_verified_max_absolute_error": 0.0,
+  "all_uncompressed_sha256": "a55898ccfccfa15d1e0d3231e0f544865899fe4c5cead78cc36ca260d34962f1",
+  "axes": [
+    "frame",
+    "beam",
+    "range"
+  ],
+  "backend": "release WGPU Metal / Apple M3 Max",
+  "case": "lf-15deg",
+  "decoded_shape": [
+    200,
+    256,
+    400
+  ],
+  "dtype": "little-endian complex64",
+  "executable_sha256": "bf6e63e55942ca9754d90b22b5cf52ccae93e7d933d7532a79267ce8dae010fd",
+  "files": [
+    {
+      "bytes": 38574284,
+      "name": "lf-15deg-metal-pings-000-049.npz",
+      "sha256": "9d774077fc4e67d57778d7d433373d9bcaada236ec7cc79c0b7928b118bb51b6"
+    },
+    {
+      "bytes": 38579282,
+      "name": "lf-15deg-metal-pings-050-099.npz",
+      "sha256": "8f54d3765c2ea79adcae17843b682a9b0107b95015ca0a9d3bd144566ff08a65"
+    },
+    {
+      "bytes": 38574895,
+      "name": "lf-15deg-metal-pings-100-149.npz",
+      "sha256": "4dafe70d0cd606112a02483e52312db4af085b4f3578e38524557d426fadcc76"
+    },
+    {
+      "bytes": 38571277,
+      "name": "lf-15deg-metal-pings-150-199.npz",
+      "sha256": "6b1dfe9d9b48e249a980c80ff6567b758a8e54705153fd2a6c2ac024325d7611"
+    }
+  ],
+  "reference_frame3_matches": true,
+  "source": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba"
+}

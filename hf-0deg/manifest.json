@@ -1,0 +1,43 @@
+{
+  "all_central_matches": true,
+  "all_mean_power_verified_max_absolute_error": 0.0,
+  "all_uncompressed_sha256": "921f70c01f70557b606fda1c52b7eaa76809e6ae5771ae054debf42d15024ef7",
+  "axes": [
+    "frame",
+    "beam",
+    "range"
+  ],
+  "backend": "release WGPU Metal / Apple M3 Max",
+  "case": "hf-0deg",
+  "decoded_shape": [
+    200,
+    256,
+    703
+  ],
+  "dtype": "little-endian complex64",
+  "executable_sha256": "bf6e63e55942ca9754d90b22b5cf52ccae93e7d933d7532a79267ce8dae010fd",
+  "files": [
+    {
+      "bytes": 67342771,
+      "name": "hf-0deg-metal-pings-000-049.npz",
+      "sha256": "414a7f68486145c44beeeb1fe63d62584cb60bdc0bdecd9b760f27437da31dee"
+    },
+    {
+      "bytes": 67328759,
+      "name": "hf-0deg-metal-pings-050-099.npz",
+      "sha256": "c2115d834fe2413c434472bb740aa3de8dd6dcfc2da9abc89d0c5026f7337079"
+    },
+    {
+      "bytes": 67332975,
+      "name": "hf-0deg-metal-pings-100-149.npz",
+      "sha256": "384f6727c6ea5b71a0dba2a45cff09b73b1a8ef643a770a1503c22c54a34edf4"
+    },
+    {
+      "bytes": 67338812,
+      "name": "hf-0deg-metal-pings-150-199.npz",
+      "sha256": "7cb68d9c2e3b6ef64e1b31c5abeddc2072be6cd11d58e24dca1f69228ccd7cd1"
+    }
+  ],
+  "reference_frame3_matches": true,
+  "source": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba"
+}
