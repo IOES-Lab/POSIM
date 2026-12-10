@@ -72,6 +72,21 @@ def figure_profiles():
         writer=csv.DictWriter(f,rows[0],lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
+    peak_rows=[]
+    for case,role in [('hf-0deg','Calibration'),('lf-30deg','Validation')]:
+        gates=list(csv.DictReader((root/'report-measurements'/f'{case}-peaks.csv').open()))
+        for gate in gates:
+            for source in SOURCES:
+                points=[r for r in rows if r['case']==case and r['source']==source and
+                        float(gate['gate_min_m'])<=float(r['range_m'])<=float(gate['gate_max_m'])]
+                r=max(points,key=lambda row:float(row['mean_magnitude']))
+                peak_rows.append(dict(condition=role,case=case,target=gate['target'],source=source,
+                                      first_ping=r['first_ping'],last_ping=r['last_ping'],
+                                      range_m=r['range_m'],level_db=r['level_db']))
+    with (DATA/'figure-4-peaks.csv').open('w',newline='') as f:
+        writer=csv.DictWriter(f,peak_rows[0],lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(peak_rows)
     return rows
 
 
@@ -100,9 +115,13 @@ def manuscript_figure():
     fig.text(.09,.842,
              f'Receive gain  {settings["sensor_gain"]:.6f}      Rod reflectivity  {settings["rod_reflectivity"]:.8f}      '
              f'Wall reflectivity  {settings["wall_reflectivity"]:.3f}',fontsize=10)
+    geometry=json.loads((DATA.parent/'report-cases/proofs/hf-geometry-step1.json').read_text())
+    fig.text(.09,.807,
+             f'Broadside geometry     Rod center {geometry["hf0_rod_center_distance_m"]:.3f} m from sonar'
+             f'     Registered wall echo {geometry["hf_native_targets_m"]["wall"]:.3f} m',fontsize=9)
     handles=[Line2D([],[],label=title,**STYLE[src]) for src,title in zip(SOURCES,LABELS)]
     handles.append(Patch(facecolor='#ebebeb',edgecolor='none',label='Rod scoring interval'))
-    fig.legend(handles=handles,loc='upper left',bbox_to_anchor=(.085,.822),ncol=4,
+    fig.legend(handles=handles,loc='upper left',bbox_to_anchor=(.085,.791),ncol=4,
                frameon=False,fontsize=8.6,borderaxespad=0,columnspacing=1.5)
     grid=fig.add_gridspec(2,2,left=.095,right=.98,top=.662,bottom=.253,hspace=.42,wspace=.27)
     for i,case in enumerate(cases):
