@@ -58,6 +58,7 @@
 #include "SonarSdfParameters.hh"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <geometry_msgs/msg/vector3.hpp>
@@ -358,6 +359,7 @@ void MultibeamSonarSensor::Reset()
   // Keep the logical sensor identity and configuration. All renderer, backend,
   // publisher, calibration and frame-buffer state belongs to one scene only.
   replacement->sensorSdf = this->dataPtr->sensorSdf;
+  replacement->requestedBackend = this->dataPtr->requestedBackend;
   replacement->receiveDirectivityBeamWidth = this->dataPtr->receiveDirectivityBeamWidth;
   replacement->sensorGain = this->dataPtr->sensorGain;
   replacement->randomizeSpeckleNoise = this->dataPtr->randomizeSpeckleNoise;
@@ -416,6 +418,20 @@ bool MultibeamSonarSensor::Load(const sdf::Sensor & _sdf)
   {
     return false;
   }
+  const char * backendEnv = std::getenv("POSIM_SONAR_COMPUTE_BACKEND");
+  auto & backend = this->dataPtr->requestedBackend;
+  backend = backendEnv ? backendEnv : "auto";
+  std::transform(
+    backend.begin(), backend.end(), backend.begin(),
+    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (backend == "cpu" && parameters->receiveDirectivityBeamWidth > 0)
+  {
+    gzerr << "The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. "
+             "Use WGPU or unset receiveDirectivityBeamWidth."
+          << std::endl;
+    return false;
+  }
+
   this->dataPtr->receiveDirectivityBeamWidth = parameters->receiveDirectivityBeamWidth;
   this->dataPtr->sensorGain = parameters->sensorGain;
   this->dataPtr->randomizeSpeckleNoise = parameters->randomizeSpeckleNoise;
@@ -512,11 +528,6 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
 {
   this->beams.clear();
   this->beamTargets.clear();
-
-  // Backend selection uses the complete readout prototype below. Auto mode
-  // must test the requested acoustic model, not just GPU availability.
-  const char * backendEnv = std::getenv("POSIM_SONAR_COMPUTE_BACKEND");
-  this->requestedBackend = backendEnv ? backendEnv : "auto";
 
   // Read ray definition from SDF
   sdf::ElementPtr rayElement = this->sensorSdf->GetElement("ray");

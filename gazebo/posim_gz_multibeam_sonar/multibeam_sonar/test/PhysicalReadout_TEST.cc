@@ -431,7 +431,7 @@ void IndependentRangeEndpoints(ComputeBackend & backend)
 void Selection(const std::string & name)
 {
   Scene prototype(17, 256, 64, 4);
-  Require(bool(CreateComputeBackend("cpu", prototype.input)), "physical CPU selection failed");
+  Require(!CreateComputeBackend("cpu", prototype.input), "unsupported physical CPU selected");
   Require(!CreateComputeBackend("cuda", prototype.input), "unsupported physical CUDA selected");
   auto bad = prototype.input;
   bad.nBeams = 17;
@@ -472,12 +472,29 @@ void PerspectiveInput(ComputeBackend & backend)
 }
 }  // namespace
 
+namespace
+{
+class PhysicalCpuReference : public ComputeBackend
+{
+public:
+  const char * Name() const override { return "cpu"; }
+
+  bool Initialize(const SonarComputeInput &) override { return true; }
+
+  bool Compute(const SonarComputeInput & input, SonarComputeOutput & output) override
+  {
+    return ComputePhysicalSonarCpu(input, output);
+  }
+};
+}  // namespace
+
 int main(int argc, char ** argv)
 {
   try
   {
     const std::string name = argc > 1 ? argv[1] : "cpu";
-    auto backend = CreateComputeBackend(name);
+    std::unique_ptr<ComputeBackend> backend =
+      name == "cpu" ? std::make_unique<PhysicalCpuReference>() : CreateComputeBackend(name);
     Require(backend && std::string(backend->Name()) == name, "requested backend unavailable");
     Require(backend->Initialize(SonarComputeInput{}), "initialization failed");
     Geometry();

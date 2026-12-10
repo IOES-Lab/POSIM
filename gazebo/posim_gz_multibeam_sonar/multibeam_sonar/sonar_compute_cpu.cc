@@ -1,4 +1,3 @@
-#include "PhysicalSonarInput.hh"
 #include "sonar_compute_backend.hh"
 
 #include <algorithm>
@@ -30,20 +29,13 @@ class CpuComputeBackend : public ComputeBackend
 public:
   const char * Name() const override { return "cpu"; }
 
-  bool Initialize(const SonarComputeInput & input) override
-  {
-    PackedPhysicalSonar packed;
-    return !input.physicalReadout || PackPhysicalSonar(input, packed);
-  }
+  bool Initialize(const SonarComputeInput & input) override { return !input.physicalReadout; }
 
   bool Compute(const SonarComputeInput & input, SonarComputeOutput & output) override
   {
-    if (input.physicalReadout)
-    {
-      return ComputePhysicalSonarCpu(input, output);
-    }
-
-    if (!input.depthImage || !input.normalImage || input.nBeams <= 0 || input.nFreq <= 0)
+    if (
+      input.physicalReadout || !input.depthImage || !input.normalImage || input.nBeams <= 0 ||
+      input.nFreq <= 0)
     {
       return false;
     }
@@ -237,7 +229,7 @@ std::unique_ptr<ComputeBackend> CreateComputeBackend(
     {
       return cpuBackend;
     }
-    std::cerr << "[sonar_compute_factory] Invalid physical readout for CPU." << std::endl;
+    std::cerr << "[sonar_compute_factory] Physical sonar readout requires WGPU." << std::endl;
     return nullptr;
   }
 

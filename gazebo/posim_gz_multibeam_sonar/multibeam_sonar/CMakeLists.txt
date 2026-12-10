@@ -298,13 +298,13 @@ if(BUILD_TESTING)
       set_tests_properties(sonar_scene_lifecycle_${sonar_backend} PROPERTIES
         ENVIRONMENT "POSIM_SONAR_COMPUTE_BACKEND=${sonar_backend}"
         RUN_SERIAL TRUE TIMEOUT 60)
-      add_test(NAME sonar_physical_lifecycle_${sonar_backend}
-        COMMAND test_sensor_lifecycle
-          ${CMAKE_CURRENT_SOURCE_DIR}/test/physical_lifecycle_sonar.sdf)
-      set_tests_properties(sonar_physical_lifecycle_${sonar_backend} PROPERTIES
-        ENVIRONMENT "POSIM_SONAR_COMPUTE_BACKEND=${sonar_backend}"
-        RUN_SERIAL TRUE TIMEOUT 60)
     endforeach()
+    add_test(NAME sonar_physical_lifecycle_wgpu
+      COMMAND test_sensor_lifecycle
+        ${CMAKE_CURRENT_SOURCE_DIR}/test/physical_lifecycle_sonar.sdf)
+    set_tests_properties(sonar_physical_lifecycle_wgpu PROPERTIES
+      ENVIRONMENT "POSIM_SONAR_COMPUTE_BACKEND=wgpu"
+      RUN_SERIAL TRUE TIMEOUT 60)
     if(CUDAToolkit_FOUND AND POSIM_SONAR_GPU_TESTS)
       add_test(NAME sonar_scene_lifecycle_cuda
         COMMAND test_sensor_lifecycle
