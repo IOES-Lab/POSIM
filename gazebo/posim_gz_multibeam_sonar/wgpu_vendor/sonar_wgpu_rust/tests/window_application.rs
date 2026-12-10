@@ -37,7 +37,6 @@ fn response_with_amplitude(
             0.0,
             1.0,
             n as f32 * 50.0,
-            1.0,
             0.01,
             0.2,
             0.1,

@@ -51,5 +51,5 @@ CArray2D sonar_calculation_wrapper(
   double _soundSpeed, double _maxDistance, double _sourceLevel, int _nBeams, int _nRays,
   int _raySkips, double _sonarFreq, double _bandwidth, int _nFreq,
   const cv::Mat & reflectivity_image, double _attenuation, float * _window, float ** _beamCorrector,
-  float _beamCorrectorSum, bool _debugFlag, bool _blazingFlag);
+  bool _debugFlag, bool _blazingFlag);
 }  // namespace PosimGazeboSonar

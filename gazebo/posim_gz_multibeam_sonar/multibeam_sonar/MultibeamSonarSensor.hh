@@ -202,7 +202,6 @@ private:
     std::unique_ptr<ComputeBackend> computeBackend;
 
     // Beam corrector
-    float beamCorrectorSum;
     std::vector<float> beamCorrectorStorage;
     std::vector<float *> beamCorrector;
 
@@ -240,7 +239,6 @@ private:
       const std::string & _format);
     void ComputeSonarImage();
     cv::Mat ComputeNormalImage(cv::Mat & depth);
-    void ComputeCorrector(int _snapshotWidth, int _nBeams);
 
     // Connections
     gz::common::ConnectionPtr rayConnection;

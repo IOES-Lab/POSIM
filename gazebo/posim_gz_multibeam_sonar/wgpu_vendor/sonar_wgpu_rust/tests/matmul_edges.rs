@@ -56,14 +56,14 @@ async fn create_gpu() -> GpuMatmul {
 }
 
 impl GpuMatmul {
-    fn run(&self, beams: u32, freq: u32, norm: f32, a: &[f32], b: &[f32]) -> Vec<f32> {
+    fn run(&self, beams: u32, freq: u32, a: &[f32], b: &[f32]) -> Vec<f32> {
         assert_eq!(a.len(), (beams * beams) as usize);
         assert_eq!(b.len(), (beams * freq) as usize);
         let uniform = self
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: None,
-                contents: bytemuck::cast_slice(&[beams, freq, norm.to_bits(), beams]),
+                contents: bytemuck::cast_slice(&[beams, freq, beams]),
                 usage: wgpu::BufferUsages::UNIFORM,
             });
         let storage = |v: &[f32], usage| {
@@ -142,7 +142,6 @@ async fn check() {
     for beams in [1u32, 3, 7, 15, 16, 17, 31, 32, 33, 64, 65, 513] {
         for freq in [3u32, 15, 16, 17, 31, 32, 399, 511, 512] {
             for ones in [true, false] {
-                let norm = if ones { 1.0f32 } else { 2.5f32 };
                 // Deterministic non-symmetric inputs: catch indexing and transpose mistakes.
                 let a: Vec<f32> = (0..beams * beams)
                     .map(|i| {
@@ -162,7 +161,7 @@ async fn check() {
                         }
                     })
                     .collect();
-                let actual = gpu.run(beams, freq, norm, &a, &b);
+                let actual = gpu.run(beams, freq, &a, &b);
                 let mut error = 0.0;
                 let mut energy = 0.0;
                 let mut finite = true;
@@ -177,7 +176,6 @@ async fn check() {
                                         * b[k * freq as usize + col] as f64
                                 })
                                 .sum::<f64>()
-                                / norm as f64
                         };
                         let value = actual[row * freq as usize + col] as f64;
                         finite &= value.is_finite();
@@ -250,7 +248,6 @@ async fn check_exact_boundaries() {
                 let mut b: Vec<f32> = (0..beams * freq)
                     .map(|i| ((i * 19 + 7) % 13) as f32 - 6.0)
                     .collect();
-                let norm = if pattern == "ones" { 1.0 } else { 2.0 };
                 match pattern {
                     "ones" => {
                         a.fill(1.0);
@@ -276,11 +273,10 @@ async fn check_exact_boundaries() {
                     "signed" => (),
                     _ => unreachable!(),
                 }
-                let actual = gpu.run(beams, freq, norm, &a, &b);
+                let actual = gpu.run(beams, freq, &a, &b);
                 let mut bad = 0;
                 let mut first = None;
-                // Small integer operands and power-of-two normalization make
-                // every product, sum, and result exactly representable in f32.
+                // Small integer operands make every product and sum exactly representable in f32.
                 // Check every element, not just a global relative norm, which
                 // can dilute a localized error or be undefined for zero output.
                 for row in 0..beams as usize {
@@ -290,8 +286,7 @@ async fn check_exact_boundaries() {
                                 a[row * beams as usize + k] as f64
                                     * b[k * freq as usize + col] as f64
                             })
-                            .sum::<f64>()
-                            / norm as f64;
+                            .sum::<f64>();
                         let value = actual[row * freq as usize + col];
                         if value as f64 != expected {
                             bad += 1;

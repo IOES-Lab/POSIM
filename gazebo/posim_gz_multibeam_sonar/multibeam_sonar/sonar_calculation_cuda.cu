@@ -356,7 +356,7 @@ CArray2D sonar_calculation_wrapper(
   double _soundSpeed, double _maxDistance, double _sourceLevel, int _nBeams, int _nRays,
   int _raySkips, double _sonarFreq, double _bandwidth, int _nFreq,
   const cv::Mat & reflectivity_image, double _attenuation, float * window, float ** beamCorrector,
-  float beamCorrectorSum, bool debugFlag, bool blazingFlag)
+  bool debugFlag, bool blazingFlag)
 {
   std::lock_guard<std::mutex> lock(cudaMemoryMutex);
   // Start the timer for the entire function
@@ -578,7 +578,6 @@ CArray2D sonar_calculation_wrapper(
   }
 
   // --- Beam culling correction ---
-  // beamCorrector and beamCorrectorSum is precalculated at parent cpp
   CArray2D P_Beams_F(CArray(nFreq), nBeams);
   cublasHandle_t cublas_handle;
 
@@ -674,10 +673,9 @@ CArray2D sonar_calculation_wrapper(
     for (int f = 0; f < DATASIZE; ++f)
     {
       int idx = beam * DATASIZE + f;
-      const std::complex<float> & val = P_Beams_F[beam][f];
       hostInputData[idx] = make_cuComplex(
-        P_Beams_Cor_real_h[f * nBeams + beam] / beamCorrectorSum,
-        P_Beams_Cor_imag_h[f * nBeams + beam] / beamCorrectorSum);
+        P_Beams_Cor_real_h[f * nBeams + beam],
+        P_Beams_Cor_imag_h[f * nBeams + beam]);
     }
   }
 

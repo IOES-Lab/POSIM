@@ -145,10 +145,9 @@ public:
     }
 
     // Apply beam correction matrix when available.
-    if (input.beamCorrector && input.beamCorrectorSum > 0.0f)
+    if (input.beamCorrector)
     {
       std::vector<std::complex<float>> corrected = output.beamSpectrum;
-      const float norm = input.beamCorrectorSum;
       for (int b = 0; b < input.nBeams; ++b)
       {
         if (!input.beamCorrector[b])
@@ -160,7 +159,7 @@ public:
           std::complex<float> accum{0.0f, 0.0f};
           for (int k = 0; k < input.nBeams; ++k)
           {
-            const float w = input.beamCorrector[b][k] / norm;
+            const float w = input.beamCorrector[b][k];
             accum += output.At(k, f) * w;
           }
           corrected[static_cast<size_t>(b) * input.nFreq + f] = accum;

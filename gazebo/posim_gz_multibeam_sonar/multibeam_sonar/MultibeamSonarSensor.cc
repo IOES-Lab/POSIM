@@ -50,6 +50,7 @@
 #include <gz/sensors/Noise.hh>
 #include <gz/sensors/RenderingEvents.hh>
 #include <gz/sensors/SensorTypes.hh>
+#include "BeamCorrector.hh"
 #include "MultibeamSonarSensor.hh"
 #include "RangeSampling.hh"
 #include "RaySurfaceNormals.hh"
@@ -917,7 +918,6 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   // Only the legacy model uses the square grid-coupled corrector.
   this->beamCorrector.clear();
   this->beamCorrectorStorage.clear();
-  this->beamCorrectorSum = 0.0;
   if (!this->physicalReadout)
   {
     this->beamCorrectorStorage.resize(static_cast<size_t>(this->nBeams) * this->nBeams);
@@ -926,6 +926,8 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
     {
       this->beamCorrector[i] = this->beamCorrectorStorage.data() + i * this->nBeams;
     }
+    ComputeCorrector(
+      this->azimuth_angles, this->hFOV / (horizontalSamples - 1), this->beamCorrector.data());
   }
 
   this->constMu = true;
@@ -958,7 +960,6 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   prototype.window = this->window.data();
   prototype.rangeVector = this->rangeVector.data();
   prototype.beamCorrector = this->beamCorrector.data();
-  prototype.beamCorrectorSum = this->beamCorrectorSum;
   prototype.sourceLevel = this->sourceLevel;
   prototype.bandwidth = this->bandwidth;
   prototype.sonarFreq = this->sonarFreq;
@@ -1303,29 +1304,19 @@ cv::Mat MultibeamSonarSensor::Implementation::ComputeNormalImage(cv::Mat & depth
     depth, this->azimuth_angles, this->elevation_angles, this->maxDistance);
 }
 
-// Precalculation of corrector sonar calculation
-void MultibeamSonarSensor::Implementation::ComputeCorrector(int _snapshotWidth, int _nBeams)
+void ComputeCorrector(
+  const std::vector<float> & azimuthAngles, double angularStep, float ** beamCorrector)
 {
-  if (_snapshotWidth <= 1 || _nBeams <= 0)
+  const double patternScale = M_PI * 0.884 / angularStep;
+  for (size_t beam = 0; beam < azimuthAngles.size(); ++beam)
   {
-    return;
-  }
-
-  double hPixelSize = this->hFOV / (_snapshotWidth - 1);
-
-  // Beam culling correction precalculation
-  for (int beam = 0; beam < _nBeams; beam++)
-  {
-    for (int beam_other = 0; beam_other < _nBeams; beam_other++)
+    for (size_t other = 0; other < azimuthAngles.size(); ++other)
     {
-      float azimuthBeamPattern = unnormalized_sinc(
-        M_PI * 0.884 / hPixelSize *
-        sin(this->azimuth_angles[beam] - this->azimuth_angles[beam_other]));
-      this->beamCorrector[beam][beam_other] = abs(azimuthBeamPattern);
-      this->beamCorrectorSum += pow(azimuthBeamPattern, 2);
+      const float pattern =
+        unnormalized_sinc(patternScale * sin(azimuthAngles[beam] - azimuthAngles[other]));
+      beamCorrector[beam][other] = std::abs(pattern);
     }
   }
-  this->beamCorrectorSum = sqrt(this->beamCorrectorSum);
 }
 
 // Compute sonar image from point cloud
@@ -1351,11 +1342,6 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
     {
       pointsSnapshot = this->measuredPoints.clone();
       capturedStamp = rclcpp::Time(this->physicalSnapshotStamp, RCL_ROS_TIME);
-    }
-
-    if (!this->physicalReadout && this->beamCorrectorSum == 0)
-    {
-      ComputeCorrector(depthSnapshot.cols, this->nBeams);
     }
 
     if (this->reflectivityImage.rows == 0)
@@ -1415,7 +1401,6 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
   input.window = this->window.data();
   input.rangeVector = this->rangeVector.data();
   input.beamCorrector = this->beamCorrector.data();
-  input.beamCorrectorSum = this->beamCorrectorSum;
   input.sourceLevel = this->sourceLevel;
   input.bandwidth = this->bandwidth;
   input.sonarFreq = this->sonarFreq;

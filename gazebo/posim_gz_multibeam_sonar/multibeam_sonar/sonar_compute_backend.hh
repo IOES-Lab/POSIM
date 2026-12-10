@@ -39,7 +39,6 @@ struct SonarComputeInput
   const float * window{nullptr};
   const float * rangeVector{nullptr};
   float ** beamCorrector{nullptr};
-  float beamCorrectorSum{0.0f};
 
   double sourceLevel{220.0};
   double bandwidth{29.5e6};
