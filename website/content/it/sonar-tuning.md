@@ -24,9 +24,9 @@ Con una larghezza positiva consulta i seguenti messaggi di avvio.
 | `cuda` | Rifiuta il secondo modello di ricezione e mostra `CUDA backend requested but failed to initialize.` |
 | `auto` | Se l'inizializzazione di WGPU riesce, seleziona WGPU e mostra `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`. Altrimenti mostra `No backend supports the configured readout.` e il sensore non si avvia. |
 | `wgpu` | Se WGPU non è disponibile, la verifica del modello fisico fallisce. Il log mostra `Physical readout probe failed` e `WGPU backend requested but FAILED to initialize.` Il sensore non si avvia. |
-| `cpu` | Rifiuta il sensore durante il caricamento e mostra `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.` |
+| `cpu` | Rifiuta il sensore durante il caricamento e mostra `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.` |
 
-Se `cuda`, `auto` o `wgpu` non riesce a inizializzare il modello di ricezione configurato, il sensore mostra `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` `BACKEND` è l'opzione richiesta e `N` il numero interno di campioni di frequenza. Gazebo rimuove il sensore che non si è inizializzato. Gli altri sensori e la simulazione continuano a funzionare.
+Se `cuda`, `auto` o `wgpu` non riesce a inizializzare il modello di ricezione configurato, il sensore mostra `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` `BACKEND` è l'opzione richiesta e `N` il numero interno di campioni di frequenza. Il messaggio successivo indica di impostare `POSIM_SONAR_COMPUTE_BACKEND=wgpu` su un computer con un adattatore grafico compatibile oppure di impostare `receiveDirectivityBeamWidth` a 0. Gazebo rimuove il sensore che non si è inizializzato. Gli altri sensori e la simulazione continuano a funzionare.
 
 ## Compilare i pacchetti del sonar {#build-the-sonar-packages}
 
@@ -104,7 +104,7 @@ Per una superficie rivolta verso il sensore, tutti i backend includono il fattor
 
 ## Conservare un confronto riproducibile
 
-Attendi che il rendering si stabilizzi. Disattiva `writeLog` e `debugFlag` per misurare il throughput; registra separatamente con [CSV](sonar.md) o [ROS](visualization.md). In CUDA, `randomizeSpeckleNoise=false` mantiene fisso il motivo di speckle con il seme 1234. Con `true`, CUDA ricava il seme per ogni calcolo dall'orologio di sistema, con risoluzione di un secondo. WGPU genera di nuovo lo speckle a ogni fotogramma con Philox (seme 12345). Il backend CPU usa uno schema di fase fisso.
+Attendi che il rendering si stabilizzi. Disattiva `writeLog` e `debugFlag` per misurare il throughput; registra separatamente con [CSV](sonar.md) o [ROS](visualization.md). In CUDA, `randomizeSpeckleNoise=false` mantiene fisso il motivo di speckle con il seme 1234. Con `true`, CUDA ricava il seme per ogni calcolo dall'orologio di sistema, con risoluzione di un secondo. WGPU genera di nuovo lo speckle a ogni fotogramma con Philox (seme 12345). Il backend CPU usa uno schema di fase fisso. Se `randomizeSpeckleNoise=true` e il backend in uso è diverso da CUDA, all'avvio compare `Only the CUDA backend uses randomizeSpeckleNoise.`
 
 Salva SDF, revisione POSIM, backend/adattatore, versioni driver/toolkit, tempo per immagine, frequenza ricevuta, fattore di tempo reale e memoria. Confronta dati grezzi di intensità/distanza oltre alle schermate. Le [citazioni](citation.md) riportano il modello scientifico.
 

@@ -24,9 +24,9 @@
 | `cuda` | 拒绝第二种接收模型，并输出 `CUDA backend requested but failed to initialize.`。 |
 | `auto` | WGPU 初始化成功时，选择 WGPU 并输出 `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`。否则输出 `No backend supports the configured readout.`，传感器无法启动。 |
 | `wgpu` | WGPU 不可用时，物理接收模型探测失败，日志会输出 `Physical readout probe failed` 和 `WGPU backend requested but FAILED to initialize.`，传感器无法启动。 |
-| `cpu` | 在加载传感器时拒绝此设置，并输出 `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.`。 |
+| `cpu` | 在加载传感器时拒绝此设置，并输出 `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.`。 |
 
-`cuda`、`auto` 或 `wgpu` 无法初始化所配置的接收模型时，传感器会输出 `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).`，其中 `BACKEND` 是指定的后端，`N` 是内部频率采样数。Gazebo 会移除初始化失败的传感器，其他传感器和仿真继续运行。
+`cuda`、`auto` 或 `wgpu` 无法初始化所配置的接收模型时，传感器会输出 `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).`，其中 `BACKEND` 是指定的后端，`N` 是内部频率采样数。接下来的消息会提示在配有受支持的图形适配器的计算机上设置 `POSIM_SONAR_COMPUTE_BACKEND=wgpu`，或者将 `receiveDirectivityBeamWidth` 设为 0。Gazebo 会移除初始化失败的传感器，其他传感器和仿真继续运行。
 
 ## 编译声呐包 {#build-the-sonar-packages}
 
@@ -104,7 +104,7 @@ WGPU 保留请求的变换长度，包括非 2 的幂长度，并自动选择 FF
 
 ## 记录可复现的对比
 
-等待渲染稳定后再测量。测试吞吐量时关闭 `writeLog` 和 `debugFlag`，使用 [CSV](sonar.md) 或 [ROS](visualization.md) 另行记录数据。在 CUDA 上，`randomizeSpeckleNoise=false` 使用种子 1234 固定散斑图样。设为 `true` 时，CUDA 每次计算都读取实际时钟，以秒为单位取种子。WGPU 使用种子为 12345 的 Philox，每帧重新生成散斑。CPU 使用固定的相位模式。
+等待渲染稳定后再测量。测试吞吐量时关闭 `writeLog` 和 `debugFlag`，使用 [CSV](sonar.md) 或 [ROS](visualization.md) 另行记录数据。在 CUDA 上，`randomizeSpeckleNoise=false` 使用种子 1234 固定散斑图样。设为 `true` 时，CUDA 每次计算都读取实际时钟，以秒为单位取种子。WGPU 使用种子为 12345 的 Philox，每帧重新生成散斑。CPU 使用固定的相位模式。如果将 `randomizeSpeckleNoise` 设为 `true` 并使用 CUDA 以外的后端，启动时会输出 `Only the CUDA backend uses randomizeSpeckleNoise.`。
 
 保存 SDF、POSIM 版本、后端与适配器、驱动和工具包版本、每帧耗时、接收频率、实时因子及内存用量。除了截图，还应比较原始强度与距离数据。研究模型来源见[引用说明](citation.md)。
 

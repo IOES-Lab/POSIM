@@ -24,9 +24,9 @@ Con una anchura positiva, consulta estos mensajes de arranque.
 | `cuda` | Rechaza el segundo modelo de recepción y muestra `CUDA backend requested but failed to initialize.` |
 | `auto` | Selecciona WGPU si se inicializa y muestra `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`. Si falla, muestra `No backend supports the configured readout.` y el sensor no se inicia. |
 | `wgpu` | Si WGPU no está disponible, falla la comprobación del modelo físico. El registro muestra `Physical readout probe failed` y `WGPU backend requested but FAILED to initialize.` El sensor no se inicia. |
-| `cpu` | Rechaza el sensor al cargarlo y muestra `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.` |
+| `cpu` | Rechaza el sensor al cargarlo y muestra `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.` |
 
-Si `cuda`, `auto` o `wgpu` no consigue inicializar el modelo de recepción configurado, el sensor muestra `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` `BACKEND` indica la opción elegida y `N` es el número interno de muestras de frecuencia. Gazebo retira el sensor que ha fallado. La simulación y los demás sensores siguen funcionando.
+Si `cuda`, `auto` o `wgpu` no consigue inicializar el modelo de recepción configurado, el sensor muestra `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` `BACKEND` indica la opción elegida y `N` es el número interno de muestras de frecuencia. El mensaje siguiente indica que debes configurar `POSIM_SONAR_COMPUTE_BACKEND=wgpu` en un equipo con un adaptador gráfico compatible o ajustar `receiveDirectivityBeamWidth` a 0. Gazebo retira el sensor que ha fallado. La simulación y los demás sensores siguen funcionando.
 
 ## Compilar los paquetes del sonar {#build-the-sonar-packages}
 
@@ -104,7 +104,7 @@ Para una superficie orientada hacia el sensor, todos los motores incluyen el fac
 
 ## Guardar una comparación reproducible
 
-Espera a que el renderizado se estabilice. Desactiva `writeLog` y `debugFlag` para medir rendimiento; registra por separado con [CSV](sonar.md) o [ROS](visualization.md). En CUDA, `randomizeSpeckleNoise=false` mantiene fijo el patrón de moteado con la semilla 1234. Con `true`, CUDA usa en cada cálculo la hora del sistema con resolución de un segundo como semilla. WGPU vuelve a generar el moteado en cada fotograma con Philox (semilla 12345). El motor CPU usa un patrón de fase fijo.
+Espera a que el renderizado se estabilice. Desactiva `writeLog` y `debugFlag` para medir rendimiento; registra por separado con [CSV](sonar.md) o [ROS](visualization.md). En CUDA, `randomizeSpeckleNoise=false` mantiene fijo el patrón de moteado con la semilla 1234. Con `true`, CUDA usa en cada cálculo la hora del sistema con resolución de un segundo como semilla. WGPU vuelve a generar el moteado en cada fotograma con Philox (semilla 12345). El motor CPU usa un patrón de fase fijo. Al iniciar con `randomizeSpeckleNoise=true` y un motor distinto de CUDA, el registro muestra `Only the CUDA backend uses randomizeSpeckleNoise.`
 
 Conserva SDF, revisión POSIM, motor/adaptador, versiones de controlador/toolkit, tiempo por imagen, frecuencia recibida, factor de tiempo real y memoria. Compara datos brutos de intensidad/distancia además de capturas. El modelo se cita en [Referencias](citation.md).
 

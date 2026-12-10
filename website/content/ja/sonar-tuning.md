@@ -24,9 +24,9 @@
 | `cuda` | 第 2 の受信モデルを拒否し、`CUDA backend requested but failed to initialize.` を出力します。 |
 | `auto` | WGPU の初期化に成功すると WGPU を選び、`SUCCESS: Auto-selected WGPU backend (CUDA unavailable)` を出力します。失敗すると `No backend supports the configured readout.` を出力し、センサーは起動しません。 |
 | `wgpu` | WGPU が利用できないと、物理受信モデルの動作確認に失敗します。ログに `Physical readout probe failed` と `WGPU backend requested but FAILED to initialize.` を出力し、センサーは起動しません。 |
-| `cpu` | センサーの読み込み時に設定を拒否し、`The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.` を出力します。 |
+| `cpu` | センサーの読み込み時に設定を拒否し、`The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.` を出力します。 |
 
-`cuda`、`auto`、`wgpu` で受信モデルを初期化できない場合、センサーは `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` を出力します。`BACKEND` は指定したバックエンド、`N` は内部の周波数サンプル数です。Gazebo は初期化に失敗したセンサーを削除します。他のセンサーとシミュレーションは動作を続けます。
+`cuda`、`auto`、`wgpu` で受信モデルを初期化できない場合、センサーは `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` を出力します。`BACKEND` は指定したバックエンド、`N` は内部の周波数サンプル数です。続くメッセージは、対応するグラフィックスアダプターを備えた環境で `POSIM_SONAR_COMPUTE_BACKEND=wgpu` を設定するか、`receiveDirectivityBeamWidth` を 0 にするよう案内します。Gazebo は初期化に失敗したセンサーを削除します。他のセンサーとシミュレーションは動作を続けます。
 
 ## ソナーパッケージをビルドする {#build-the-sonar-packages}
 
@@ -103,7 +103,7 @@ WGPU は 2 の累乗以外でも要求した変換長を維持し、FFT の段�
 
 ## 再現可能な比較を記録する
 
-描画が安定してから測定します。性能測定中は `writeLog` と `debugFlag` を無効にし、[CSV](sonar.md) や [ROS](visualization.md) の記録は別に行います。CUDA で `randomizeSpeckleNoise=false` にすると、スペックルパターンがシード 1234 で固定されます。`true` にすると、CUDA は計算のたびに実時間を秒単位で読み取り、シードに使います。WGPU は Philox（シード 12345）でフレームごとにスペックルを生成し直します。CPU は固定の位相パターンを使います。
+描画が安定してから測定します。性能測定中は `writeLog` と `debugFlag` を無効にし、[CSV](sonar.md) や [ROS](visualization.md) の記録は別に行います。CUDA で `randomizeSpeckleNoise=false` にすると、スペックルパターンがシード 1234 で固定されます。`true` にすると、CUDA は計算のたびに実時間を秒単位で読み取り、シードに使います。WGPU は Philox（シード 12345）でフレームごとにスペックルを生成し直します。CPU は固定の位相パターンを使います。`randomizeSpeckleNoise=true` で CUDA 以外のバックエンドを使うと、起動時に `Only the CUDA backend uses randomizeSpeckleNoise.` が出力されます。
 
 SDF、POSIM リビジョン、バックエンドとアダプター、ドライバーとツールキットの版、フレーム時間、受信周波数、実時間係数、メモリー使用量を保存します。画面だけでなく、生の強度・距離データも比較してください。研究モデルの出典は[引用](citation.md)にあります。
 

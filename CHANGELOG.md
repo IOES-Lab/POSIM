@@ -31,9 +31,10 @@ Release candidate. [Read the release notes](docs/releases/v1.2.0.md).
 
 - Replace `receiveBeamWidth` with `receiveDirectivityBeamWidth`, `receiveGain`
   with `sensorGain`, and `blazingSonarImage` with the CUDA-only
-  `randomizeSpeckleNoise`. The previous names work in 1.2.0 with a warning.
-  If an old and new name in the same sensor have different parsed values, the
-  sensor fails to load.
+  `randomizeSpeckleNoise`. The previous names work in 1.2.0 with a warning and
+  will be removed in the release after 1.2.0. If an old and new name in the same
+  sensor have different parsed values, the sensor fails to load and the log
+  shows both values. Keep the new name and delete the old one.
 - Recalibrate thresholds that use raw sonar data or CSV logs. The display still
   normalizes each frame to its maximum. The release notes give the derived
   beam-count, CPU gain and incidence, and CUDA window terms.

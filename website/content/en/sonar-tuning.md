@@ -24,9 +24,9 @@ For a positive width, use this startup behavior to interpret the logs.
 | `cuda` | Rejects the second receive model. The factory reports `CUDA backend requested but failed to initialize.` |
 | `auto` | Selects WGPU if it initializes and reports `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`. Otherwise it reports `No backend supports the configured readout.` and the sensor fails to start. |
 | `wgpu` | If WGPU is unavailable, the physical readout probe fails. The log shows `Physical readout probe failed` and `WGPU backend requested but FAILED to initialize.` The sensor fails to start. |
-| `cpu` | Rejects the sensor during load and reports `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.` |
+| `cpu` | Rejects the sensor during load and reports `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.` |
 
-When `cuda`, `auto` or `wgpu` fails to initialize the configured readout, the sensor reports `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` Here `BACKEND` is the requested selection and `N` is the internal frequency count. Gazebo removes the failed sensor. Other sensors and the simulation keep running.
+When `cuda`, `auto` or `wgpu` fails to initialize the configured readout, the sensor reports `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` Here `BACKEND` is the requested selection and `N` is the internal frequency count. The next message tells you to set `POSIM_SONAR_COMPUTE_BACKEND=wgpu` on a machine with a supported graphics adapter or set `receiveDirectivityBeamWidth` to 0. Gazebo removes the failed sensor. Other sensors and the simulation keep running.
 
 ## Build the sonar packages
 
@@ -133,7 +133,7 @@ For a front-facing surface, all backends include the factor `√μ × cos θ × 
 
 ## Record a repeatable comparison
 
-Warm up rendering. Keep `writeLog` and `debugFlag` off for throughput measurements; record data separately using the [sonar CSV workflow](sonar.md) or [ROS recording guide](visualization.md). On CUDA, `randomizeSpeckleNoise=false` keeps the speckle pattern fixed with seed 1234. With `true`, CUDA takes its seed from the wall clock for each calculation, at one-second resolution. WGPU redraws speckle each frame with Philox (seed 12345). CPU uses a fixed phase pattern.
+Warm up rendering. Keep `writeLog` and `debugFlag` off for throughput measurements; record data separately using the [sonar CSV workflow](sonar.md) or [ROS recording guide](visualization.md). On CUDA, `randomizeSpeckleNoise=false` keeps the speckle pattern fixed with seed 1234. With `true`, CUDA takes its seed from the wall clock for each calculation, at one-second resolution. WGPU redraws speckle each frame with Philox (seed 12345). CPU uses a fixed phase pattern. With `randomizeSpeckleNoise=true` and a non-CUDA backend, startup logs `Only the CUDA backend uses randomizeSpeckleNoise.`
 
 Save the SDF, POSIM revision, selected backend/adapter, driver/toolkit versions, frame time, received rate, real-time factor and memory usage. Compare raw intensity/range data as well as screenshots. The [citation page](citation.md) identifies the research model.
 

@@ -24,9 +24,9 @@
 | `cuda` | 두 번째 수신 모델을 거부하고 `CUDA backend requested but failed to initialize.`를 출력합니다. |
 | `auto` | WGPU 초기화에 성공하면 WGPU를 선택하고 `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`를 출력합니다. 실패하면 `No backend supports the configured readout.`를 출력하고 센서가 시작되지 않습니다. |
 | `wgpu` | WGPU를 사용할 수 없으면 물리 수신 모델 점검에 실패합니다. 로그에 `Physical readout probe failed`와 `WGPU backend requested but FAILED to initialize.`를 출력하고 센서가 시작되지 않습니다. |
-| `cpu` | 센서를 불러올 때 설정을 거부하고 `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth.`를 출력합니다. |
+| `cpu` | 센서를 불러올 때 설정을 거부하고 `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.`를 출력합니다. |
 
-`cuda`, `auto`, `wgpu`에서 수신 모델을 초기화하지 못하면 센서는 `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).`를 출력합니다. `BACKEND`는 요청한 백엔드이고 `N`은 내부 주파수 표본 수입니다. Gazebo는 실패한 센서를 제거하며 다른 센서와 시뮬레이션은 계속 실행합니다.
+`cuda`, `auto`, `wgpu`에서 수신 모델을 초기화하지 못하면 센서는 `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).`를 출력합니다. `BACKEND`는 요청한 백엔드이고 `N`은 내부 주파수 표본 수입니다. 이어지는 메시지는 지원되는 그래픽 장치가 있는 시스템에서 `POSIM_SONAR_COMPUTE_BACKEND=wgpu`를 설정하거나 `receiveDirectivityBeamWidth`를 0으로 설정하라고 안내합니다. Gazebo는 실패한 센서를 제거하며 다른 센서와 시뮬레이션은 계속 실행합니다.
 
 ## 소나 패키지 빌드 {#build-the-sonar-packages}
 
@@ -104,7 +104,7 @@ WGPU는 2의 거듭제곱이 아닌 경우에도 요청한 변환 길이를 유�
 
 ## 반복 가능한 비교 기록
 
-렌더링이 안정된 뒤 측정합니다. 처리율 측정 중에는 `writeLog`와 `debugFlag`를 끄고, [소나 CSV](sonar.md)나 [ROS 데이터 기록](visualization.md)은 따로 수행하세요. CUDA에서 `randomizeSpeckleNoise=false`로 설정하면 시드 1234로 스페클 패턴을 고정합니다. `true`이면 CUDA가 계산할 때마다 실제 시각을 초 단위로 읽어 시드를 정합니다. WGPU는 시드 12345의 Philox로 프레임마다 스페클을 새로 생성합니다. CPU는 고정 위상 패턴을 사용합니다.
+렌더링이 안정된 뒤 측정합니다. 처리율 측정 중에는 `writeLog`와 `debugFlag`를 끄고, [소나 CSV](sonar.md)나 [ROS 데이터 기록](visualization.md)은 따로 수행하세요. CUDA에서 `randomizeSpeckleNoise=false`로 설정하면 시드 1234로 스페클 패턴을 고정합니다. `true`이면 CUDA가 계산할 때마다 실제 시각을 초 단위로 읽어 시드를 정합니다. WGPU는 시드 12345의 Philox로 프레임마다 스페클을 새로 생성합니다. CPU는 고정 위상 패턴을 사용합니다. `randomizeSpeckleNoise=true`인 상태에서 CUDA 이외의 백엔드로 시작하면 `Only the CUDA backend uses randomizeSpeckleNoise.`를 출력합니다.
 
 SDF, POSIM 커밋, 백엔드·장치, 드라이버·툴킷 버전, 프레임 시간, 수신 빈도, 실시간 비율과 메모리 사용량을 보관합니다. 화면과 함께 원시 강도·거리 데이터도 비교하세요. 연구 모델 출처는 [인용 안내](citation.md)에 있습니다.
 
