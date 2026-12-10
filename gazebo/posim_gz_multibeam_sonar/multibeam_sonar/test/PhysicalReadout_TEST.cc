@@ -126,11 +126,19 @@ void Controls(ComputeBackend & backend)
   Scene scene(5, 3, 64, 4);
   scene.depth.setTo(0);
   scene.depth.at<float>(6, 2) = 5;  // last endpoint is selected despite stride 4
-  auto base = Compute(backend, scene.input);
-  const double energy = Energy(base);
+  scene.normal.at<cv::Vec3f>(6, 2) = {0, 0, 1};
+  const double energy = Energy(Compute(backend, scene.input));
   Require(energy > 0, "non-divisible endpoint lost");
+  scene.normal.at<cv::Vec3f>(6, 2) = {std::sqrt(.75f), 0, .5f};
+  const double ratio = Energy(Compute(backend, scene.input)) / energy;
+  Require(std::abs(ratio - .25) <= .0025, "physical 60-degree power ratio");
   scene.input.sensorGain = 2;
-  Require(std::abs(Energy(Compute(backend, scene.input)) / energy - 4) < .003, "receive gain");
+  const double doubledEnergy = Energy(Compute(backend, scene.input));
+  const double gainDb = 10 * std::log10(doubledEnergy / (ratio * energy));
+  Require(std::abs(doubledEnergy / (ratio * energy) - 4) < .003, "receive gain");
+  Require(std::abs(gainDb - 6.02) <= .01, "physical sensorGain dB");
+  std::cout << backend.Name() << " physical 60-degree power ratio: " << ratio
+            << ", doubled sensorGain: " << gainDb << " dB\n";
   scene.input.sensorGain = 1;
   scene.depth.setTo(0);
   scene.depth.at<float>(3, 2) = 5;

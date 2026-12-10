@@ -205,6 +205,10 @@ if(BUILD_TESTING)
   target_link_libraries(scattering_range_test PRIVATE
     ${PROJECT_NAME} ${OpenCV_LIBS})
   add_test(NAME scattering_range_cpu COMMAND scattering_range_test cpu)
+  add_executable(sonar_levels_test test/SonarLevels_TEST.cc)
+  target_compile_features(sonar_levels_test PRIVATE cxx_std_17)
+  target_link_libraries(sonar_levels_test PRIVATE ${PROJECT_NAME})
+  add_test(NAME sonar_levels_cpu COMMAND sonar_levels_test cpu)
   add_executable(physical_readout_test test/PhysicalReadout_TEST.cc)
   target_compile_features(physical_readout_test PRIVATE cxx_std_17)
   target_include_directories(physical_readout_test PRIVATE
@@ -226,6 +230,9 @@ if(BUILD_TESTING)
     add_test(NAME scattering_range_wgpu COMMAND scattering_range_test wgpu)
     add_test(NAME physical_readout_wgpu COMMAND physical_readout_test wgpu)
     add_test(NAME backend_input_wgpu COMMAND backend_input_test wgpu)
+    add_test(NAME sonar_levels_wgpu COMMAND sonar_levels_test wgpu)
+    set_tests_properties(sonar_levels_wgpu PROPERTIES
+      RUN_SERIAL TRUE TIMEOUT 120)
     set_tests_properties(
       scattering_range_wgpu physical_readout_wgpu backend_input_wgpu PROPERTIES
       RUN_SERIAL TRUE TIMEOUT 60)
@@ -235,6 +242,11 @@ if(BUILD_TESTING)
       target_link_libraries(cuda_backend_test PRIVATE ${PROJECT_NAME})
       add_test(NAME cuda_backend COMMAND cuda_backend_test)
       set_tests_properties(cuda_backend PROPERTIES RUN_SERIAL TRUE TIMEOUT 120)
+      add_test(NAME sonar_levels_cuda COMMAND sonar_levels_test cuda)
+      add_test(NAME sonar_range_window_cuda_wgpu
+        COMMAND sonar_levels_test window)
+      set_tests_properties(sonar_levels_cuda sonar_range_window_cuda_wgpu
+        PROPERTIES RUN_SERIAL TRUE TIMEOUT 120)
     endif()
   endif()
 
