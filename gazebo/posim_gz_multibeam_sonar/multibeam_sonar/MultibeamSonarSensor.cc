@@ -56,6 +56,7 @@
 #include "RaySurfaceNormals.hh"
 #include "SonarLog.hh"
 #include "SonarSdfParameters.hh"
+#include "SonarWindow.hh"
 
 #include <algorithm>
 #include <cctype>
@@ -982,25 +983,16 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
 
   // -- Pre calculations for sonar -- //
 
-  this->window.resize(this->spectrumSamples);
   if (this->physicalReadout)
   {
+    this->window.resize(this->spectrumSamples);
     std::copy(pulse.spectrum.begin(), pulse.spectrum.end(), this->window.begin());
     gzmsg << "Physical unit-peak Hamming pulse: " << this->nFreq << " output ranges, "
           << this->spectrumSamples << " midpoint frequency samples including guard." << std::endl;
   }
   else
   {
-    float windowSum = 0;
-    for (int f = 0; f < this->nFreq; ++f)
-    {
-      this->window[f] = 0.54 - 0.46 * cos(2.0 * M_PI * (f + 1) / this->nFreq);
-      windowSum += pow(this->window[f], 2.0);
-    }
-    for (int f = 0; f < this->nFreq; ++f)
-    {
-      this->window[f] /= sqrt(windowSum);
-    }
+    this->window = MakeSonarWindow(this->nFreq);
   }
 
   // Only the legacy model uses the square grid-coupled corrector.

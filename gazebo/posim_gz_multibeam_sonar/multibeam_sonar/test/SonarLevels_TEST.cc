@@ -6,6 +6,7 @@
 
 #include "AcousticReadout.hh"
 #include "BeamCorrector.hh"
+#include "SonarWindow.hh"
 #include "sonar_compute_backend.hh"
 
 namespace
@@ -134,7 +135,8 @@ void CheckBeamCount(const std::string & name)
   }
 }
 
-std::vector<double> NormalizedResponse(const std::string & name, const SingleEcho & echo)
+std::vector<double> NormalizedResponse(
+  const std::string & name, const SingleEcho & echo, std::ostream * metrics)
 {
   auto backend = Backend(name, echo.input);
   auto magnitudes = echo.Magnitudes(*backend);
@@ -152,27 +154,47 @@ std::vector<double> NormalizedResponse(const std::string & name, const SingleEch
     }
   }
   const double sidelobeDb = 20 * std::log10(sidelobe);
-  std::cout << name << " peak bin " << peakBin << ", highest sidelobe " << sidelobeDb << " dB\n";
+  if (metrics)
+  {
+    *metrics << name << " peak bin " << peakBin << ", highest sidelobe " << sidelobeDb << " dB\n";
+  }
   Require(sidelobeDb < -35, "Range sidelobe exceeds -35 dB");
   return magnitudes;
 }
 
-void CheckRangeWindow()
+void CheckRangeResponse(const SingleEcho & echo, std::ostream * metrics)
 {
-  SingleEcho echo(4, 128);
-  for (int bin = 0; bin < echo.input.nFreq; ++bin)
-  {
-    echo.window[bin] = 0.54 - 0.46 * std::cos(2 * M_PI * (bin + 1) / echo.input.nFreq);
-  }
-  const auto cuda = NormalizedResponse("cuda", echo);
-  const auto wgpu = NormalizedResponse("wgpu", echo);
+  const auto cuda = NormalizedResponse("cuda", echo, metrics);
+  const auto wgpu = NormalizedResponse("wgpu", echo, metrics);
   double maxDifference = 0;
   for (size_t bin = 0; bin < cuda.size(); ++bin)
   {
     maxDifference = std::max(maxDifference, std::abs(cuda[bin] - wgpu[bin]));
   }
-  std::cout << "CUDA/WGPU maximum normalized magnitude difference: " << maxDifference << '\n';
+  if (metrics)
+  {
+    *metrics << "CUDA/WGPU maximum normalized magnitude difference: " << maxDifference << '\n';
+  }
   Require(maxDifference <= 1e-4, "CUDA and WGPU normalized range shapes differ");
+}
+
+void CheckRangeWindow()
+{
+  SingleEcho echo(4, 128);
+  echo.window = MakeSonarWindow(echo.input.nFreq);
+  echo.input.window = echo.window.data();
+  double energy = 0.;
+  for (float coefficient : echo.window)
+  {
+    energy += static_cast<double>(coefficient) * coefficient;
+  }
+  Require(std::abs(energy - 1.) <= 1e-6, "Sonar window must have unit energy");
+  CheckRangeResponse(echo, nullptr);
+
+  // Keep the phase 1 reporting scale for comparison across releases.
+  echo.window = MakePeriodicHammingWindow(echo.input.nFreq);
+  echo.input.window = echo.window.data();
+  CheckRangeResponse(echo, &std::cout);
 }
 }  // namespace
 
