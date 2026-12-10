@@ -1,0 +1,137 @@
+{
+  "locked_utc_before_first_new_LF_geometry_run": "2026-12-10T17:35:02.660235+00:00",
+  "HF_training_actual": {
+    "background": {
+      "bins": 141,
+      "interval_m": [
+        0.8,
+        1.2
+      ],
+      "median_amplitude": 0.04777929596735252,
+      "median_db": -26.415205078222
+    },
+    "rod": {
+      "above_tank_background_db": 64.60632490116812,
+      "db": 38.19111982294612,
+      "index": 179,
+      "last_tied_range_m": 0.5086515545845032,
+      "mean_amplitude": 81.19999287759302,
+      "range_m": 0.5086515545845032,
+      "tied_bins": 1
+    },
+    "wall": {
+      "above_tank_background_db": 68.42675050905876,
+      "db": 42.01154543083676,
+      "index": 568,
+      "last_tied_range_m": 1.6140451431274414,
+      "mean_amplitude": 126.059990929905,
+      "range_m": 1.6140451431274414,
+      "tied_bins": 1
+    }
+  },
+  "parameters": {
+    "HF_basis_rod_sha256": "923bb500e6f4e7c951307d4aa1d846d1c587c2a2ca3dbe93356f3d54719725bd",
+    "HF_basis_wall_sha256": "091e7a2cef706eed34e7904c08ce624e834a8b92338c508ae596ce278177d434",
+    "coefficient_method": "Fit one positive sqrt-reflectivity ratio by contrast root; fit a single gain from the common level offset. Wall reflectivity is fixed as the gauge.",
+    "fit_case": "hf-0deg",
+    "fit_frames": [
+      0,
+      99
+    ],
+    "gate_intervals_m": {
+      "rod": [
+        0.45,
+        0.56
+      ],
+      "wall": [
+        1.54,
+        1.68
+      ]
+    },
+    "hf_targets": {
+      "rod": {
+        "db": 38.19112058482351,
+        "mean_code": 81.2,
+        "range_m": 0.5100723505020142
+      },
+      "wall": {
+        "db": 42.011546055791925,
+        "mean_code": 126.06,
+        "range_m": 1.6154659986495972
+      }
+    },
+    "rod_reflectivity": 1.3890207810618449e-05,
+    "sensor_gain": 0.21019978821277618,
+    "sensor_gain_db": -13.547354272145363,
+    "source_levels_db": {
+      "hf": 170.0,
+      "lf": 170.0
+    },
+    "target_file_sha256": "42c4a73539c13cb6587459dc05f1467f5c9c225219ac0224a0c12eaf62cf4a6b",
+    "wall_reflectivity": 0.001
+  },
+  "rig": {
+    "hf-0deg": {
+      "angle_deg": 0,
+      "sensor_xyz_m": [
+        -0.4389050006866455,
+        0,
+        0.6
+      ],
+      "pivot_xyz_m": [
+        0.11934837698936462,
+        0.0889,
+        0.6
+      ],
+      "rod_center_xyz_m": [
+        0.11934837698936462,
+        0.0,
+        0.6
+      ]
+    },
+    "lf-15deg": {
+      "angle_deg": 15,
+      "sensor_xyz_m": [
+        -0.4389050006866455,
+        0,
+        0.6
+      ],
+      "pivot_xyz_m": [
+        0.11934837698936462,
+        0.0889,
+        0.6
+      ],
+      "rod_center_xyz_m": [
+        0.14235739009897871,
+        0.0030291940429018273,
+        0.6
+      ]
+    },
+    "lf-30deg": {
+      "angle_deg": 30,
+      "sensor_xyz_m": [
+        -0.4389050006866455,
+        0,
+        0.6
+      ],
+      "pivot_xyz_m": [
+        0.11934837698936462,
+        0.0889,
+        0.6
+      ],
+      "rod_center_xyz_m": [
+        0.1637983769893646,
+        0.0119103416035634,
+        0.6
+      ]
+    }
+  },
+  "basis_training_input_sha256": "da605856eab45437202c496f71ae269d5fcfb566792f4c244537371982c65bc8",
+  "calibration_file_sha256": "451fc08494bef6090146c450e3696d0abb841449ca6c53d06e5defdc96a1e3ba",
+  "LF_observation_policy": "LF exclusions from fitting; project team previously saw LF outputs.",
+  "all_calibrated_sdf_sha256": {
+    "hf-0deg": "887838b6c1e4d932125714ebb8358ba7599bf4f79f3b530fe0d0d3dd56b3b50b",
+    "lf-15deg": "4c065b2217715c0ed7e5a3efdff926b8c2de33ff83c7d99e64abb163a3b81759",
+    "lf-30deg": "353425e5f4bcf0ded281b4be91297e1a1b4f4e1676e9c48fd390eb7adcbfc51f"
+  }
+}

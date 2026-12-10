@@ -1,0 +1,12 @@
+Experiment source revision: e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba
+Rust archive donor revision: 6822571a9cfeb024b038afe8748f8ab2b7c81a7d
+Whole Rust crate tree at donor: 992395e000c309ff86279a0ae7b4e47d7fd8cd8f
+Whole Rust crate tree at experiment revision: 992395e000c309ff86279a0ae7b4e47d7fd8cd8f
+Locked Rust archive SHA-256: 255d01f47a1afc495d596f655d85079f8fc7427edc0d5294bf605e360c164dd7
+Replay executable SHA-256: 9769c2375de81b0337f881321b5c88edc0b14a41ed9a918fe9090f5b6bf72476
+Machine: Apple M3 Max; macOS 27.0.1 26A434; arm64
+CPU brand: Apple M3 Max
+RAM bytes: 38654705664
+Hardware CPU cores: 14
+macOS SDK: MacOSX15.2.sdk
+The reference driver produces central complex spectra, whole-frame mean power and reference frame 3. The optional --full-complex output switch was added for a second replay without altering the released compute sources or static Rust library. The native comparison is in proofs/native-verification.json. All 200 mixed-case frames are described in full-complex/*/manifest.json.

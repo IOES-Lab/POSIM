@@ -1,0 +1,8 @@
+{
+  "target": "Apple M3 Max, arm64, macOS 27.0.1, WGPU Metal; release e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba",
+  "candidate": "Exact native sensor dylibs and linked dependency hashes are in build.json. The dependency packages match the release by Git tree identity.",
+  "live_check": "The nominal HF native dispatch was replayed before HF fitting. Pings 0-99 and its bitwise reference at frame 3 confirmed the selected production adapter and arrays. Fresh HF and both LF endpoint-pivot captures used native OGRE2 and Jetty, private Gazebo partitions and local-only separate ROS domains. Required material image sizes and all input planes were checked before every solver call.",
+  "available_disk_at_admission_GiB_approx": 39,
+  "storage": "Under one GiB of deliverable data. Array export uses sequential 50-ping blocks after exact in-memory and on-disk readback comparisons.",
+  "full_output_build_retest": "Initial full-output diagnostic compilation selected the host's 27.0 Command Line Tools SDK; the Xcode 16 linker rejected its TAPI architectures before any sonar compilation. The previous qualified CMake cache named the 15.2 Xcode SDK. Setting CMAKE_OSX_SYSROOT and SDKROOT to that exact SDK restored compilation; all rebuilt production results are compared to the original independent binary."
+}

@@ -1,0 +1,43 @@
+{
+  "all_central_matches": true,
+  "all_mean_power_verified_max_absolute_error": 0.0,
+  "all_uncompressed_sha256": "0e4879d7141bf061766c8e0492e1d52a106818b5b1bb6e74303f36e3888debb8",
+  "axes": [
+    "frame",
+    "beam",
+    "range"
+  ],
+  "backend": "release WGPU Metal / Apple M3 Max",
+  "case": "lf-30deg",
+  "decoded_shape": [
+    200,
+    256,
+    400
+  ],
+  "dtype": "little-endian complex64",
+  "executable_sha256": "bf6e63e55942ca9754d90b22b5cf52ccae93e7d933d7532a79267ce8dae010fd",
+  "files": [
+    {
+      "bytes": 38575787,
+      "name": "lf-30deg-metal-pings-000-049.npz",
+      "sha256": "2a4f9f0af8884e2079ae76e244876e1315e7b6803d070d6f4a55234bd08207f9"
+    },
+    {
+      "bytes": 38583399,
+      "name": "lf-30deg-metal-pings-050-099.npz",
+      "sha256": "34b22cc510d57ada192fea952c0429924738b573493b58dbc2eaea86959632cd"
+    },
+    {
+      "bytes": 38577044,
+      "name": "lf-30deg-metal-pings-100-149.npz",
+      "sha256": "d3bea6e6baf8e447eb851d7352f7c5b7715d4fabd0e7323cc4ff0c2ec7020f23"
+    },
+    {
+      "bytes": 38573863,
+      "name": "lf-30deg-metal-pings-150-199.npz",
+      "sha256": "8645da1e136043c8e48672c6bd3ac23f288cfc266b90e31290ceac5de4ca1568"
+    }
+  ],
+  "reference_frame3_matches": true,
+  "source": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba"
+}

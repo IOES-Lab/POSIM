@@ -1,6 +1,0 @@
-[sonar_compute_factory] CreateComputeBackend called with: cpu
-[sonar_compute_factory] Creating CPU backend
-source e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba
-backend cpu
-seed 12345
-completed_pings 1

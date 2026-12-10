@@ -1,0 +1,194 @@
+{
+  "common_source": {
+    "settings": {
+      "rod_reflectivity": 5.147382124234582e-05,
+      "wall_reflectivity": 0.001,
+      "sensor_gain": 0.15815833962710055,
+      "hf_source_level_db": 170.0,
+      "lf_source_level_db": 170.0,
+      "training_rms_db": 2.86880031158998
+    },
+    "cases": {
+      "hf-0deg_frames_0_99": [
+        {
+          "target": "rod",
+          "range_m": 0.5086515545845032,
+          "level_db": 41.40906093430015,
+          "level_error_db": 3.217940349476642
+        },
+        {
+          "target": "wall",
+          "range_m": 1.6140451431274414,
+          "level_db": 39.540869051542124,
+          "level_error_db": -2.4706770042498007
+        }
+      ],
+      "hf-0deg_frames_100_199": [
+        {
+          "target": "rod",
+          "range_m": 0.5086515545845032,
+          "level_db": 40.22854913485786,
+          "level_error_db": 2.037428550034349
+        },
+        {
+          "target": "wall",
+          "range_m": 1.6140451431274414,
+          "level_db": 39.33940500901582,
+          "level_error_db": -2.6721410467761046
+        }
+      ],
+      "lf-15deg_frames_0_99": [
+        {
+          "target": "rod",
+          "range_m": 0.5336896777153015,
+          "level_db": 42.467853144579756,
+          "level_error_db": -3.218053820030768
+        },
+        {
+          "target": "wall",
+          "range_m": 1.616032361984253,
+          "level_db": 46.1810669591747,
+          "level_error_db": 2.470790474803927
+        }
+      ],
+      "lf-15deg_frames_100_199": [
+        {
+          "target": "rod",
+          "range_m": 0.5336896777153015,
+          "level_db": 41.28541095527597,
+          "level_error_db": -4.400496009334553
+        },
+        {
+          "target": "wall",
+          "range_m": 1.6210200786590576,
+          "level_db": 45.93756955219437,
+          "level_error_db": 2.227293067823595
+        }
+      ],
+      "lf-30deg_frames_0_99": [
+        {
+          "target": "rod",
+          "range_m": 0.5536406636238098,
+          "level_db": 40.63236231476628,
+          "level_error_db": -6.935595704196466
+        },
+        {
+          "target": "wall",
+          "range_m": 1.616032361984253,
+          "level_db": 46.17107797378307,
+          "level_error_db": 1.3855890333179275
+        }
+      ],
+      "lf-30deg_frames_100_199": [
+        {
+          "target": "rod",
+          "range_m": 0.5536406636238098,
+          "level_db": 40.124462109598646,
+          "level_error_db": -7.443495909364103
+        },
+        {
+          "target": "wall",
+          "range_m": 1.6210200786590576,
+          "level_db": 45.93804820562758,
+          "level_error_db": 1.152559265162438
+        }
+      ]
+    }
+  },
+  "effective_lf_source": {
+    "settings": {
+      "rod_reflectivity": 5.1474087919456975e-05,
+      "wall_reflectivity": 0.001,
+      "sensor_gain": 0.15149906442672315,
+      "hf_source_level_db": 170.0,
+      "lf_source_level_db": 170.7472633459046,
+      "training_rms_db": 2.8443654126837874
+    },
+    "cases": {
+      "hf-0deg_frames_0_99": [
+        {
+          "target": "rod",
+          "range_m": 0.5086515545845032,
+          "level_db": 41.03544051129921,
+          "level_error_db": 2.8443199264756984
+        },
+        {
+          "target": "wall",
+          "range_m": 1.6140451431274414,
+          "level_db": 39.16722612931623,
+          "level_error_db": -2.8443199264756984
+        }
+      ],
+      "hf-0deg_frames_100_199": [
+        {
+          "target": "rod",
+          "range_m": 0.5086515545845032,
+          "level_db": 39.854928712096005,
+          "level_error_db": 1.663808127272496
+        },
+        {
+          "target": "wall",
+          "range_m": 1.6140451431274414,
+          "level_db": 38.9657620853077,
+          "level_error_db": -3.045783970484223
+        }
+      ],
+      "lf-15deg_frames_0_99": [
+        {
+          "target": "rod",
+          "range_m": 0.5336896777153015,
+          "level_db": 42.84149606644604,
+          "level_error_db": -2.844410898164483
+        },
+        {
+          "target": "wall",
+          "range_m": 1.616032361984253,
+          "level_db": 46.55468738253526,
+          "level_error_db": 2.84441089816449
+        }
+      ],
+      "lf-15deg_frames_100_199": [
+        {
+          "target": "rod",
+          "range_m": 0.5336896777153015,
+          "level_db": 41.65905387825184,
+          "level_error_db": -4.026853086358685
+        },
+        {
+          "target": "wall",
+          "range_m": 1.6210200786590576,
+          "level_db": 46.31118997540608,
+          "level_error_db": 2.600913491035307
+        }
+      ],
+      "lf-30deg_frames_0_99": [
+        {
+          "target": "rod",
+          "range_m": 0.5536406636238098,
+          "level_db": 41.0060052368208,
+          "level_error_db": -6.561952782141951
+        },
+        {
+          "target": "wall",
+          "range_m": 1.616032361984253,
+          "level_db": 46.54469839591451,
+          "level_error_db": 1.7592094554493656
+        }
+      ],
+      "lf-30deg_frames_100_199": [
+        {
+          "target": "rod",
+          "range_m": 0.5536406636238098,
+          "level_db": 40.4981050320941,
+          "level_error_db": -7.069852986868646
+        },
+        {
+          "target": "wall",
+          "range_m": 1.6210200786590576,
+          "level_db": 46.31166862883654,
+          "level_error_db": 1.5261796883713998
+        }
+      ]
+    }
+  }
+}

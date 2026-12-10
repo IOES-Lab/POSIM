@@ -1,0 +1,15 @@
+{
+  "case": "hf-0deg",
+  "source_sha256": "fe2dc2f7332fb4e919a3e036d8dbdf30249db6d839c9e5c354230514115b8d03",
+  "recorded_messages": 1197,
+  "range_bins": 703,
+  "bearings": 256,
+  "beam": 127,
+  "beam_deg": -0.10999999195337296,
+  "frequency_hz": 2098880.5,
+  "complete_100_ping_groups": 11,
+  "background_m": [
+    0.8,
+    1.2
+  ]
+}

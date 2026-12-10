@@ -1,0 +1,41 @@
+{
+  "actual_kernel_input_sha256": {
+    "depth.bin": "483e62cea36db3cd2dd177fa9e1786956d1b507e7d056b6b15d0c9729edc6065",
+    "elevation.bin": "c609eb0acc034513a9b521c80dc0674839b8ce7dd9226893f27cb4e41acb50e1",
+    "input.txt": "be3721df972c129d1dc708815f08169fef29381f64258c297764d0b9fec9d38f",
+    "matrix.bin": "089c5acd7278be26b19391cda73f67a9f0e01e0d6955bdee6d882e3f6a33b1e5",
+    "normal.bin": "cdc2b87504a8b02dcc175578febb3e07f004d92cf85edb71ca87d1401230a727",
+    "ranges.bin": "8ca539a8ac2847c9331c2546d1afd6cea7104bd404a0815b3255f316936024c6",
+    "receiver.bin": "5d7a1bc06b50d7a7c18ebd9300602fcebe4e1887b0de25ca05def33a8d3d066a",
+    "reflectivity.bin": "70f3ae3c7011b003de438857c9d1e44403a88483d95024e99d7b39bd0402298b",
+    "window.bin": "140353113d105ea82fcf4b36917eab63ee30f25311cdf194fb9ef2a108da096d"
+  },
+  "adapter": "Apple M3 Max",
+  "backend": "WGPU Metal",
+  "executable_sha256": "9769c2375de81b0337f881321b5c88edc0b14a41ed9a918fe9090f5b6bf72476",
+  "frames": 200,
+  "material_id_sha256": "87f7c91d1f2f730736423236c596346164a94fee8c9fcc22e446499fc9c3c5b1",
+  "pixels": {
+    "no_hit": 0,
+    "rod": 7344,
+    "wall": 18768
+  },
+  "rod_reflectivity": 0.0,
+  "samples_sha256": "091e7a2cef706eed34e7904c08ce624e834a8b92338c508ae596ce278177d434",
+  "seed": 12345,
+  "sensor_gain": 1.0,
+  "source_dispatch_sha256": {
+    "depth.bin": "483e62cea36db3cd2dd177fa9e1786956d1b507e7d056b6b15d0c9729edc6065",
+    "elevation.bin": "c609eb0acc034513a9b521c80dc0674839b8ce7dd9226893f27cb4e41acb50e1",
+    "input.txt": "be3721df972c129d1dc708815f08169fef29381f64258c297764d0b9fec9d38f",
+    "matrix.bin": "089c5acd7278be26b19391cda73f67a9f0e01e0d6955bdee6d882e3f6a33b1e5",
+    "normal.bin": "cdc2b87504a8b02dcc175578febb3e07f004d92cf85edb71ca87d1401230a727",
+    "ranges.bin": "8ca539a8ac2847c9331c2546d1afd6cea7104bd404a0815b3255f316936024c6",
+    "receiver.bin": "5d7a1bc06b50d7a7c18ebd9300602fcebe4e1887b0de25ca05def33a8d3d066a",
+    "reflectivity.bin": "fad153ad4b9c1c0e04016fa31eaebf4cd36b9b601021e7cc72c7e63e48ba89ca",
+    "window.bin": "140353113d105ea82fcf4b36917eab63ee30f25311cdf194fb9ef2a108da096d"
+  },
+  "source_revision": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba",
+  "unique_central_complex_results": 200,
+  "wall_reflectivity": 0.0010000000474974513
+}

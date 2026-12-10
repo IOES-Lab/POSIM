@@ -1,0 +1,3 @@
+case,first_ping,last_ping,target,gate_min_m,gate_max_m,peak_range_m,peak_code,peak_db,background_code,peak_to_background_db
+hf-0deg,0,99,rod,0.45,0.56,0.5100723505020142,81.2,38.19112058482351,42.245,5.67561429587101
+hf-0deg,0,99,wall,1.54,1.68,1.6154659986495972,126.06,42.011546055791925,42.245,9.496039766839427

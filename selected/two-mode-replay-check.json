@@ -1,0 +1,218 @@
+[
+  {
+    "case": "hf-0deg",
+    "first_ping": 0,
+    "fit": "common_source",
+    "level_db": 41.40906090399875,
+    "level_minus_basis_db": -3.030140049986585e-08,
+    "range_m": 0.5086515545845032,
+    "target": "rod"
+  },
+  {
+    "case": "hf-0deg",
+    "first_ping": 0,
+    "fit": "common_source",
+    "level_db": 39.540869426929824,
+    "level_minus_basis_db": 3.7538769959155616e-07,
+    "range_m": 1.6140451431274414,
+    "target": "wall"
+  },
+  {
+    "case": "hf-0deg",
+    "first_ping": 100,
+    "fit": "common_source",
+    "level_db": 40.22854912297443,
+    "level_minus_basis_db": -1.188342935165565e-08,
+    "range_m": 0.5086515545845032,
+    "target": "rod"
+  },
+  {
+    "case": "hf-0deg",
+    "first_ping": 100,
+    "fit": "common_source",
+    "level_db": 39.33940535489329,
+    "level_minus_basis_db": 3.458774671116771e-07,
+    "range_m": 1.6140451431274414,
+    "target": "wall"
+  },
+  {
+    "case": "lf-15deg",
+    "first_ping": 0,
+    "fit": "common_source",
+    "level_db": 42.467852676397726,
+    "level_minus_basis_db": -4.6818203003340386e-07,
+    "range_m": 0.5336896777153015,
+    "target": "rod"
+  },
+  {
+    "case": "lf-15deg",
+    "first_ping": 0,
+    "fit": "common_source",
+    "level_db": 46.18106734414908,
+    "level_minus_basis_db": 3.849743777095682e-07,
+    "range_m": 1.616032361984253,
+    "target": "wall"
+  },
+  {
+    "case": "lf-15deg",
+    "first_ping": 100,
+    "fit": "common_source",
+    "level_db": 41.28541078271652,
+    "level_minus_basis_db": -1.7255945294891717e-07,
+    "range_m": 0.5336896777153015,
+    "target": "rod"
+  },
+  {
+    "case": "lf-15deg",
+    "first_ping": 100,
+    "fit": "common_source",
+    "level_db": 45.93756996128753,
+    "level_minus_basis_db": 4.0909316112447414e-07,
+    "range_m": 1.6210200786590576,
+    "target": "wall"
+  },
+  {
+    "case": "lf-30deg",
+    "first_ping": 0,
+    "fit": "common_source",
+    "level_db": 40.6323624016146,
+    "level_minus_basis_db": 8.684831698246853e-08,
+    "range_m": 0.5536406636238098,
+    "target": "rod"
+  },
+  {
+    "case": "lf-30deg",
+    "first_ping": 0,
+    "fit": "common_source",
+    "level_db": 46.17107827027346,
+    "level_minus_basis_db": 2.9649039134937993e-07,
+    "range_m": 1.616032361984253,
+    "target": "wall"
+  },
+  {
+    "case": "lf-30deg",
+    "first_ping": 100,
+    "fit": "common_source",
+    "level_db": 40.124462637727795,
+    "level_minus_basis_db": 5.281291493020035e-07,
+    "range_m": 0.5536406636238098,
+    "target": "rod"
+  },
+  {
+    "case": "lf-30deg",
+    "first_ping": 100,
+    "fit": "common_source",
+    "level_db": 45.93804862167446,
+    "level_minus_basis_db": 4.16046880502563e-07,
+    "range_m": 1.6210200786590576,
+    "target": "wall"
+  },
+  {
+    "case": "hf-0deg",
+    "first_ping": 0,
+    "fit": "effective_lf_source",
+    "level_db": 41.03544053487062,
+    "level_minus_basis_db": 2.357140971298577e-08,
+    "range_m": 0.5086515545845032,
+    "target": "rod"
+  },
+  {
+    "case": "hf-0deg",
+    "first_ping": 0,
+    "fit": "effective_lf_source",
+    "level_db": 39.167226227031186,
+    "level_minus_basis_db": 9.771495967925148e-08,
+    "range_m": 1.6140451431274414,
+    "target": "wall"
+  },
+  {
+    "case": "hf-0deg",
+    "first_ping": 100,
+    "fit": "effective_lf_source",
+    "level_db": 39.85492863688661,
+    "level_minus_basis_db": -7.520939249161529e-08,
+    "range_m": 0.5086515545845032,
+    "target": "rod"
+  },
+  {
+    "case": "hf-0deg",
+    "first_ping": 100,
+    "fit": "effective_lf_source",
+    "level_db": 38.965762341711844,
+    "level_minus_basis_db": 2.5640414236249853e-07,
+    "range_m": 1.6140451431274414,
+    "target": "wall"
+  },
+  {
+    "case": "lf-15deg",
+    "first_ping": 0,
+    "fit": "effective_lf_source",
+    "level_db": 42.84150183876011,
+    "level_minus_basis_db": 5.772314068508422e-06,
+    "range_m": 0.5336896777153015,
+    "target": "rod"
+  },
+  {
+    "case": "lf-15deg",
+    "first_ping": 0,
+    "fit": "effective_lf_source",
+    "level_db": 46.554694061768615,
+    "level_minus_basis_db": 6.679233351292169e-06,
+    "range_m": 1.616032361984253,
+    "target": "wall"
+  },
+  {
+    "case": "lf-15deg",
+    "first_ping": 100,
+    "fit": "effective_lf_source",
+    "level_db": 41.65905979960901,
+    "level_minus_basis_db": 5.921357171700947e-06,
+    "range_m": 0.5336896777153015,
+    "target": "rod"
+  },
+  {
+    "case": "lf-15deg",
+    "first_ping": 100,
+    "fit": "effective_lf_source",
+    "level_db": 46.31119673791033,
+    "level_minus_basis_db": 6.762504249024914e-06,
+    "range_m": 1.6210200786590576,
+    "target": "wall"
+  },
+  {
+    "case": "lf-30deg",
+    "first_ping": 0,
+    "fit": "effective_lf_source",
+    "level_db": 41.006011323945074,
+    "level_minus_basis_db": 6.087124276632494e-06,
+    "range_m": 0.5536406636238098,
+    "target": "rod"
+  },
+  {
+    "case": "lf-30deg",
+    "first_ping": 0,
+    "fit": "effective_lf_source",
+    "level_db": 46.54470483260256,
+    "level_minus_basis_db": 6.436688053668149e-06,
+    "range_m": 1.616032361984253,
+    "target": "wall"
+  },
+  {
+    "case": "lf-30deg",
+    "first_ping": 100,
+    "fit": "effective_lf_source",
+    "level_db": 40.498111288095906,
+    "level_minus_basis_db": 6.256001803706113e-06,
+    "range_m": 0.5536406636238098,
+    "target": "rod"
+  },
+  {
+    "case": "lf-30deg",
+    "first_ping": 100,
+    "fit": "effective_lf_source",
+    "level_db": 46.311675313504054,
+    "level_minus_basis_db": 6.684667511080988e-06,
+    "range_m": 1.6210200786590576,
+    "target": "wall"
+  }
+]

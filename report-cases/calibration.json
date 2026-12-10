@@ -1,0 +1,41 @@
+{
+  "HF_basis_rod_sha256": "923bb500e6f4e7c951307d4aa1d846d1c587c2a2ca3dbe93356f3d54719725bd",
+  "HF_basis_wall_sha256": "091e7a2cef706eed34e7904c08ce624e834a8b92338c508ae596ce278177d434",
+  "coefficient_method": "Fit one positive sqrt-reflectivity ratio by contrast root; fit a single gain from the common level offset. Wall reflectivity is fixed as the gauge.",
+  "fit_case": "hf-0deg",
+  "fit_frames": [
+    0,
+    99
+  ],
+  "gate_intervals_m": {
+    "rod": [
+      0.45,
+      0.56
+    ],
+    "wall": [
+      1.54,
+      1.68
+    ]
+  },
+  "hf_targets": {
+    "rod": {
+      "db": 38.19112058482351,
+      "mean_code": 81.2,
+      "range_m": 0.5100723505020142
+    },
+    "wall": {
+      "db": 42.011546055791925,
+      "mean_code": 126.06,
+      "range_m": 1.6154659986495972
+    }
+  },
+  "rod_reflectivity": 1.3890207810618449e-05,
+  "sensor_gain": 0.21019978821277618,
+  "sensor_gain_db": -13.547354272145363,
+  "source_levels_db": {
+    "hf": 170.0,
+    "lf": 170.0
+  },
+  "target_file_sha256": "42c4a73539c13cb6587459dc05f1467f5c9c225219ac0224a0c12eaf62cf4a6b",
+  "wall_reflectivity": 0.001
+}

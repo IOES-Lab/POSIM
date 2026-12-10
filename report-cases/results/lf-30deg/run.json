@@ -1,0 +1,10 @@
+{
+  "adapter": "Apple M3 Max",
+  "backend": "WGPU Metal",
+  "executable_sha256": "9769c2375de81b0337f881321b5c88edc0b14a41ed9a918fe9090f5b6bf72476",
+  "frames": 200,
+  "samples_sha256": "538e873f49bdce7403dbfabe702b74929a635786acf7112a04ae2f1ed107c3b6",
+  "seed": 12345,
+  "source_revision": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba",
+  "unique_central_complex_results": 200
+}

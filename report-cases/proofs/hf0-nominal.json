@@ -1,0 +1,29 @@
+{
+  "background": {
+    "interval_m": [
+      0.8,
+      1.2
+    ],
+    "bins": 141,
+    "median_amplitude": 1.2484149573457677,
+    "median_db": 1.9271792667325596
+  },
+  "rod": {
+    "index": 159,
+    "range_m": 0.45181897282600403,
+    "last_tied_range_m": 0.45181897282600403,
+    "tied_bins": 1,
+    "mean_amplitude": 3595.5280052333705,
+    "db": 71.11525351563708,
+    "above_tank_background_db": 69.18807424890451
+  },
+  "wall": {
+    "index": 590,
+    "range_m": 1.6765609979629517,
+    "last_tied_range_m": 1.6765609979629517,
+    "tied_bins": 1,
+    "mean_amplitude": 323.6530885416673,
+    "db": 50.201595114778854,
+    "above_tank_background_db": 48.2744158480463
+  }
+}

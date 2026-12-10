@@ -1,0 +1,22 @@
+{
+  "adapter": "Apple M3 Max",
+  "backend": "simplified CPU",
+  "input_sha256": {
+    "depth.bin": "483e62cea36db3cd2dd177fa9e1786956d1b507e7d056b6b15d0c9729edc6065",
+    "elevation.bin": "c609eb0acc034513a9b521c80dc0674839b8ce7dd9226893f27cb4e41acb50e1",
+    "input.txt": "001f4d6005ac84bcd789f20ca8aa45b9ea4fc05e8aa8d19f8a1a4e6a35158d60",
+    "matrix.bin": "089c5acd7278be26b19391cda73f67a9f0e01e0d6955bdee6d882e3f6a33b1e5",
+    "normal.bin": "cdc2b87504a8b02dcc175578febb3e07f004d92cf85edb71ca87d1401230a727",
+    "ranges.bin": "8ca539a8ac2847c9331c2546d1afd6cea7104bd404a0815b3255f316936024c6",
+    "receiver.bin": "5d7a1bc06b50d7a7c18ebd9300602fcebe4e1887b0de25ca05def33a8d3d066a",
+    "reflectivity.bin": "c2a98b3896fb5d6b02b02f1bc27a027db970e9f0da111e8e188ea46f0ee38e14",
+    "window.bin": "140353113d105ea82fcf4b36917eab63ee30f25311cdf194fb9ef2a108da096d"
+  },
+  "matched_frame_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "source": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba"
+}

@@ -1,0 +1,19 @@
+[sonar_compute_factory] CreateComputeBackend called with: wgpu
+[sonar_compute_factory] Attempting WgpuComputeBackend initialization...
+[sonar_wgpu] WGPU_BACKEND set; using only Backends(METAL)
+[sonar_wgpu] Trying backend set: WGPU_BACKEND
+[sonar_wgpu] [WGPU_BACKEND] selected adapter: Apple M3 Max
+[sonar_wgpu] [WGPU_BACKEND] GPU pipelines compiled in 162 ms -> ready.
+[sonar_wgpu] GPU device acquired -> running on GPU.
+[sonar_wgpu] Persistent buffers: 1 geometry × 1 rows × 4 frequencies -> 1 receivers
+[sonar_wgpu] GPU #1     |   19.7 ms | 1 geometry columns × 1 selected rays × 4 freq -> 1 receivers
+[sonar_compute_factory] SUCCESS: WgpuComputeBackend initialized!
+[sonar_wgpu] Persistent buffers: 256 geometry × 102 rows × 400 frequencies -> 256 receivers
+[sonar_wgpu] GPU #50    |    5.1 ms | 256 geometry columns × 102 selected rays × 400 freq -> 256 receivers
+[sonar_wgpu] GPU #100   |    3.6 ms | 256 geometry columns × 102 selected rays × 400 freq -> 256 receivers
+[sonar_wgpu] GPU #150   |    4.9 ms | 256 geometry columns × 102 selected rays × 400 freq -> 256 receivers
+[sonar_wgpu] GPU #200   |    4.0 ms | 256 geometry columns × 102 selected rays × 400 freq -> 256 receivers
+source e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba
+backend wgpu
+seed 12345
+completed_pings 200

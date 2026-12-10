@@ -1,0 +1,8 @@
+{
+  "fixture_source": "Author-supplied 10-page tank test report, 2021, fixture and comparison slides",
+  "geometry_page": 8,
+  "pdf_sha256": "4b690a2f966be7d5672c9667207c1a34d2527f3389dfdef20b36835005091887",
+  "original_figures_included": false,
+  "reconstructed_geometry": "left endpoint fixed on the nominal 0.50 m plane, 7 in long circular rod, sensor horizontal",
+  "public_acoustic_reference": "Choi et al. 2025 tank validation; Section 3, Figs. 7 and 9"
+}

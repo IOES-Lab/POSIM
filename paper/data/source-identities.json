@@ -1,0 +1,104 @@
+{
+  "vulkan": {
+    "input_sha256": "366c8a73420fef67697605343927998ee585444ff1e4bd3aef4be5e5d68900df",
+    "output_sha256": "a8261b9f8a679c00abe0a4847f0102f576e979daa184a234264fe4c9e9155c47",
+    "posim_commit": "ef857513b510b08e919ff0150eae0bcb991b9328",
+    "device": {
+      "adapter": "Quadro RTX 3000 with Max-Q Design",
+      "device_id": 7990,
+      "device_type": "DiscreteGpu",
+      "driver": "NVIDIA 596.36",
+      "graphics_api": "Vulkan",
+      "software_adapter": false,
+      "vendor_id": 4318,
+      "wgpu_driver": "NVIDIA",
+      "wgpu_driver_info": "596.36"
+    },
+    "frame_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ]
+  },
+  "cuda": {
+    "input_sha256": "366c8a73420fef67697605343927998ee585444ff1e4bd3aef4be5e5d68900df",
+    "output_sha256": "253f82832cb9a55a7cc661b6a26626b7886c906342f54f5a077358475a33d20b",
+    "posim_commit": "ef857513b510b08e919ff0150eae0bcb991b9328",
+    "device": {
+      "adapter": "Quadro RTX 3000 with Max-Q Design",
+      "cuda_driver_api": "13020",
+      "driver": "596.36",
+      "graphics_api": "CUDA",
+      "pci_bus_id": "0000:01:00.0"
+    },
+    "frame_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ]
+  },
+  "cpu": {
+    "input_sha256": "366c8a73420fef67697605343927998ee585444ff1e4bd3aef4be5e5d68900df",
+    "output_sha256": "e5ac05d124c1d934863ea9c74e1377a42878c8211f93d2b35c07b849ce996fd1",
+    "posim_commit": "ef857513b510b08e919ff0150eae0bcb991b9328",
+    "device": {
+      "adapter": "Intel(R) Core(TM) i7-10850H CPU @ 2.70GHz",
+      "driver": "n/a",
+      "graphics_api": "CPU"
+    },
+    "frame_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ]
+  },
+  "bed": {
+    "input_sha256": "5640bba5a92696eae0f8bf927845de9856640da10eecdcf42ed647c1c6c7e4e9",
+    "posim_commit": "ef857513b510b08e919ff0150eae0bcb991b9328",
+    "mean_power_sha256": "6e0d01b76ace640704e38f849b28837930e2978917d1a6d3deba93ff158e834a"
+  },
+  "bed-block": {
+    "input_sha256": "6b03c9a62d2f05b21fbb3d9d1989f2841606620a8c7214f8e7ae3e116462d56c",
+    "posim_commit": "ef857513b510b08e919ff0150eae0bcb991b9328",
+    "mean_power_sha256": "da3726aeec3c98b0780f12cca88ffa5536814a5c244e27335a304ae0eb87c730"
+  }
+}

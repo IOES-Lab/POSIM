@@ -1,0 +1,60 @@
+{
+  "0-99": {
+    "background": {
+      "bins": 80,
+      "interval_m": [
+        0.8,
+        1.2
+      ],
+      "median_amplitude": 0.1524257317058399,
+      "median_db": -16.3388342301988
+    },
+    "rod": {
+      "above_tank_background_db": 55.589118695181455,
+      "db": 39.25028446498266,
+      "index": 107,
+      "last_tied_range_m": 0.5336896777153015,
+      "mean_amplitude": 91.730597689005,
+      "range_m": 0.5336896777153015,
+      "tied_bins": 1
+    },
+    "wall": {
+      "above_tank_background_db": 64.99063681799987,
+      "db": 48.65180258780107,
+      "index": 324,
+      "last_tied_range_m": 1.616032361984253,
+      "mean_amplitude": 270.76350627199076,
+      "range_m": 1.616032361984253,
+      "tied_bins": 1
+    }
+  },
+  "100-199": {
+    "background": {
+      "bins": 80,
+      "interval_m": [
+        0.8,
+        1.2
+      ],
+      "median_amplitude": 0.1546319189819975,
+      "median_db": -16.214017089733478
+    },
+    "rod": {
+      "above_tank_background_db": 54.28146403048781,
+      "db": 38.06744694075433,
+      "index": 107,
+      "last_tied_range_m": 0.5336896777153015,
+      "mean_amplitude": 80.05202955446396,
+      "range_m": 0.5336896777153015,
+      "tied_bins": 1
+    },
+    "wall": {
+      "above_tank_background_db": 64.62234998936607,
+      "db": 48.4083328996326,
+      "index": 325,
+      "last_tied_range_m": 1.6210200786590576,
+      "mean_amplitude": 263.2792577974227,
+      "range_m": 1.6210200786590576,
+      "tied_bins": 1
+    }
+  }
+}

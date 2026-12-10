@@ -1,0 +1,36 @@
+{
+  "axes": [
+    "elevation",
+    "azimuth"
+  ],
+  "shape": [
+    102,
+    256
+  ],
+  "type": "uint8",
+  "ids": {
+    "0": "no return",
+    "1": "aluminum rod",
+    "2": "tank wall"
+  },
+  "rod_pixels": 1836,
+  "tank_pixels": 24276,
+  "unchanged_wall_depths_identical": true,
+  "same_mask_from_independent_rod_bounding_sphere": true,
+  "geometric_rod_center_to_sensor_m": 0.5812702839254915,
+  "geometric_rod_bounding_radius_m": 0.10239067340339159,
+  "max_axisymmetric_rod_tolerance_m": 0.002,
+  "rod_depth_min_max_m": [
+    0.5152392983436584,
+    0.615454912185669
+  ],
+  "tank_depth_min_max_m": [
+    1.28353750705719,
+    1.63190495967865
+  ],
+  "wall_only_min_clearance_behind_rod_m": 0.9835176467895508,
+  "ray_hit_height_bound_m": [
+    0.316622677626177,
+    0.8833773223738229
+  ]
+}
