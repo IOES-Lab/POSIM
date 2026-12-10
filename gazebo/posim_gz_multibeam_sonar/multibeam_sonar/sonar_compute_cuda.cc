@@ -78,7 +78,7 @@ bool CudaComputeBackend::Compute(const SonarComputeInput & input, SonarComputeOu
             input.maxDistance, input.sourceLevel, input.nBeams, input.nRays, input.raySkips,
             input.sonarFreq, input.bandwidth, input.nFreq, *input.reflectivityImage,
             input.attenuation, input.window, input.beamCorrector, input.sensorGain, input.debugFlag,
-            input.blazingFlag);
+            input.randomizeSpeckleNoise);
         }))
   {
     return false;

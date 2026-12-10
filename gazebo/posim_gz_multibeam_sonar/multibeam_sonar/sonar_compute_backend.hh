@@ -34,7 +34,7 @@ struct SonarComputeInput
 
   float sensorGain{1.0f};
   bool debugFlag{false};
-  bool blazingFlag{false};
+  bool randomizeSpeckleNoise{false};
 
   const float * window{nullptr};
   const float * rangeVector{nullptr};

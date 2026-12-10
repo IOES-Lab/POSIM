@@ -356,7 +356,7 @@ CArray2D sonar_calculation_wrapper(
   double _soundSpeed, double _maxDistance, double _sourceLevel, int _nBeams, int _nRays,
   int _raySkips, double _sonarFreq, double _bandwidth, int _nFreq,
   const cv::Mat & reflectivity_image, double _attenuation, const float * window, float ** beamCorrector,
-  float sensorGain, bool debugFlag, bool blazingFlag)
+  float sensorGain, bool debugFlag, bool randomizeSpeckleNoise)
 {
   std::lock_guard<std::mutex> lock(cudaMemoryMutex);
   // Start the timer for the entire function
@@ -515,9 +515,8 @@ CArray2D sonar_calculation_wrapper(
   const dim3 grid(
     (depth_image.cols + block.x - 1) / block.x, (depth_image.rows + block.y - 1) / block.y);
 
-  // Random seed for blazing sonar image
   unsigned long long seed;
-  if (blazingFlag)
+  if (randomizeSpeckleNoise)
   {
     seed = static_cast<unsigned long long>(time(NULL));
   }
