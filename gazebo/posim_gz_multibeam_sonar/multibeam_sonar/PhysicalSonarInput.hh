@@ -21,7 +21,7 @@ inline bool PackPhysicalSonar(const SonarComputeInput & input, PackedPhysicalSon
     !input.window || input.nFreq < 1 || !std::isfinite(input.soundSpeed) || input.soundSpeed <= 0 ||
     !std::isfinite(input.bandwidth) || input.bandwidth <= 0 || !std::isfinite(input.maxDistance) ||
     input.maxDistance <= 0 || !std::isfinite(input.attenuation) || input.attenuation < 0 ||
-    !std::isfinite(input.sourceLevel) || !std::isfinite(input.receiveGain) || input.receiveGain < 0)
+    !std::isfinite(input.sourceLevel) || !std::isfinite(input.sensorGain) || input.sensorGain < 0)
   {
     return false;
   }

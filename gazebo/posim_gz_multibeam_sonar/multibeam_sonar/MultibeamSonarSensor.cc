@@ -50,12 +50,16 @@
 #include <gz/sensors/Noise.hh>
 #include <gz/sensors/RenderingEvents.hh>
 #include <gz/sensors/SensorTypes.hh>
+#include "BeamCorrector.hh"
 #include "MultibeamSonarSensor.hh"
 #include "RangeSampling.hh"
 #include "RaySurfaceNormals.hh"
 #include "SonarLog.hh"
+#include "SonarSdfParameters.hh"
+#include "SonarWindow.hh"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <geometry_msgs/msg/vector3.hpp>
@@ -217,7 +221,73 @@ void CopyImageToMessage(
   }
 }
 
+template <typename T>
+bool ReadSonarParameter(
+  const sdf::Element & spec, const char * name, const char * oldName, T & value)
+{
+  sdf::Errors errors;
+  auto [current, present] = spec.Get<T>(errors, name, value);
+  if (!errors.empty())
+  {
+    gzerr << "Invalid sonar parameter [" << name << "]." << std::endl;
+    return false;
+  }
+  if (spec.HasElement(oldName))
+  {
+    gzwarn << "Sonar parameter [" << oldName << "] is deprecated. Use [" << name << "]. "
+           << "The old name will be removed in the release after 1.2.0." << std::endl;
+    const auto oldValue = spec.Get<T>(errors, oldName, value).first;
+    if (!errors.empty() || (present && current != oldValue))
+    {
+      gzerr << "Invalid or conflicting sonar parameters [" << oldName << "] and [" << name << "]."
+            << std::endl;
+      if (errors.empty())
+      {
+        gzerr << "Values: [" << oldName << "]=" << spec.Get<std::string>(oldName) << ", [" << name
+              << "]=" << spec.Get<std::string>(name) << ". Keep [" << name << "] and delete ["
+              << oldName << "]." << std::endl;
+      }
+      return false;
+    }
+    current = oldValue;
+  }
+  value = current;
+  return true;
+}
+
 }  // namespace
+
+std::optional<SonarSdfParameters> ReadSonarSdfParameters(const sdf::ElementPtr & spec)
+{
+  SonarSdfParameters parameters;
+  if (!spec)
+  {
+    return parameters;
+  }
+  if (
+    !ReadSonarParameter(
+      *spec, "receiveDirectivityBeamWidth", "receiveBeamWidth",
+      parameters.receiveDirectivityBeamWidth) ||
+    !ReadSonarParameter(*spec, "sensorGain", "receiveGain", parameters.sensorGain) ||
+    !ReadSonarParameter(
+      *spec, "randomizeSpeckleNoise", "blazingSonarImage", parameters.randomizeSpeckleNoise))
+  {
+    return std::nullopt;
+  }
+  if (
+    !std::isfinite(parameters.receiveDirectivityBeamWidth) ||
+    parameters.receiveDirectivityBeamWidth < 0 || parameters.receiveDirectivityBeamWidth >= M_PI)
+  {
+    gzerr << "Sonar receiveDirectivityBeamWidth must be in [0, pi) radians." << std::endl;
+    return std::nullopt;
+  }
+  if (!std::isfinite(parameters.sensorGain) || parameters.sensorGain < 0)
+  {
+    gzerr << "Sonar sensorGain must be finite and nonnegative." << std::endl;
+    return std::nullopt;
+  }
+  return parameters;
+}
 
 using namespace gz::msgs;
 
@@ -296,6 +366,10 @@ void MultibeamSonarSensor::Reset()
   // Keep the logical sensor identity and configuration. All renderer, backend,
   // publisher, calibration and frame-buffer state belongs to one scene only.
   replacement->sensorSdf = this->dataPtr->sensorSdf;
+  replacement->requestedBackend = this->dataPtr->requestedBackend;
+  replacement->receiveDirectivityBeamWidth = this->dataPtr->receiveDirectivityBeamWidth;
+  replacement->sensorGain = this->dataPtr->sensorGain;
+  replacement->randomizeSpeckleNoise = this->dataPtr->randomizeSpeckleNoise;
   replacement->entityId = this->dataPtr->entityId;
   replacement->worldState = this->dataPtr->worldState;
   replacement->frameCounter = this->dataPtr->frameCounter;
@@ -344,7 +418,32 @@ bool MultibeamSonarSensor::Load(const sdf::Sensor & _sdf)
           << "Aborting load." << std::endl;
     return false;
   }
-  this->dataPtr->sensorSdf = elem->GetElement("gz:multibeam_sonar");
+  const auto settings = elem->GetElement("gz:multibeam_sonar");
+  const auto parameters =
+    ReadSonarSdfParameters(settings->HasElement("spec") ? settings->GetElement("spec") : nullptr);
+  if (!parameters)
+  {
+    return false;
+  }
+  const char * backendEnv = std::getenv("POSIM_SONAR_COMPUTE_BACKEND");
+  auto & backend = this->dataPtr->requestedBackend;
+  backend = backendEnv ? backendEnv : "auto";
+  std::transform(
+    backend.begin(), backend.end(), backend.begin(),
+    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (backend == "cpu" && parameters->receiveDirectivityBeamWidth > 0)
+  {
+    gzerr << "The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. "
+             "Use WGPU or unset receiveDirectivityBeamWidth. "
+             "To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu."
+          << std::endl;
+    return false;
+  }
+
+  this->dataPtr->receiveDirectivityBeamWidth = parameters->receiveDirectivityBeamWidth;
+  this->dataPtr->sensorGain = parameters->sensorGain;
+  this->dataPtr->randomizeSpeckleNoise = parameters->randomizeSpeckleNoise;
+  this->dataPtr->sensorSdf = settings;
   // Setup sensors
   if (this->Scene())
   {
@@ -438,11 +537,6 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   this->beams.clear();
   this->beamTargets.clear();
 
-  // Backend selection uses the complete readout prototype below. Auto mode
-  // must test the requested acoustic model, not just GPU availability.
-  const char * backendEnv = std::getenv("POSIM_SONAR_COMPUTE_BACKEND");
-  this->requestedBackend = backendEnv ? backendEnv : "auto";
-
   // Read ray definition from SDF
   sdf::ElementPtr rayElement = this->sensorSdf->GetElement("ray");
   sdf::ElementPtr sensorElement = this->sensorSdf->GetElement("spec");
@@ -498,14 +592,12 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   this->plotScaler = sensorElement->Get<float>("plotScaler", 10).first;
   gzmsg << "plotScaler: " << this->plotScaler << std::endl;
 
-  this->sensorGain = sensorElement->Get<float>("sensorGain", 0.02).first;
   gzmsg << "sensorGain: " << this->sensorGain << std::endl;
 
   this->debugFlag = sensorElement->Get<bool>("debugFlag", false).first;
   gzmsg << "Debug: " << this->debugFlag << std::endl;
 
-  this->blazingFlag = sensorElement->Get<bool>("blazingSonarImage", false).first;
-  gzmsg << "BlazingSonarImage: " << this->blazingFlag << std::endl;
+  gzmsg << "randomizeSpeckleNoise: " << this->randomizeSpeckleNoise << std::endl;
 
   this->pointCloudTopicName =
     sensorElement->Get<std::string>("pointCloudTopicName", "point_cloud").first;
@@ -607,17 +699,15 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   const int horizontalSamples = horizontalElement->Get<int>("samples", beamCount).first;
   // Full power FWHM in radians, independent of the scan's degrees attribute.
   // Zero/missing retains the explicitly reported legacy grid-coupled model.
-  const double receiveBeamWidth = sensorElement->Get<double>("receiveBeamWidth", 0.).first;
-  this->receiveGain = sensorElement->Get<float>("receiveGain", 1.f).first;
+  const double receiveDirectivityBeamWidth = this->receiveDirectivityBeamWidth;
   if (
-    beamCount < 2 || horizontalSamples < 2 || rayCount < 2 || !std::isfinite(receiveBeamWidth) ||
-    receiveBeamWidth < 0 || receiveBeamWidth >= M_PI || !std::isfinite(this->receiveGain) ||
-    this->receiveGain < 0 || this->raySkips < 1 ||
-    (receiveBeamWidth == 0 && horizontalSamples != beamCount))
+    beamCount < 2 || horizontalSamples < 2 || rayCount < 2 || this->raySkips < 1 ||
+    (receiveDirectivityBeamWidth == 0 && horizontalSamples != beamCount))
   {
-    gzerr << "Invalid sonar sampling/readout: counts must be >= 2, stride >= 1; independent "
-             "horizontal samples require a positive receiveBeamWidth (power FWHM, radians)."
-          << std::endl;
+    gzerr
+      << "Invalid sonar sampling/readout: counts must be >= 2, stride >= 1; independent "
+         "horizontal samples require a positive receiveDirectivityBeamWidth (power FWHM, radians)."
+      << std::endl;
     return false;
   }
 
@@ -647,7 +737,7 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   int beamId = 0;
 
   // Iterate through the rays
-  for (int v = 0; receiveBeamWidth == 0 && v < rayCount; ++v)
+  for (int v = 0; receiveDirectivityBeamWidth == 0 && v < rayCount; ++v)
   {
     for (int h = 0; h < horizontalSamples; ++h)
     {
@@ -706,7 +796,7 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
     this->receiveAngles = AngularCenters(scanHorizontalMin, scanHorizontalMax, beamCount);
     this->physicalReadout.reset();
     this->perspectiveGeometry.reset();
-    if (receiveBeamWidth > 0)
+    if (receiveDirectivityBeamWidth > 0)
     {
       if (
         std::abs(scanHorizontalMin + scanHorizontalMax) > 1e-6 ||
@@ -720,7 +810,7 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
       this->perspectiveGeometry =
         std::make_unique<const PerspectiveSonarGeometry>(MakePerspectiveSonarGeometry(
           horizontalSamples, rayCount, scanHorizontalMax, scanVerticalMax, this->raySkips,
-          this->receiveAngles, receiveBeamWidth));
+          this->receiveAngles, receiveDirectivityBeamWidth));
       const auto & grid = *this->perspectiveGeometry;
       this->azimuth_angles = grid.azimuth;
       this->elevation_angles = grid.elevation[horizontalSamples / 2];
@@ -779,8 +869,8 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   gzmsg << "Sonar receive model: "
         << (this->physicalReadout ? "perspective-area-sinc-v1" : "legacy-grid") << "; geometry "
         << horizontalSamples << " x " << rayCount << "; receivers " << this->nBeams
-        << "; power FWHM " << receiveBeamWidth << " rad; pressure gain " << this->receiveGain
-        << std::endl;
+        << "; power FWHM " << receiveDirectivityBeamWidth << " rad; pressure gain "
+        << this->sensorGain << std::endl;
 
   auto & intrinsics = this->raySensorIntrinsics;
   intrinsics.offset.X(scanHorizontalMin);
@@ -893,31 +983,21 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
 
   // -- Pre calculations for sonar -- //
 
-  this->window.resize(this->spectrumSamples);
   if (this->physicalReadout)
   {
+    this->window.resize(this->spectrumSamples);
     std::copy(pulse.spectrum.begin(), pulse.spectrum.end(), this->window.begin());
     gzmsg << "Physical unit-peak Hamming pulse: " << this->nFreq << " output ranges, "
           << this->spectrumSamples << " midpoint frequency samples including guard." << std::endl;
   }
   else
   {
-    float windowSum = 0;
-    for (int f = 0; f < this->nFreq; ++f)
-    {
-      this->window[f] = 0.54 - 0.46 * cos(2.0 * M_PI * (f + 1) / this->nFreq);
-      windowSum += pow(this->window[f], 2.0);
-    }
-    for (int f = 0; f < this->nFreq; ++f)
-    {
-      this->window[f] /= sqrt(windowSum);
-    }
+    this->window = MakeSonarWindow(this->nFreq);
   }
 
   // Only the legacy model uses the square grid-coupled corrector.
   this->beamCorrector.clear();
   this->beamCorrectorStorage.clear();
-  this->beamCorrectorSum = 0.0;
   if (!this->physicalReadout)
   {
     this->beamCorrectorStorage.resize(static_cast<size_t>(this->nBeams) * this->nBeams);
@@ -926,6 +1006,8 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
     {
       this->beamCorrector[i] = this->beamCorrectorStorage.data() + i * this->nBeams;
     }
+    ComputeCorrector(
+      this->azimuth_angles, this->hFOV / (horizontalSamples - 1), this->beamCorrector.data());
   }
 
   this->constMu = true;
@@ -941,7 +1023,6 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   prototype.normalImage = &probeNormal;
   prototype.reflectivityImage = &probeReflectivity;
   prototype.physicalReadout = this->physicalReadout.get();
-  prototype.receiveGain = this->receiveGain;
   prototype.nBeams = this->nBeams;
   prototype.nRays = this->nRays;
   prototype.nFreq = this->spectrumSamples;
@@ -954,11 +1035,10 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   prototype.attenuation = this->attenuation;
   prototype.sensorGain = this->sensorGain;
   prototype.debugFlag = this->debugFlag;
-  prototype.blazingFlag = this->blazingFlag;
+  prototype.randomizeSpeckleNoise = this->randomizeSpeckleNoise;
   prototype.window = this->window.data();
   prototype.rangeVector = this->rangeVector.data();
   prototype.beamCorrector = this->beamCorrector.data();
-  prototype.beamCorrectorSum = this->beamCorrectorSum;
   prototype.sourceLevel = this->sourceLevel;
   prototype.bandwidth = this->bandwidth;
   prototype.sonarFreq = this->sonarFreq;
@@ -971,9 +1051,20 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
     gzerr << "Sonar backend [" << this->requestedBackend << "] cannot initialize the configured "
           << (this->physicalReadout ? "area-sinc-v1" : "legacy-grid") << " readout ("
           << this->spectrumSamples << " frequencies)." << std::endl;
+    if (receiveDirectivityBeamWidth > 0)
+    {
+      gzerr << "A positive receiveDirectivityBeamWidth selects a receive model that runs only on "
+               "WGPU. Set POSIM_SONAR_COMPUTE_BACKEND=wgpu on a machine with a supported graphics "
+               "adapter, or set receiveDirectivityBeamWidth to 0."
+            << std::endl;
+    }
     return false;
   }
   gzmsg << "Using sonar compute backend: " << this->computeBackend->Name() << std::endl;
+  if (this->randomizeSpeckleNoise && std::strcmp(this->computeBackend->Name(), "cuda") != 0)
+  {
+    gzmsg << "Only the CUDA backend uses randomizeSpeckleNoise." << std::endl;
+  }
 
   return true;
 }
@@ -1303,29 +1394,19 @@ cv::Mat MultibeamSonarSensor::Implementation::ComputeNormalImage(cv::Mat & depth
     depth, this->azimuth_angles, this->elevation_angles, this->maxDistance);
 }
 
-// Precalculation of corrector sonar calculation
-void MultibeamSonarSensor::Implementation::ComputeCorrector(int _snapshotWidth, int _nBeams)
+void ComputeCorrector(
+  const std::vector<float> & azimuthAngles, double angularStep, float ** beamCorrector)
 {
-  if (_snapshotWidth <= 1 || _nBeams <= 0)
+  const double patternScale = M_PI * 0.884 / angularStep;
+  for (size_t beam = 0; beam < azimuthAngles.size(); ++beam)
   {
-    return;
-  }
-
-  double hPixelSize = this->hFOV / (_snapshotWidth - 1);
-
-  // Beam culling correction precalculation
-  for (int beam = 0; beam < _nBeams; beam++)
-  {
-    for (int beam_other = 0; beam_other < _nBeams; beam_other++)
+    for (size_t other = 0; other < azimuthAngles.size(); ++other)
     {
-      float azimuthBeamPattern = unnormalized_sinc(
-        M_PI * 0.884 / hPixelSize *
-        sin(this->azimuth_angles[beam] - this->azimuth_angles[beam_other]));
-      this->beamCorrector[beam][beam_other] = abs(azimuthBeamPattern);
-      this->beamCorrectorSum += pow(azimuthBeamPattern, 2);
+      const float pattern =
+        unnormalized_sinc(patternScale * sin(azimuthAngles[beam] - azimuthAngles[other]));
+      beamCorrector[beam][other] = std::abs(pattern);
     }
   }
-  this->beamCorrectorSum = sqrt(this->beamCorrectorSum);
 }
 
 // Compute sonar image from point cloud
@@ -1351,11 +1432,6 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
     {
       pointsSnapshot = this->measuredPoints.clone();
       capturedStamp = rclcpp::Time(this->physicalSnapshotStamp, RCL_ROS_TIME);
-    }
-
-    if (!this->physicalReadout && this->beamCorrectorSum == 0)
-    {
-      ComputeCorrector(depthSnapshot.cols, this->nBeams);
     }
 
     if (this->reflectivityImage.rows == 0)
@@ -1396,7 +1472,6 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
   SonarComputeInput input;
   input.depthImage = &depthSnapshot;
   input.physicalReadout = this->physicalReadout.get();
-  input.receiveGain = this->receiveGain;
   input.normalImage = &normal_image;
   input.reflectivityImage = &this->reflectivityImage;
   input.nBeams = this->nBeams;
@@ -1411,11 +1486,10 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
   input.attenuation = this->attenuation;
   input.sensorGain = this->sensorGain;
   input.debugFlag = this->debugFlag;
-  input.blazingFlag = this->blazingFlag;
+  input.randomizeSpeckleNoise = this->randomizeSpeckleNoise;
   input.window = this->window.data();
   input.rangeVector = this->rangeVector.data();
   input.beamCorrector = this->beamCorrector.data();
-  input.beamCorrectorSum = this->beamCorrectorSum;
   input.sourceLevel = this->sourceLevel;
   input.bandwidth = this->bandwidth;
   input.sonarFreq = this->sonarFreq;

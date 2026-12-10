@@ -8,6 +8,7 @@ on:
       - "extras/mavros/**"
       - "extras/ros-lyrical-gz-jetty-install.sh"
       - ".docker/lyrical.*.dockerfile"
+      - ".docker/ros-snapshot.sources"
       - ".github/workflows/mavros-router.yml"
       - ".github/actions/ubuntu-mirrors/**"
   push:
@@ -16,6 +17,7 @@ on:
       - "extras/mavros/**"
       - "extras/ros-lyrical-gz-jetty-install.sh"
       - ".docker/lyrical.*.dockerfile"
+      - ".docker/ros-snapshot.sources"
       - ".github/workflows/mavros-router.yml"
       - ".github/actions/ubuntu-mirrors/**"
 
@@ -30,7 +32,8 @@ jobs:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
-    container: ros:lyrical-ros-base
+    container: >-
+      ros:lyrical-ros-base@sha256:c69a7a39142b0a19c8cc5e80a35e9087e2ae46080dfa0a59961ff72287fdc5f6
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,7 +43,10 @@ jobs:
           configure-hosts: 'true'
       - name: Install the versioned ROS build dependencies
         run: |
-          apt-get update
+          dpkg-divert --local --rename --add --divert /usr/share/ros2.sources.distrib \
+            /etc/apt/sources.list.d/ros2.sources
+          install -m 0644 .docker/ros-snapshot.sources /etc/apt/sources.list.d/ros2.sources
+          apt-get --error-on=any update
           apt-get install -y --no-install-recommends \
             build-essential cmake curl git python3-colcon-common-extensions \
             python3-colcon-override-check \

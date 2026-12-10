@@ -45,7 +45,6 @@ int main()
       input.vFOV = 0.1;
       input.sensorGain = 1;
       input.beamCorrector = rows.data();
-      input.beamCorrectorSum = 1;
       input.frameIndex = 20;
       input.seed = 73;
       if (input.nFreq != n || !gpu->Initialize(input))

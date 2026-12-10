@@ -207,7 +207,7 @@ __global__ void sonar_calculation(
   float soundSpeed, float sourceTerm, int nBeams, int nRays, int raySkips,
   PosimGazeboSonar::CudaRayLayout layout, float sonarFreq,
   float delta_f, int nFreq, float bandwidth, float maxDistance, float attenuation,
-  float area_scaler)
+  float sensorGain, float area_scaler)
 {
   // 2D Index of current thread
   const int beam = blockIdx.x * blockDim.x + threadIdx.x;
@@ -260,7 +260,7 @@ __global__ void sonar_calculation(
       thrust::complex<float>(distance * sqrt(area_scaler), 0.0);
     thrust::complex<float> propagationTerm =
       thrust::complex<float>(1.0 / pow(distance, 2.0) * exp(-2.0 * attenuation * distance), 0.0);
-    thrust::complex<float> amplitude = randomAmps * thrust::complex<float>(sourceTerm, 0.0) *
+    thrust::complex<float> amplitude = randomAmps * thrust::complex<float>(sensorGain * sourceTerm, 0.0) *
                                        propagationTerm * beamPattern * lambert_sqrt *
                                        targetArea_sqrt;
 
@@ -355,8 +355,8 @@ CArray2D sonar_calculation_wrapper(
   double _ray_azimuthAngleWidth, float * _ray_elevationAngles, double _ray_elevationAngleWidth,
   double _soundSpeed, double _maxDistance, double _sourceLevel, int _nBeams, int _nRays,
   int _raySkips, double _sonarFreq, double _bandwidth, int _nFreq,
-  const cv::Mat & reflectivity_image, double _attenuation, float * window, float ** beamCorrector,
-  float beamCorrectorSum, bool debugFlag, bool blazingFlag)
+  const cv::Mat & reflectivity_image, double _attenuation, const float * window, float ** beamCorrector,
+  float sensorGain, bool debugFlag, bool randomizeSpeckleNoise)
 {
   std::lock_guard<std::mutex> lock(cudaMemoryMutex);
   // Start the timer for the entire function
@@ -515,9 +515,8 @@ CArray2D sonar_calculation_wrapper(
   const dim3 grid(
     (depth_image.cols + block.x - 1) / block.x, (depth_image.rows + block.y - 1) / block.y);
 
-  // Random seed for blazing sonar image
   unsigned long long seed;
-  if (blazingFlag)
+  if (randomizeSpeckleNoise)
   {
     seed = static_cast<unsigned long long>(time(NULL));
   }
@@ -533,7 +532,7 @@ CArray2D sonar_calculation_wrapper(
     hPixelSize, vPixelSize, hFOV, vFOV, beam_azimuthAngleWidth, beam_elevationAngleWidth,
     ray_azimuthAngleWidth, d_ray_elevationAngles, ray_elevationAngleWidth, soundSpeed, sourceTerm,
     nBeams, nRays, raySkips, rayLayout, sonarFreq, delta_f, nFreq, bandwidth, max_distance, attenuation,
-    area_scaler);
+    sensorGain, area_scaler);
 
   // Synchronize to check for any kernel launch errors
   SAFE_CALL(cudaDeviceSynchronize(), "Kernel Launch Failed");
@@ -578,7 +577,6 @@ CArray2D sonar_calculation_wrapper(
   }
 
   // --- Beam culling correction ---
-  // beamCorrector and beamCorrectorSum is precalculated at parent cpp
   CArray2D P_Beams_F(CArray(nFreq), nBeams);
   cublasHandle_t cublas_handle;
 
@@ -674,10 +672,9 @@ CArray2D sonar_calculation_wrapper(
     for (int f = 0; f < DATASIZE; ++f)
     {
       int idx = beam * DATASIZE + f;
-      const std::complex<float> & val = P_Beams_F[beam][f];
       hostInputData[idx] = make_cuComplex(
-        P_Beams_Cor_real_h[f * nBeams + beam] / beamCorrectorSum,
-        P_Beams_Cor_imag_h[f * nBeams + beam] / beamCorrectorSum);
+        P_Beams_Cor_real_h[f * nBeams + beam] * window[f],
+        P_Beams_Cor_imag_h[f * nBeams + beam] * window[f]);
     }
   }
 

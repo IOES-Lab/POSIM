@@ -167,8 +167,8 @@ private:
     double verticalFOV;
     std::vector<float> window;
     float plotScaler;
-    float sensorGain;
-    float receiveGain{1.f};
+    double receiveDirectivityBeamWidth{0.0};
+    float sensorGain{1.0f};
     // Immutable after setup; geometry angles stay separate from receiver directions.
     std::unique_ptr<const AcousticReadout> physicalReadout;
     std::unique_ptr<const PerspectiveSonarGeometry> perspectiveGeometry;
@@ -188,7 +188,7 @@ private:
     std::vector<float> rangeVector;
 
     // Sonar image parameters
-    bool blazingFlag;
+    bool randomizeSpeckleNoise{false};
 
     // Debug flags and reflectivity
     bool debugFlag;
@@ -202,7 +202,6 @@ private:
     std::unique_ptr<ComputeBackend> computeBackend;
 
     // Beam corrector
-    float beamCorrectorSum;
     std::vector<float> beamCorrectorStorage;
     std::vector<float *> beamCorrector;
 
@@ -240,7 +239,6 @@ private:
       const std::string & _format);
     void ComputeSonarImage();
     cv::Mat ComputeNormalImage(cv::Mat & depth);
-    void ComputeCorrector(int _snapshotWidth, int _nBeams);
 
     // Connections
     gz::common::ConnectionPtr rayConnection;

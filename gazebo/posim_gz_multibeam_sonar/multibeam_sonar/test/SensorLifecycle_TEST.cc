@@ -2,6 +2,7 @@
 #ifdef __APPLE__
 #import <Cocoa/Cocoa.h>
 #endif
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -14,6 +15,7 @@
 #include <gz/rendering/Sensor.hh>
 #include <gz/rendering/Visual.hh>
 #include <iostream>
+#include <limits>
 #include <sdf/Link.hh>
 #include <sdf/Model.hh>
 #include <sdf/Root.hh>
@@ -21,6 +23,99 @@
 #include <set>
 #include <thread>
 #include "MultibeamSonarSensor.hh"
+
+namespace
+{
+bool CheckRawGain(
+  const sdf::Sensor & config, const gz::rendering::ScenePtr & scene, rclcpp::Node & observer,
+  rclcpp::Executor & executor, gz::sensors::WorldState & state)
+{
+  auto firstFramePeakAtGain = [&](int gain)
+  {
+    const float missing = -std::numeric_limits<float>::infinity();
+    const auto element = config.Element()->Clone();
+    const auto spec = element->GetElement("gz:multibeam_sonar")->GetElement("spec");
+    if (
+      !spec->GetElement("sensorGain")->Set(gain) ||
+      !spec->GetElement("randomizeSpeckleNoise")->Set(false))
+    {
+      return missing;
+    }
+    sdf::Sensor trial;
+    if (!trial.Load(element).empty())
+    {
+      return missing;
+    }
+    trial.SetTopic(config.Topic() + "_gain_" + std::to_string(gain));
+    float peak = missing;
+    auto sub = observer.create_subscription<marine_acoustic_msgs::msg::ProjectedSonarImage>(
+      trial.Topic() + "/sonar_image_raw", rclcpp::QoS(1).reliable(),
+      [&](marine_acoustic_msgs::msg::ProjectedSonarImage::ConstSharedPtr msg)
+      {
+        if (
+          msg->image.dtype != marine_acoustic_msgs::msg::SonarImageData::DTYPE_FLOAT32 ||
+          msg->image.data.size() != msg->image.beam_count * msg->ranges.size() * sizeof(float))
+        {
+          return;
+        }
+        for (size_t offset = 0; offset < msg->image.data.size(); offset += sizeof(float))
+        {
+          float value;
+          std::memcpy(&value, msg->image.data.data() + offset, sizeof(value));
+          if (std::isfinite(value))
+          {
+            peak = std::max(peak, value);
+          }
+        }
+      });
+    gz::sensors::MultibeamSonarSensor sensor;
+    if (!sensor.Load(trial))
+    {
+      return missing;
+    }
+    sensor.SetEntity(1);
+    sensor.SetWorldState(state);
+    sensor.SetScene(scene);
+    const auto cameras = sensor.RenderingSensors();
+    if (cameras.empty())
+    {
+      return missing;
+    }
+    for (const auto & camera : cameras)
+    {
+      scene->RootVisual()->AddChild(camera);
+    }
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+    while (sub->get_publisher_count() == 0 && std::chrono::steady_clock::now() < deadline)
+    {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    if (sub->get_publisher_count() == 0)
+    {
+      return missing;
+    }
+    const auto ddsDiscoveryGrace = std::chrono::milliseconds(500);
+    std::this_thread::sleep_for(ddsDiscoveryGrace);
+    const auto stamp = std::chrono::seconds(1);
+    if (!static_cast<gz::sensors::Sensor &>(sensor).Update(stamp, false))
+    {
+      return missing;
+    }
+    sensor.PostUpdate(stamp);
+    while (!std::isfinite(peak) && std::chrono::steady_clock::now() < deadline)
+    {
+      executor.spin_some();
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return peak;
+  };
+  const float gainOne = firstFramePeakAtGain(1);
+  const float gainTwo = firstFramePeakAtGain(2);
+  const float deltaDb = gainTwo - gainOne;
+  std::cout << "Published raw peak change for sensorGain 1 to 2: " << deltaDb << " dB" << std::endl;
+  return std::isfinite(deltaDb) && std::abs(deltaDb - 6.02) <= 0.01;
+}
+}  // namespace
 
 int main(int argc, char ** argv)
 {
@@ -67,7 +162,7 @@ int main(int argc, char ** argv)
     auto config = *root.Model()->LinkByIndex(0)->SensorByIndex(0);
     const auto settings = config.Element()->GetElement("gz:multibeam_sonar");
     const bool physical =
-      settings->GetElement("spec")->Get<double>("receiveBeamWidth", 0.).first > 0;
+      settings->GetElement("spec")->Get<double>("receiveDirectivityBeamWidth", 0.).first > 0;
     const auto expectedBeams = settings->GetElement("ray")
                                  ->GetElement("scan")
                                  ->GetElement("horizontal")
@@ -303,6 +398,10 @@ int main(int argc, char ** argv)
     std::cout << "RESULT {\"phase\":\"destroyed\",\"a_sensors\":" << a->SensorCount()
               << ",\"b_sensors\":" << b->SensorCount() << "}" << std::endl;
     passed &= a->SensorCount() == 0 && b->SensorCount() == 0;
+    if (!physical)
+    {
+      passed = CheckRawGain(config, a, *observer, executor, state) && passed;
+    }
     executor.remove_node(observer);
     sub.reset();
     peerSub.reset();

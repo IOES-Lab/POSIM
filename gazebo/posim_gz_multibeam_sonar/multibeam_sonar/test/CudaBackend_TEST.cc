@@ -47,7 +47,6 @@ struct Scene
     input.maxDistance = 15;
     input.window = window.data();
     input.beamCorrector = rows.data();
-    input.beamCorrectorSum = 1;
     input.elevation_angles.resize(rays);
     input.bandwidth = 20000;
   }

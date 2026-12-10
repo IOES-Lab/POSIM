@@ -30,7 +30,6 @@ int main(int argc, char ** argv)
     float correction[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
     float * rows[] = {correction[0], correction[1], correction[2], correction[3]};
     input.beamCorrector = rows;
-    input.beamCorrectorSum = 1;
     gz::sensors::SonarComputeOutput output;
     auto reject = [&](const char * description)
     {

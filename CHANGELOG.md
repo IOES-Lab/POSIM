@@ -5,6 +5,40 @@ versioned section and add the publication date when that version ships.
 
 ## Unreleased
 
+## 1.2.0 - Unreleased
+
+Release candidate. [Read the release notes](docs/releases/v1.2.0.md).
+
+### Changed
+
+- Apply `sensorGain` to echo amplitude on CPU, WGPU and CUDA in the ray-grid
+  model and on WGPU in the second receive model. The default and both shipped
+  sonar models use unity gain.
+- Remove the whole-matrix normalization from beam correction in the ray-grid
+  model, leaving unit on-axis gain. The derived rise for the P900's 512-beam
+  fan is about 27.6 dB.
+- Apply the same periodic Hamming window to the CUDA and WGPU beam spectra in
+  the ray-grid model.
+- Require WGPU for a positive `receiveDirectivityBeamWidth`. CPU rejects the
+  setting during sensor load. CUDA rejects the model during initialization.
+  With `auto`, the sensor starts only if WGPU initializes successfully.
+
+### Fixed
+
+- Use the same cosine incidence law for CPU echo amplitude as WGPU and CUDA.
+
+### Migration
+
+- Replace `receiveBeamWidth` with `receiveDirectivityBeamWidth`, `receiveGain`
+  with `sensorGain`, and `blazingSonarImage` with the CUDA-only
+  `randomizeSpeckleNoise`. The previous names work in 1.2.0 with a warning and
+  will be removed in the release after 1.2.0. If an old and new name in the same
+  sensor have different parsed values, the sensor fails to load and the log
+  shows both values. Keep the new name and delete the old one.
+- Recalibrate thresholds that use raw sonar data or CSV logs. The display still
+  normalizes each frame to its maximum. The release notes give the derived
+  beam-count, CPU gain and incidence, and CUDA window terms.
+
 ## 1.0.1 - Unreleased
 
 Release candidate; the publication date will be recorded when the release ships.

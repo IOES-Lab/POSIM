@@ -91,8 +91,8 @@
             <sourceLevel>220</sourceLevel>
             <maxDistance>10</maxDistance>
             <raySkips>10</raySkips>
-            <sensorGain>0.02</sensorGain>
-            <blazingSonarImage>true</blazingSonarImage>
+            <sensorGain>1</sensorGain>
+            <randomizeSpeckleNoise>true</randomizeSpeckleNoise>
             <writeLog>false</writeLog>
             <debugFlag>false</debugFlag>
             <writeFrameInterval>5</writeFrameInterval>

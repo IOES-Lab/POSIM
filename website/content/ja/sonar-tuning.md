@@ -13,7 +13,20 @@
 | macOS の Docker/RDP | CPU から始めます。Linux コンテナは Mac の Metal デバイスを公開しません。 |
 | macOS ネイティブ | 別途用意したネイティブ ROS/Gazebo 環境で WGPU の Metal を利用可能。[macOS インストールガイド](install-macos.md)は Docker/RDP 方式です。 |
 
-`auto` は CUDA → WGPU → CPU の順で選択します。比較実験では `cpu`、`wgpu`、`cuda` を明示してください。指定したバックエンドが使えなければ、センサーの初期化は失敗します。[選択表](sonar.md#compute-backend)を参照してください。
+既定のレイ格子による受信モデルでは、`auto` は CUDA → WGPU → CPU の順で試します。比較実験では `cpu`、`wgpu`、`cuda` を明示してください。指定したバックエンドが使えなければ、センサーの初期化は失敗します。[選択表](sonar.md#compute-backend)を参照してください。
+
+受信ビーム幅をレイ格子と独立に設定するには、`wgpu` を選択して `<spec>` に `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>` を追加します。この例で電力の半値全幅は 0.02 ラジアンです。視野は対称にし、各軸で 180° 未満にします。
+
+正の幅を指定した場合は、起動ログを次の表で確認してください。
+
+| バックエンド | 正の幅を指定したときの動作 |
+| --- | --- |
+| `cuda` | 第 2 の受信モデルを拒否し、`CUDA backend requested but failed to initialize.` を出力します。 |
+| `auto` | WGPU の初期化に成功すると WGPU を選び、`SUCCESS: Auto-selected WGPU backend (CUDA unavailable)` を出力します。失敗すると `No backend supports the configured readout.` を出力し、センサーは起動しません。 |
+| `wgpu` | WGPU が利用できないと、物理受信モデルの動作確認に失敗します。ログに `Physical readout probe failed` と `WGPU backend requested but FAILED to initialize.` を出力し、センサーは起動しません。 |
+| `cpu` | センサーの読み込み時に設定を拒否し、`The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.` を出力します。 |
+
+`cuda`、`auto`、`wgpu` で受信モデルを初期化できない場合、センサーは `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` を出力します。`BACKEND` は指定したバックエンド、`N` は内部の周波数サンプル数です。続くメッセージは、対応するグラフィックスアダプターを備えた環境で `POSIM_SONAR_COMPUTE_BACKEND=wgpu` を設定するか、`receiveDirectivityBeamWidth` を 0 にするよう案内します。Gazebo は初期化に失敗したセンサーを削除します。他のセンサーとシミュレーションは動作を続けます。
 
 ## ソナーパッケージをビルドする {#build-the-sonar-packages}
 
@@ -43,7 +56,7 @@ Linux では、Gazebo を実行する環境内で `vulkaninfo --summary` を確�
 | `WGPU_ADAPTER_NAME` | 名前に指定文字列を含む最初のアダプター。大文字と小文字は区別しません。ドライバーや起動出力の名前を使用 |
 | `WGPU_POWER_PREF` | `high`、`low`、`none`。名前の指定がなければ既定値は `high` |
 
-変数は起動前に設定します。初期化はプロセス内で共有されるため、変更後はシミュレーションを終了して再起動してください。API は [wgpu プロジェクト](https://github.com/gfx-rs/wgpu)で説明されています。初期化やリソース確認に失敗した場合は、表示されたアダプターと上限を確認し、`cpu` を選ぶかセンサーの規模を縮小します。
+変数は起動前に設定します。初期化はプロセス内で共有されるため、変更後はシミュレーションを終了して再起動してください。API は [wgpu プロジェクト](https://github.com/gfx-rs/wgpu)で説明されています。初期化やリソース確認に失敗した場合は、表示されたアダプターと上限を確認してください。センサーの規模を縮小するか、受信ビーム幅を 0 に設定してから `cpu` を選びます。
 
 ## CUDA を使う場合
 
@@ -86,9 +99,11 @@ Ctrl+C で止め、シミュレーション速度を確認します。
 
 WGPU は 2 の累乗以外でも要求した変換長を維持し、FFT の段階を自動選択します。距離と帯域幅を増やすとメモリーと計算量も増えます。既定の格子方式では、CPU は反射を最も近い距離セルに割り当て、GPU は周波数領域で処理します。バックエンドを比較するときは振幅と距離応答もそれぞれ測定してください。
 
+センサーに面した表面では、すべてのバックエンドが反射振幅の計算に係数 `√μ × cos θ × sensorGain` を使います。μ は反射率（0.001）、θ は表面の法線から測った入射角です。ビームパターンの軸上ゲインは 1 です。
+
 ## 再現可能な比較を記録する
 
-描画が安定してから測定します。性能測定中は `writeLog` と `debugFlag` を無効にし、[CSV](sonar.md) や [ROS](visualization.md) の記録は別に行います。`blazingSonarImage=false` は乱数シードを 1234 に固定します。
+描画が安定してから測定します。性能測定中は `writeLog` と `debugFlag` を無効にし、[CSV](sonar.md) や [ROS](visualization.md) の記録は別に行います。CUDA で `randomizeSpeckleNoise=false` にすると、スペックルパターンがシード 1234 で固定されます。`true` にすると、CUDA は計算のたびに実時間を秒単位で読み取り、シードに使います。WGPU は Philox（シード 12345）でフレームごとにスペックルを生成し直します。CPU は固定の位相パターンを使います。`randomizeSpeckleNoise=true` で CUDA 以外のバックエンドを使うと、起動時に `Only the CUDA backend uses randomizeSpeckleNoise.` が出力されます。
 
 SDF、POSIM リビジョン、バックエンドとアダプター、ドライバーとツールキットの版、フレーム時間、受信周波数、実時間係数、メモリー使用量を保存します。画面だけでなく、生の強度・距離データも比較してください。研究モデルの出典は[引用](citation.md)にあります。
 
@@ -96,7 +111,7 @@ SDF、POSIM リビジョン、バックエンドとアダプター、ドライ�
 
 {{MEDIA:sonar-tuning}}
 
-レイの加算、ビーム補正、FFT の各段階があります。WGPU は指定された周波数窓関数も適用しますが、CUDA の処理経路では適用しません。計算時間とメモリー転送時間を分けて測定します。図：POSIM Notion Wiki。
+レイの加算、ビーム補正、FFT の各段階があります。レイ格子による受信モデルでは、WGPU と CUDA はビームのスペクトルに同じ周期型のハミング窓を適用します。CPU は距離セルに沿ってこの窓を適用します。計算時間とメモリー転送時間を分けて測定します。図：POSIM Notion Wiki。
 
 検証したmacOS用Gazebo Sim 10.5 SDKでは、センサーがソナーだけのワールドでOgre2の初期化時に異常終了することがあります。このSDKを使う場合は、ワールドに小さな標準カメラを追加してください。
 
