@@ -67,7 +67,7 @@ int main(int argc, char ** argv)
     auto config = *root.Model()->LinkByIndex(0)->SensorByIndex(0);
     const auto settings = config.Element()->GetElement("gz:multibeam_sonar");
     const bool physical =
-      settings->GetElement("spec")->Get<double>("receiveBeamWidth", 0.).first > 0;
+      settings->GetElement("spec")->Get<double>("receiveDirectivityBeamWidth", 0.).first > 0;
     const auto expectedBeams = settings->GetElement("ray")
                                  ->GetElement("scan")
                                  ->GetElement("horizontal")
