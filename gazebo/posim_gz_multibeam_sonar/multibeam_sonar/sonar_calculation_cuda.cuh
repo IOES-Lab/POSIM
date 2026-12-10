@@ -50,6 +50,6 @@ CArray2D sonar_calculation_wrapper(
   double _ray_azimuthAngleWidth, float * _ray_elevationAngles, double _ray_elevationAngleWidth,
   double _soundSpeed, double _maxDistance, double _sourceLevel, int _nBeams, int _nRays,
   int _raySkips, double _sonarFreq, double _bandwidth, int _nFreq,
-  const cv::Mat & reflectivity_image, double _attenuation, float * _window, float ** _beamCorrector,
+  const cv::Mat & reflectivity_image, double _attenuation, const float * _window, float ** _beamCorrector,
   float _sensorGain, bool _debugFlag, bool _blazingFlag);
 }  // namespace PosimGazeboSonar

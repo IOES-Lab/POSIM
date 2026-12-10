@@ -77,8 +77,8 @@ bool CudaComputeBackend::Compute(const SonarComputeInput & input, SonarComputeOu
             vPixelSize * (static_cast<double>(input.raySkips) + 1.0), input.soundSpeed,
             input.maxDistance, input.sourceLevel, input.nBeams, input.nRays, input.raySkips,
             input.sonarFreq, input.bandwidth, input.nFreq, *input.reflectivityImage,
-            input.attenuation, const_cast<float *>(input.window), input.beamCorrector,
-            input.sensorGain, input.debugFlag, input.blazingFlag);
+            input.attenuation, input.window, input.beamCorrector, input.sensorGain, input.debugFlag,
+            input.blazingFlag);
         }))
   {
     return false;

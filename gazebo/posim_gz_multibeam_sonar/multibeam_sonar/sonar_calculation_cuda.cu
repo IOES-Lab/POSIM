@@ -355,7 +355,7 @@ CArray2D sonar_calculation_wrapper(
   double _ray_azimuthAngleWidth, float * _ray_elevationAngles, double _ray_elevationAngleWidth,
   double _soundSpeed, double _maxDistance, double _sourceLevel, int _nBeams, int _nRays,
   int _raySkips, double _sonarFreq, double _bandwidth, int _nFreq,
-  const cv::Mat & reflectivity_image, double _attenuation, float * window, float ** beamCorrector,
+  const cv::Mat & reflectivity_image, double _attenuation, const float * window, float ** beamCorrector,
   float sensorGain, bool debugFlag, bool blazingFlag)
 {
   std::lock_guard<std::mutex> lock(cudaMemoryMutex);
@@ -674,8 +674,8 @@ CArray2D sonar_calculation_wrapper(
     {
       int idx = beam * DATASIZE + f;
       hostInputData[idx] = make_cuComplex(
-        P_Beams_Cor_real_h[f * nBeams + beam],
-        P_Beams_Cor_imag_h[f * nBeams + beam]);
+        P_Beams_Cor_real_h[f * nBeams + beam] * window[f],
+        P_Beams_Cor_imag_h[f * nBeams + beam] * window[f]);
     }
   }
 
