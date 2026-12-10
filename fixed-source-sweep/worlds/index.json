@@ -1,0 +1,146 @@
+[
+  {
+    "candidate": "B",
+    "case": "hf-0deg",
+    "frozen_input": "metal/B/hf-0deg/input",
+    "material_map_sha256": "7c17dfcc7713c94918368f93d34e0f54990c149cc117ca29c3312c79238fe075",
+    "material_values": [
+      6.304107228061184e-05,
+      0.0009408514597453177
+    ],
+    "world": "worlds/B/hf-0deg.sdf",
+    "world_sha256": "a093560aeed1b539572c92c2d6c25697b083bef05edab17af4e2464b5202e4e7"
+  },
+  {
+    "candidate": "B",
+    "case": "lf-15deg",
+    "frozen_input": "metal/B/lf-15deg/input",
+    "material_map_sha256": "786af66dabe63c190f427c07e3015f138bf9fb469cc7529f2b393f2561181dd7",
+    "material_values": [
+      6.304107228061184e-05,
+      0.0009408514597453177
+    ],
+    "world": "worlds/B/lf-15deg.sdf",
+    "world_sha256": "3fc272c89eaf685343c44eabd99b0ea557bbad263a3670c5835589582059c24b"
+  },
+  {
+    "candidate": "B",
+    "case": "lf-30deg",
+    "frozen_input": "metal/B/lf-30deg/input",
+    "material_map_sha256": "b6848f2a91a1defd107ad5834b01e068109cef5df62fedab3429adc6449083c8",
+    "material_values": [
+      6.304107228061184e-05,
+      0.0009408514597453177
+    ],
+    "world": "worlds/B/lf-30deg.sdf",
+    "world_sha256": "a3941522477f39c476f5da078bc43bf3ef3f8ae6a9f79a09dc25f30d22684a7b"
+  },
+  {
+    "candidate": "C",
+    "case": "hf-0deg",
+    "frozen_input": "metal/C/hf-0deg/input",
+    "material_map_sha256": "cd2fabdd6ea46dadbcc17be01bd07e7e106a445dc3668aea6a3dd66dd29d7bc6",
+    "material_values": [
+      7.766435737721622e-05,
+      0.0007184536079876125
+    ],
+    "world": "worlds/C/hf-0deg.sdf",
+    "world_sha256": "fa1e690dd855bf19aba7a658d579b2e4bfddb354f8b5135662983e576a0a1e39"
+  },
+  {
+    "candidate": "C",
+    "case": "lf-15deg",
+    "frozen_input": "metal/C/lf-15deg/input",
+    "material_map_sha256": "2f8e8d4ed6450ed741c5b5ab358e4befd0f02c97eb211effe5dcca3777f4afe5",
+    "material_values": [
+      7.766435737721622e-05,
+      0.0007184536079876125
+    ],
+    "world": "worlds/C/lf-15deg.sdf",
+    "world_sha256": "296629304349ba4d5a1b74d23937beda00b5b37830ad4ebecab14c3e0d190ef3"
+  },
+  {
+    "candidate": "C",
+    "case": "lf-30deg",
+    "frozen_input": "metal/C/lf-30deg/input",
+    "material_map_sha256": "bbe2820716397046ffbc255930a63670dc2ef4ab915acc4dd8cb6cf490a955ba",
+    "material_values": [
+      7.766435737721622e-05,
+      0.0007184536079876125
+    ],
+    "world": "worlds/C/lf-30deg.sdf",
+    "world_sha256": "b52ecfa0c7dc7eba224026d9f8d7b9962c993e29584b33829fbfdf926eebe5b2"
+  },
+  {
+    "candidate": "D",
+    "case": "hf-0deg",
+    "frozen_input": "metal/D/hf-0deg/input",
+    "material_map_sha256": "abc4758cb809c4b7edb2e4fb54d092fa288f28a44190e4e529f2cbd1bcb2bcba",
+    "material_values": [
+      9.5679635705892e-05,
+      0.0005486276932060719
+    ],
+    "world": "worlds/D/hf-0deg.sdf",
+    "world_sha256": "c304ca23eb545793fa725ac6c0da635fe575aa4cc44eba8761de2713f1a53cb2"
+  },
+  {
+    "candidate": "D",
+    "case": "lf-15deg",
+    "frozen_input": "metal/D/lf-15deg/input",
+    "material_map_sha256": "25d7e6a04e93d798a887533cb69254bf9f426e08dba96b8e5fba97f0efe4f852",
+    "material_values": [
+      9.5679635705892e-05,
+      0.0005486276932060719
+    ],
+    "world": "worlds/D/lf-15deg.sdf",
+    "world_sha256": "56f67bef048f97d1ca48f5cdc9a6292aebb4f968665b5b27613bc8097c0ed4d0"
+  },
+  {
+    "candidate": "D",
+    "case": "lf-30deg",
+    "frozen_input": "metal/D/lf-30deg/input",
+    "material_map_sha256": "9568c8057082e346127a43da3ebb4287778c0f9b11e956dbfb1ff0c104934218",
+    "material_values": [
+      9.5679635705892e-05,
+      0.0005486276932060719
+    ],
+    "world": "worlds/D/lf-30deg.sdf",
+    "world_sha256": "7576b1a9bb2ad2da1064a6bae5afdc401ceae7560662b90d5bf89a7f9072d1a9"
+  },
+  {
+    "candidate": "R",
+    "case": "hf-0deg",
+    "frozen_input": "metal/R/hf-0deg/input",
+    "material_map_sha256": "5b5aa8b8d535d48cf897b477e43ee6345a5d336d8e03b3919c77b24fdbca4f84",
+    "material_values": [
+      7.749883661745116e-05,
+      0.0008362241787835956
+    ],
+    "world": "worlds/R/hf-0deg.sdf",
+    "world_sha256": "3acee2214835805da2be8c7b64cd913c1ed9bcb724195d62666846b1ce3610f3"
+  },
+  {
+    "candidate": "R",
+    "case": "lf-15deg",
+    "frozen_input": "metal/R/lf-15deg/input",
+    "material_map_sha256": "82c11e81eff2bd75669e186b4b3cc9d7359cbeb46ba7311fe7b7ed9114e2e869",
+    "material_values": [
+      7.749883661745116e-05,
+      0.0008362241787835956
+    ],
+    "world": "worlds/R/lf-15deg.sdf",
+    "world_sha256": "ea7d5eb5c56c1203391e7d8c23d4775717f53bdf028cec47fc05a78c9a9d66d2"
+  },
+  {
+    "candidate": "R",
+    "case": "lf-30deg",
+    "frozen_input": "metal/R/lf-30deg/input",
+    "material_map_sha256": "824d8e732f73567ca690dc84c9f9608d6ac45ebd6e2fd94414928243c43dbebd",
+    "material_values": [
+      7.749883661745116e-05,
+      0.0008362241787835956
+    ],
+    "world": "worlds/R/lf-30deg.sdf",
+    "world_sha256": "6dfc42d60638d477dc1fa39a25997efa044331604aac46fc769d9b7841c8f096"
+  }
+]

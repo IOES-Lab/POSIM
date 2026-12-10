@@ -1,0 +1,38 @@
+{
+  "background_bins": 80,
+  "background_db": -16.72589513655766,
+  "background_gate_m": [
+    0.8,
+    1.2
+  ],
+  "background_median_of_100ping_mean_magnitude": 0.14578244950464295,
+  "case": "lf-30deg",
+  "peak_gates_m": {
+    "rod": [
+      0.5,
+      0.62
+    ],
+    "wall": [
+      1.54,
+      1.68
+    ]
+  },
+  "peak_minus_background_db": {
+    "rod": 59.315693409321426,
+    "wall": 63.546184433862784
+  },
+  "peaks": {
+    "rod": {
+      "db": 42.589798272763765,
+      "index": 111,
+      "mean_amplitude": 134.73794324893606,
+      "range_m": 0.5536406636238098
+    },
+    "wall": {
+      "db": 46.82028929730512,
+      "index": 325,
+      "mean_amplitude": 219.2877971406558,
+      "range_m": 1.6210200786590576
+    }
+  }
+}

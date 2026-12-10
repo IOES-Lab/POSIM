@@ -1,5 +1,9 @@
 # POSIM 1.2.0 WGPU and CUDA compared with Oculus M1200d
 
+The [fixed-source parameter sweep](fixed-source-sweep/README.md) compares alternative rod and wall reflectivities and receiver gains. It retains the source levels and geometry from the original calculation below.
+
+## Original calibration
+
 One calibrated parameter set was applied to both GPU backends and all three 50 cm tank scenes. Across the six echo peaks the WGPU and CUDA mean levels differ by at most 1.78 dB. At the LF 30° orientation excluded from fitting, the WGPU rod/wall level errors are -7.07 / +1.53 dB and the CUDA errors are -6.25 / +1.48 dB. Both backends reproduce the approximate range of the two echoes; their largest experimental level discrepancy is the LF 30° rod. [Figure 4, vector PDF](paper/figures/figure-4.pdf) · [PNG](paper/figures/figure-4.png) · [Unrounded peak results](final/peaks.csv)
 
 ## Calibration parameters
@@ -40,7 +44,7 @@ The final mixed-material WGPU pressure at every beam and range bin of frame 3 wa
 
 - [Final worlds](final/worlds), [mesh](report-cases/assets), [frozen solver inputs and Metal runs](selected/two-mode-replays/effective_lf_source), [CUDA runs](final-cuda) and [instrument inputs and decoding scripts](report-measurements). The stock sensor assigns one coefficient to all surfaces. To reproduce different rod and wall materials, use the matching per-ray coefficient map from the frozen input with the [experiment's material-map loader](report-cases/scripts/material-override.diff). The release compute code is unchanged.
 - The measurement NPZ files contain lossless numerical codes for every recorded center-beam ping. These are sufficient to reproduce the published profiles. The owners retain the original camera-bearing recordings.
-- The core also keeps the initial HF-only fit and fixed-source sensitivity in `report-cases`, `report-cuda` and `selected`. Their source, geometry controls and frozen inputs establish the sequence of the analysis. [Optional full Metal streams for the earlier HF-only control](https://codeload.github.com/IOES-Lab/POSIM/zip/4f4079ae5c90a09a9e967502c3899d6ca391d848). The manuscript uses the final data in `final` and `final-cuda`.
+- The core also keeps the initial HF-only fit and fixed-source sensitivity in `report-cases`, `report-cuda` and `selected`. Their source, geometry controls and frozen inputs establish the sequence of the analysis. [Optional full Metal streams for the earlier HF-only control](https://codeload.github.com/IOES-Lab/POSIM/zip/4f4079ae5c90a09a9e967502c3899d6ca391d848). The original Figure 4 uses the data in `final` and `final-cuda`.
 - [All six manuscript figures, their data and captions](paper/README.md) · [Core file digests](SHA256SUMS).
 
 Use Python 3.11+, NumPy and matplotlib from the extracted archive:

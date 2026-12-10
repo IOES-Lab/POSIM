@@ -1,0 +1,38 @@
+{
+  "candidate": "B",
+  "cases": [
+    {
+      "adapter": "Quadro RTX 3000 with Max-Q Design",
+      "case": "lf-30deg",
+      "cuda_samples_sha256": "5384bf4dc43e455213801a9c88c8c3071dfbf4409e30add5f3b0c464d15d4307",
+      "distinct_seed_intervals": 100,
+      "earliest_seed_second": 1796936582,
+      "exact_seed_seconds": 100,
+      "executable_sha256": "a89e43e7e532fd0f68419668941f8e21531616f97b0ef2cbb45e1906fe22e675",
+      "gpu_sensor_gain": 0.1626252382993698,
+      "gpu_source_level_db": 170.7472686767578,
+      "input_files_sha256": {
+        "depth.bin": "04befccac6ea2db5f1c71c558f41dd6c200deab21468837fb21aed292fb75698",
+        "elevation.bin": "ee84f067bacffe3b4679b4b9f58f2e94b44518171bf46f79ee58d73ff07c85a5",
+        "input.txt": "aaf5561e8dc4b45d4497c4dcbb2734a0834259ce36dad15e82326f1fab231994",
+        "matrix.bin": "5099becf3a7aae9775747a3cb19f25c6e1a7b05d87c4b54fe24f4aa790d9d915",
+        "normal.bin": "d122bcc2c4e47421e1c4f7959fde707740dca27b9473dee33bcc9bfe8f78b8ea",
+        "ranges.bin": "76196132b47517e73407966e891ac7282193b8b7c2837dc95695f41596ed99e5",
+        "receiver.bin": "d004645c42709585a2a3a7ba9760952e65ec570be67250af3ea55bc36885d82a",
+        "reflectivity.bin": "b6848f2a91a1defd107ad5834b01e068109cef5df62fedab3429adc6449083c8",
+        "window.bin": "6f98f16ba84289cc513d3913b0e2055bd28fd12e23a48f141d679cd57a88451b"
+      },
+      "latest_seed_second": 1796936681,
+      "matching_metal_inputs": 9,
+      "material_reflectivity": [
+        6.304107228061184e-05,
+        0.0009408514597453177
+      ],
+      "metal_samples_sha256": "5b31440854832611a9073a419f00d07f1f014218b50d0fbad444b1ee249c432f",
+      "source_revision": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba",
+      "unique_central_frames": 100
+    }
+  ],
+  "oculus_lf30_profile_100_199_sha256": "8a969f9eeaebdf143e91beb5e16fb1d21d412a816772309851ccb89ca8e866b7",
+  "selection_sha256": "80afce1f99bc4af87808b427837ec71a691a6394b6006e70fc6fb69076a59888"
+}

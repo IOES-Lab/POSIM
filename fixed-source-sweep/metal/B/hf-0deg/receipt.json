@@ -1,0 +1,21 @@
+{
+  "adapter": "Apple M3 Max",
+  "backend": "WGPU Metal",
+  "executable_sha256": "9769c2375de81b0337f881321b5c88edc0b14a41ed9a918fe9090f5b6bf72476",
+  "frames": 200,
+  "inputs": {
+    "depth.bin": "483e62cea36db3cd2dd177fa9e1786956d1b507e7d056b6b15d0c9729edc6065",
+    "elevation.bin": "c609eb0acc034513a9b521c80dc0674839b8ce7dd9226893f27cb4e41acb50e1",
+    "input.txt": "a1bc0e1963920679f517aa1db68bd4f42cea4958802942aa2afdb3594e3f394f",
+    "matrix.bin": "089c5acd7278be26b19391cda73f67a9f0e01e0d6955bdee6d882e3f6a33b1e5",
+    "normal.bin": "cdc2b87504a8b02dcc175578febb3e07f004d92cf85edb71ca87d1401230a727",
+    "ranges.bin": "8ca539a8ac2847c9331c2546d1afd6cea7104bd404a0815b3255f316936024c6",
+    "receiver.bin": "5d7a1bc06b50d7a7c18ebd9300602fcebe4e1887b0de25ca05def33a8d3d066a",
+    "reflectivity.bin": "7c17dfcc7713c94918368f93d34e0f54990c149cc117ca29c3312c79238fe075",
+    "window.bin": "140353113d105ea82fcf4b36917eab63ee30f25311cdf194fb9ef2a108da096d"
+  },
+  "samples_sha256": "7a351fbeafb9778db31e247de4d76c71dffa3b71027af6d51e6fa5cf4d828736",
+  "seed": 12345,
+  "source_revision": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba",
+  "unique_central_complex_results": 200
+}

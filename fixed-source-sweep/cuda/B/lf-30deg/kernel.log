@@ -1,0 +1,9 @@
+[sonar_compute_factory] CreateComputeBackend called with: cuda
+[sonar_compute_factory] Attempting CudaComputeBackend initialization...
+[sonar_compute_factory] SUCCESS: CudaComputeBackend initialized!
+source e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba
+backend cuda
+seed 12345
+adapter Quadro RTX 3000 with Max-Q Design
+cuda_driver_api 13020
+completed_pings 100
