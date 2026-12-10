@@ -11,14 +11,17 @@ Release candidate. [Read the release notes](docs/releases/v1.2.0.md).
 
 ### Changed
 
-- Apply `sensorGain` to echo amplitude on CPU, WGPU and CUDA and in both
-  receive models. The default and both shipped sonar models use unity gain.
-- Keep unit on-axis gain after beam-pattern correction on all backends.
-  At 512 beams, removing the previous normalization raises the raw level by
-  about 27.6 dB.
-- Apply the same Hamming window to the CUDA and WGPU beam spectra.
-- Use the second receive model only on WGPU. CPU rejects a positive
-  `receiveDirectivityBeamWidth` at initialization.
+- Apply `sensorGain` to echo amplitude on CPU, WGPU and CUDA in the ray-grid
+  model and on WGPU in the second receive model. The default and both shipped
+  sonar models use unity gain.
+- Remove the whole-matrix normalization from beam correction in the ray-grid
+  model, leaving unit on-axis gain. The derived rise for the P900's 512-beam
+  fan is about 27.6 dB.
+- Apply the same periodic Hamming window to the CUDA and WGPU beam spectra in
+  the ray-grid model.
+- Require WGPU for a positive `receiveDirectivityBeamWidth`. CPU rejects the
+  setting during sensor load. CUDA rejects the model during initialization.
+  With `auto`, the sensor starts only if WGPU initializes successfully.
 
 ### Fixed
 
@@ -29,7 +32,8 @@ Release candidate. [Read the release notes](docs/releases/v1.2.0.md).
 - Replace `receiveBeamWidth` with `receiveDirectivityBeamWidth`, `receiveGain`
   with `sensorGain`, and `blazingSonarImage` with the CUDA-only
   `randomizeSpeckleNoise`. The previous names work in 1.2.0 with a warning.
-  Conflicting old and new values in the same sensor are rejected.
+  If an old and new name in the same sensor have different parsed values, the
+  sensor fails to load.
 - Recalibrate thresholds that use raw sonar data or CSV logs. The display still
   normalizes each frame to its maximum. The release notes give the derived
   beam-count, CPU gain and incidence, and CUDA window terms.
