@@ -1,11 +1,16 @@
 ARG ROS_DISTRO="lyrical"
-FROM osrf/ros:${ROS_DISTRO}-desktop-full
+FROM osrf/ros:${ROS_DISTRO}-desktop-full@sha256:12f03ad224f4f7801c4eeb320934b198fe0b9536d70f2f617894da08ca3bedba
 
 ARG ROS_DISTRO="lyrical"
 ENV ROS_DISTRO=${ROS_DISTRO}
 ENV DEBIAN_FRONTEND=noninteractive
 ENV POSIM_MAVROS_OVERLAY=/opt/posim/mavros-router
 ENV POSIM_RVIZ_OVERLAY=/opt/posim/rviz-close
+
+# The release installer also installs ros2-apt-source. Keep its rolling source
+# outside the active list when that package is upgraded.
+RUN dpkg-divert --local --rename --add --divert /usr/share/ros2.sources.distrib /etc/apt/sources.list.d/ros2.sources
+COPY .docker/ros-snapshot.sources /etc/apt/sources.list.d/ros2.sources
 
 # The installer expects sudo even when the image build runs as root.
 RUN apt-get update && \
