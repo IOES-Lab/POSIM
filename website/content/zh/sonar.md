@@ -20,9 +20,9 @@ POSIM 多波束声呐采用点散射模型，生成随距离变化的回波强�
 
 Gazebo 提供场景几何。声纳模型估计表面法线，计算声学后向散射，应用接收响应，并将回波压缩到距离单元。声学数据与显示图像对应同一次观测。分析时使用原始数据，并保存增益和显示设置。
 
-将 `spec/receiveBeamWidth` 设为正值可启用物理模式，使用覆盖整个声纳视场的深度相机测得的 XYZ。几何采样、接收方向和距离输出彼此独立。中心位于视场内的单元分担整个视场的立体角，根据投影表面积和保留符号的接收响应计算各波束贡献。模型使用固定带宽、单位峰值的基带 Hamming 脉冲，内部计算区间长于发布的距离区间。输出距离间隔为 `soundSpeed / (2 × bandwidth)`，计算长度不决定脉冲增益。内部保护区间不发布，也不改变输出间隔。
+将 `spec/receiveDirectivityBeamWidth` 设为大于 0 且小于 π 弧度的值时，WGPU 使用第二种接收模型。该模型使用覆盖整个声纳视场的深度相机测得的 XYZ 坐标。几何采样、接收方向和距离输出彼此独立。中心位于视场内的单元分担整个视场的立体角，根据投影表面积和保留符号的接收响应计算各波束贡献。模型使用固定带宽、单位峰值的基带汉明脉冲，内部计算区间长于发布的距离区间。输出距离间隔为 `soundSpeed / (2 × bandwidth)`，计算长度不决定脉冲增益。内部保护区间不发布，也不改变输出间隔。
 
-`ray/scan/horizontal/samples` 指定几何列数，`ray/scan/vertical/rays` 指定图像行数，`beams` 指定接收方向数。物理模式要求视场对称，且每个轴的宽度均小于 180°。距离限制按径向距离计算；视场或距离限制之外的像素在有序点云中使用无效 XYZ。`spec/receiveBeamWidth` 以弧度指定功率半高全宽，`spec/receiveGain` 设置线性声压增益（默认 1）。省略宽度或设为 0 时使用默认网格模式。物理模式支持 CPU 和 WGPU，不支持 CUDA。频率采样数没有固定的 4096 上限，但大网格仍受后端资源和可表示维度的限制。散射系数按帧和几何单元生成。模型描述基带回波，不提供载波相位传播或硬件振幅校准。
+`ray/scan/horizontal/samples` 指定几何列数，`ray/scan/vertical/rays` 指定图像行数，`beams` 指定接收方向数。物理模式要求视场对称，且每个轴的宽度均小于 180°。距离限制按径向距离计算；视场或距离限制之外的像素在有序点云中使用无效 XYZ。`spec/receiveDirectivityBeamWidth` 以弧度指定功率半高全宽。省略此项或设为 0 时，波束按射线网格的间距排列。设为正值时，请明确选择 `wgpu`。CPU 后端会拒绝此配置，传感器初始化失败。频率采样数没有固定的 4096 上限，但大网格仍受后端资源和可表示维度的限制。散射系数按帧和几何单元生成。模型描述基带回波，不提供载波相位传播或硬件振幅校准。
 
 ## 查看输出
 
@@ -58,8 +58,9 @@ Gazebo 提供场景几何。声纳模型估计表面法线，计算声学后向�
 | `sourceLevel` | 声源级，dB | 220 | 220 |
 | `maxDistance` | 处理距离，m；应与声线距离范围一致 | 60 | 10 |
 | `raySkips` | 垂直采样步长，正整数 | 10 | 10 |
-| `sensorGain` | 默认 CPU 网格模式的回波幅值增益；物理模式及 WGPU/CUDA 不使用此参数 | 0.02 | 0.02 |
-| `blazingSonarImage` | 根据实际时钟生成随机种子；`false` 时固定为 1234 | false | true |
+| `sensorGain` | 所有后端和两种接收模型的回波幅值线性倍率 | 1 | 1 |
+| `receiveDirectivityBeamWidth` | 功率半高全宽，单位为弧度。0 使用射线网格间距。大于 0 且小于 π 时，使用上文介绍的 WGPU 接收模型。 | 0 | 省略 |
+| `randomizeSpeckleNoise` | 仅适用于 CUDA。`false` 使用种子 1234 固定散斑图样，`true` 根据实际时钟设定种子。 | false | true |
 | `pointCloudTopicName` | Gazebo 点云话题后缀 | `point_cloud` | 相同 |
 | `sonarImageRawTopicName` | ROS 原始声学数据话题后缀 | `sonar_image_raw` | 相同 |
 | `sonarImageTopicName` | ROS 图像话题后缀 | `sonar_image` | 相同 |
@@ -68,6 +69,8 @@ Gazebo 提供场景几何。声纳模型估计表面法线，计算声学后向�
 | `writeFrameInterval` | 两次写入之间的帧数，正整数 | 10 | 5 |
 | `debugFlag` | 控制台诊断输出 | false | false |
 | `plotScaler` | 读取并输出，但不参与图像生成 | 10 | 未设置 |
+
+随附的 BlueView P900 和 BlueROV2 Heavy 声纳模型使用 `sensorGain=1`。将 `sensorGain` 加倍，原始回波幅值也会加倍，电平约升高 6.02 dB。显示图像按各帧的最大值归一化。比较电平时，请使用原始回波或 CSV 日志。
 
 ### 话题与坐标系
 
@@ -83,13 +86,13 @@ BlueView P900 和 BlueROV2 声呐的 launch 文件会发布从 `world` 到声呐
 
 ### 保持实验可比
 
-测量处理性能时应关闭记录功能，除非记录本身也是实验的一部分。按照[声呐配置与调优](sonar-tuning.md)设置实验，并保存声学参数及 `blazingSonarImage` 的取值，以便比较多次运行。
+测量处理性能时应关闭记录功能，除非记录本身也是实验的一部分。按照[声呐配置与调优](sonar-tuning.md)设置实验，并保存声学参数及 `randomizeSpeckleNoise` 的取值，以便比较多次运行。
 
 ### 计算后端 {#compute-backend}
 
 | 选项 | 行为 |
 | --- | --- |
-| `auto` | 依次尝试 CUDA、WGPU、CPU；默认选项 |
+| `auto` | 默认选项。使用射线网格模型时，依次尝试 CUDA、WGPU、CPU |
 | `wgpu` | 使用兼容的 Vulkan/Metal 适配器；不可用时传感器初始化失败 |
 | `cuda` | 需要 NVIDIA GPU 及已编译安装的 CUDA 后端；不可用时初始化失败 |
 | `cpu` | 在 CPU 上计算声学回波；仍需 Gazebo 渲染环境 |

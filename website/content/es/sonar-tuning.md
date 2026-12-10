@@ -13,7 +13,9 @@ Usa las [terminales POSIM preparadas](terminals.md). Edita, compila y ejecuta de
 | Docker/RDP en macOS | Empieza con CPU. El contenedor Linux no expone el dispositivo Metal del Mac. |
 | macOS nativo | WGPU puede usar Metal con un entorno ROS/Gazebo nativo preparado por separado; la [guía de macOS](install-macos.md) describe Docker/RDP. |
 
-`auto` prueba CUDA → WGPU → CPU. Para comparar resultados, elige `cpu`, `wgpu` o `cuda` explícitamente. Si el elegido no está disponible, el sensor no se inicializa. Consulta las [opciones](sonar.md#compute-backend).
+Con el modelo de recepción predeterminado, basado en la cuadrícula de rayos, `auto` prueba CUDA → WGPU → CPU. Para comparar resultados, elige `cpu`, `wgpu` o `cuda` explícitamente. Si el elegido no está disponible, el sensor no se inicializa. Consulta las [opciones](sonar.md#compute-backend).
+
+Para ajustar la anchura de recepción con independencia de la cuadrícula de rayos, elige `wgpu` y añade `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>` dentro de `<spec>`. El ejemplo fija la anchura total a media potencia en 0,02 radianes. Mantén el campo simétrico y por debajo de 180° en cada eje.
 
 ## Compilar los paquetes del sonar {#build-the-sonar-packages}
 
@@ -43,7 +45,7 @@ En Linux, ejecuta `vulkaninfo --summary` donde se ejecutará Gazebo, con el cont
 | `WGPU_ADAPTER_NAME` | Primer adaptador cuyo nombre contiene el texto, sin distinguir mayúsculas; usa un nombre mostrado por el controlador o al arrancar |
 | `WGPU_POWER_PREF` | `high`, `low` o `none`; por defecto `high` si no se indica nombre |
 
-Define las variables antes del lanzamiento. Detén y vuelve a iniciar la simulación después de cambiarlas: la inicialización se comparte dentro del proceso. Consulta las API en [wgpu](https://github.com/gfx-rs/wgpu). Si falla la inicialización o la comprobación de recursos, revisa el adaptador y sus límites; selecciona `cpu` o reduce las dimensiones del sensor.
+Define las variables antes del lanzamiento. Detén y vuelve a iniciar la simulación después de cambiarlas: la inicialización se comparte dentro del proceso. Consulta las API en [wgpu](https://github.com/gfx-rs/wgpu). Si falla la inicialización o la comprobación de recursos, revisa el adaptador y sus límites. Reduce las dimensiones del sensor o ajusta la anchura de recepción a 0 antes de elegir `cpu`.
 
 ## CUDA opcional
 
@@ -87,9 +89,11 @@ El paso de distancia es `soundSpeed / (2 × bandwidth)`; hay `ceil(maxDistance /
 
 WGPU conserva la longitud solicitada, aunque no sea potencia de dos, y elige las etapas FFT automáticamente. Más alcance o ancho de banda implica más memoria y cálculo. En el modo de cuadrícula predeterminado, CPU asigna cada retorno a la celda de distancia más próxima; GPU procesa en frecuencia. Compara también amplitud y respuesta en distancia al cambiar de motor.
 
+En todos los motores, la amplitud del eco sigue `√μ × cos θ × sensorGain`. La reflectividad μ vale 0,001 y el ángulo de incidencia θ se mide desde la normal a la superficie. El patrón del haz tiene ganancia unitaria en el eje.
+
 ## Guardar una comparación reproducible
 
-Espera a que el renderizado se estabilice. Desactiva `writeLog` y `debugFlag` para medir rendimiento; registra por separado con [CSV](sonar.md) o [ROS](visualization.md). `blazingSonarImage=false` fija la semilla en 1234.
+Espera a que el renderizado se estabilice. Desactiva `writeLog` y `debugFlag` para medir rendimiento; registra por separado con [CSV](sonar.md) o [ROS](visualization.md). En CUDA, `randomizeSpeckleNoise=false` mantiene fijo el patrón de moteado con la semilla 1234. WGPU vuelve a generar el moteado en cada fotograma con Philox (semilla 12345). El motor CPU usa un patrón de fase fijo.
 
 Conserva SDF, revisión POSIM, motor/adaptador, versiones de controlador/toolkit, tiempo por imagen, frecuencia recibida, factor de tiempo real y memoria. Compara datos brutos de intensidad/distancia además de capturas. El modelo se cita en [Referencias](citation.md).
 
@@ -97,7 +101,7 @@ Conserva SDF, revisión POSIM, motor/adaptador, versiones de controlador/toolkit
 
 {{MEDIA:sonar-tuning}}
 
-Incluye suma de rayos, corrección de haces y FFT. WGPU también aplica la ventana de frecuencia proporcionada; la ruta CUDA no la aplica. Mide por separado cálculo y transferencias de memoria. Figura: POSIM Notion Wiki.
+Incluye suma de rayos, corrección de haces y FFT. WGPU y CUDA aplican una ventana de Hamming a los espectros de los haces. El motor CPU aplica una ventana de Hamming a lo largo de las celdas de distancia. Mide por separado cálculo y transferencias de memoria. Figura: POSIM Notion Wiki.
 
 Con el SDK de Gazebo Sim 10.5 probado en macOS, los mundos con sonar como único sensor pueden fallar al inicializar Ogre2. Si usas ese SDK, añade al mundo una cámara integrada pequeña.
 
