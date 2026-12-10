@@ -3,6 +3,8 @@
 Keep one release-note file per version. The root [changelog](../../CHANGELOG.md)
 records the history in reverse chronological order.
 
+- [1.2.0 release candidate](v1.2.0.md): multibeam sonar gain, backend
+  consistency and migration guidance.
 - [1.0.1 release candidate](v1.0.1.md): RDP runtime paths, dynamic geometry,
   native installation and Docker publication corrections. Not yet published.
 - [1.0.0](v1.0.0.md): first stable release.

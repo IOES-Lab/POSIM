@@ -5,6 +5,35 @@ versioned section and add the publication date when that version ships.
 
 ## Unreleased
 
+## 1.2.0 - Unreleased
+
+Release candidate. [Read the release notes](docs/releases/v1.2.0.md).
+
+### Changed
+
+- Apply `sensorGain` to echo amplitude on CPU, WGPU and CUDA and in both
+  receive models. The default and both shipped sonar models use unity gain.
+- Keep unit on-axis gain after beam-pattern correction on all backends.
+  At 512 beams, removing the previous normalization raises the raw level by
+  about 27.6 dB.
+- Apply the same Hamming window to the CUDA and WGPU beam spectra.
+- Use the second receive model only on WGPU. CPU rejects a positive
+  `receiveDirectivityBeamWidth` at initialization.
+
+### Fixed
+
+- Use the same cosine incidence law for CPU echo amplitude as WGPU and CUDA.
+
+### Migration
+
+- Replace `receiveBeamWidth` with `receiveDirectivityBeamWidth`, `receiveGain`
+  with `sensorGain`, and `blazingSonarImage` with the CUDA-only
+  `randomizeSpeckleNoise`. The previous names work in 1.2.0 with a warning.
+  Conflicting old and new values in the same sensor are rejected.
+- Recalibrate thresholds that use raw sonar data or CSV logs. The display still
+  normalizes each frame to its maximum. The release notes give the derived
+  beam-count, CPU gain and incidence, and CUDA window terms.
+
 ## 1.0.1 - Unreleased
 
 Release candidate; the publication date will be recorded when the release ships.
