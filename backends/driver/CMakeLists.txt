@@ -1,0 +1,76 @@
+cmake_minimum_required(VERSION 3.24)
+project(sonar_replay LANGUAGES CXX)
+find_package(Git REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS core)
+find_package(Threads REQUIRED)
+
+set(POSIM_SOURCE "" CACHE PATH "Exact POSIM checkout")
+set(SONAR_WGPU_ARCHIVE "" CACHE FILEPATH "Locked release archive built from POSIM_SOURCE")
+option(REPLAY_CUDA "Build the real CUDA backend" OFF)
+
+set(sonar_root "${POSIM_SOURCE}/gazebo/posim_gz_multibeam_sonar")
+set(sonar "${sonar_root}/multibeam_sonar")
+set(crate "${sonar_root}/wgpu_vendor/sonar_wgpu_rust")
+if(NOT EXISTS "${sonar}/sonar_compute_backend.hh")
+  message(FATAL_ERROR "Set POSIM_SOURCE to the POSIM checkout")
+endif()
+execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${POSIM_SOURCE}" rev-parse HEAD
+  OUTPUT_VARIABLE posim_commit OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${POSIM_SOURCE}" status --porcelain -- gazebo/posim_gz_multibeam_sonar
+  OUTPUT_VARIABLE sonar_changes OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+if(sonar_changes)
+  message(FATAL_ERROR "The POSIM sonar sources must match the recorded commit")
+endif()
+if(NOT SONAR_WGPU_ARCHIVE)
+  find_program(CARGO cargo REQUIRED)
+  set(SONAR_WGPU_ARCHIVE "${CMAKE_CURRENT_BINARY_DIR}/cargo/release/libsonar_wgpu.a")
+  file(GLOB_RECURSE rust_sources CONFIGURE_DEPENDS "${crate}/src/*")
+  add_custom_command(OUTPUT "${SONAR_WGPU_ARCHIVE}"
+    COMMAND "${CARGO}" build --locked --release --manifest-path "${crate}/Cargo.toml"
+            --target-dir "${CMAKE_CURRENT_BINARY_DIR}/cargo"
+    DEPENDS ${rust_sources} "${crate}/Cargo.toml" "${crate}/Cargo.lock" VERBATIM)
+  add_custom_target(sonar_archive DEPENDS "${SONAR_WGPU_ARCHIVE}")
+elseif(NOT EXISTS "${SONAR_WGPU_ARCHIVE}")
+  message(FATAL_ERROR "SONAR_WGPU_ARCHIVE does not exist")
+endif()
+
+add_library(sonar_compute STATIC
+  "${sonar}/sonar_compute_cpu.cc" "${sonar}/sonar_compute_wgpu.cc" "${sonar}/sonar_compute_cuda.cc")
+if(EXISTS "${sonar}/PhysicalSonarCpu.cc")
+  target_sources(sonar_compute PRIVATE "${sonar}/PhysicalSonarCpu.cc")
+endif()
+if(TARGET sonar_archive)
+  add_dependencies(sonar_compute sonar_archive)
+endif()
+target_compile_features(sonar_compute PUBLIC cxx_std_17)
+target_include_directories(sonar_compute PUBLIC "${sonar}" ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(sonar_compute PUBLIC ${OpenCV_LIBS} "${SONAR_WGPU_ARCHIVE}" Threads::Threads ${CMAKE_DL_LIBS} m)
+if(APPLE)
+  target_link_libraries(sonar_compute PUBLIC "-framework Metal" "-framework QuartzCore"
+    "-framework Foundation" "-framework CoreGraphics")
+endif()
+if(REPLAY_CUDA)
+  find_package(CUDAToolkit REQUIRED)
+  if(NOT CMAKE_CUDA_COMPILER)
+    set(CMAKE_CUDA_COMPILER "${CUDAToolkit_NVCC_EXECUTABLE}" CACHE FILEPATH "CUDA compiler")
+  endif()
+  enable_language(CUDA)
+  set_target_properties(sonar_compute PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON
+    CUDA_SEPARABLE_COMPILATION ON CUDA_RESOLVE_DEVICE_SYMBOLS ON)
+  target_compile_definitions(sonar_compute PUBLIC POSIM_HAS_CUDA_BACKEND=1)
+  target_sources(sonar_compute PRIVATE "${sonar}/sonar_calculation_cuda.cu")
+  target_link_libraries(sonar_compute PUBLIC CUDA::cudart CUDA::cufft CUDA::cublas CUDA::curand)
+  if(CUDAToolkit_VERSION VERSION_GREATER_EQUAL 13)
+    find_package(CCCL CONFIG REQUIRED HINTS "${CUDAToolkit_TARGET_DIR}/lib64/cmake/cccl"
+      "${CUDAToolkit_TARGET_DIR}/lib/cmake/cccl")
+    target_link_libraries(sonar_compute PRIVATE CCCL::CCCL)
+  endif()
+endif()
+
+
+if(NOT posim_commit STREQUAL "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba")
+  message(FATAL_ERROR "Use the exact POSIM revision for this experiment")
+endif()
+add_executable(oculus_replay replay.cc)
+target_compile_definitions(oculus_replay PRIVATE POSIM_COMMIT="${posim_commit}")
+target_link_libraries(oculus_replay PRIVATE sonar_compute)

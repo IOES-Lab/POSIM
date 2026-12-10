@@ -1,0 +1,63 @@
+Filesystem     1024-blocks      Used Available Capacity Mounted on
+/dev/sdj        1055762868 222645012 779414384      23% /
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+NAME="Ubuntu"
+VERSION_ID="26.04"
+VERSION="26.04.1 LTS (Resolute Raccoon)"
+VERSION_CODENAME=resolute
+6.18.54.1-microsoft-standard-WSL2 x86_64
+name, driver_version, compute_cap
+Quadro RTX 3000 with Max-Q Design, 596.36, 7.5
+91b4992a60bf56c98f59e8eff7dd17725763c7d0
+$DELL_WORKSPACE/compare/evidence/release-r2-01a25f6d/build/v1.2.0/vendor/release/libsonar_wgpu.a: OK
+driver/CMakeLists.txt: OK
+driver/replay.cc: OK
+collect.py: OK
+control/dispatch/input.txt: OK
+control/dispatch/depth.bin: OK
+control/dispatch/normal.bin: OK
+control/dispatch/window.bin: OK
+control/dispatch/reflectivity.bin: OK
+control/dispatch/ranges.bin: OK
+control/dispatch/matrix.bin: OK
+control/dispatch/elevation.bin: OK
+control/dispatch/receiver.bin: OK
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found Git: /usr/bin/git (found version "2.53.0")
+-- Found OpenCV: /usr (found version "4.10.0") found components: core
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found CUDAToolkit: /usr/local/cuda-13.2/targets/x86_64-linux/include;/usr/local/cuda-13.2/targets/x86_64-linux/include/cccl (found version "13.2.86")
+-- The CUDA compiler identification is NVIDIA 13.2.86 with host compiler GNU 15.2.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-13.2/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Finding CCCL components: Thrust;CUB;libcudacxx
+-- Found CUB: /usr/local/cuda-13.2/lib64/cmake/cub/cub-config.cmake (found suitable version "3.2.0.0", minimum required is "3.2.0.0")
+-- Found libcudacxx: /usr/local/cuda-13.2/lib64/cmake/libcudacxx/libcudacxx-config.cmake (found suitable exact version "3.2.0.0")
+-- Found Thrust: /usr/local/cuda-13.2/lib64/cmake/thrust/thrust-config.cmake (found suitable exact version "3.2.0.0")
+-- Found CCCL: /usr/local/cuda-13.2/lib64/cmake/cccl/cccl-config.cmake (found version "3.2.0.0")
+-- Configuring done (44.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: $DELL_WORKSPACE/oculus-e0ef.P0Jmq1qS/build
+[ 33%] Building CXX object CMakeFiles/sonar_compute.dir$DELL_WORKSPACE/compare/evidence/cpu-candidate-01a25f6d/source/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/sonar_compute_cpu.cc.o
+[ 33%] Building CXX object CMakeFiles/sonar_compute.dir$DELL_WORKSPACE/compare/evidence/cpu-candidate-01a25f6d/source/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/sonar_compute_cuda.cc.o
+[ 33%] Building CXX object CMakeFiles/sonar_compute.dir$DELL_WORKSPACE/compare/evidence/cpu-candidate-01a25f6d/source/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/sonar_compute_wgpu.cc.o
+[ 44%] Building CXX object CMakeFiles/sonar_compute.dir$DELL_WORKSPACE/compare/evidence/cpu-candidate-01a25f6d/source/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/PhysicalSonarCpu.cc.o
+[ 55%] Building CUDA object CMakeFiles/sonar_compute.dir$DELL_WORKSPACE/compare/evidence/cpu-candidate-01a25f6d/source/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/sonar_calculation_cuda.cu.o
+[ 66%] Linking CUDA device code CMakeFiles/sonar_compute.dir/cmake_device_link.o
+[ 77%] Linking CXX static library libsonar_compute.a
+[ 77%] Built target sonar_compute
+[ 88%] Building CXX object CMakeFiles/oculus_replay.dir/replay.cc.o
+[100%] Linking CXX executable oculus_replay
+[100%] Built target oculus_replay
+a89e43e7e532fd0f68419668941f8e21531616f97b0ef2cbb45e1906fe22e675  build/oculus_replay
+cuda.npz: 4 unique pings, 2 central beams, 400 bins, Quadro RTX 3000 with Max-Q Design, SHA-256 6181eed3a92235d9053c0759386d73d3b563c2c98f6250ee5ae5c3440aa232f1

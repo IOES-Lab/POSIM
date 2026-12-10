@@ -1,0 +1,90 @@
+[
+  {
+    "case": "hf-0deg",
+    "figure": 7,
+    "source_type": "archival MATLAB figure",
+    "source_bytes": 14286405,
+    "source_sha256": "f29f951e4d86ec57811a3d316e638d14a7c99d1402b32461b6cda587a735635f",
+    "native_range_samples": 703,
+    "native_position_axis": "forward coordinate of measured scatter",
+    "measurement_beams": 256,
+    "center_beam_zero_based": 127,
+    "relative_level_minus_measured_fan_color": -5,
+    "max_forward_coordinate_residual_m": 0.0,
+    "max_fan_level_residual": 0.0,
+    "encoded_grid_max_abs_integer_residual_by_multiplier": {
+      "1": 0.33333333333339965,
+      "2": 0.3333333333334565,
+      "3": 2.2737367544323206e-13,
+      "100": 0.33333333333939663
+    },
+    "three_times_recovered_amplitude_uint16le_sha256": "128d67576428e048922bd1c01476855608140dd34e897c23047a3c2c99eb83e6",
+    "supported_image_columns": 2390,
+    "columns_on_orange_ink": 2330,
+    "columns_within_3_pixels_of_orange_ink": 2376,
+    "relative_level_correlation_with_median_trace": 0.9928336483848178,
+    "rmse_to_median_trace_relative_units": 1.1167365626015977,
+    "native_gated_peaks": {
+      "rod": {
+        "gate_m": [
+          0.45,
+          0.56
+        ],
+        "range_m": 0.5072298238738232,
+        "relative_level": 37.839441518141605
+      },
+      "tank_wall": {
+        "gate_m": [
+          1.54,
+          1.68
+        ],
+        "range_m": 1.6154630214512424,
+        "relative_level": 37.09884216384093
+      }
+    }
+  },
+  {
+    "case": "lf-15deg",
+    "figure": 9,
+    "source_type": "archival MATLAB figure",
+    "source_bytes": 37918460,
+    "source_sha256": "5c3dcd9f5420743fa8f90654db98d363a5d7771ecf4838a3daf6762338f7485b",
+    "native_range_samples": 400,
+    "native_position_axis": "forward coordinate of measured scatter",
+    "measurement_beams": 256,
+    "center_beam_zero_based": 127,
+    "relative_level_minus_measured_fan_color": -5,
+    "max_forward_coordinate_residual_m": 0.0,
+    "max_fan_level_residual": 0.0,
+    "encoded_grid_max_abs_integer_residual_by_multiplier": {
+      "1": 0.33333333333339965,
+      "2": 0.3333333333334849,
+      "3": 2.2737367544323206e-13,
+      "100": 0.33333333333939663
+    },
+    "three_times_recovered_amplitude_uint16le_sha256": "3406d03c7e3b8ac56be13e1a1a46e00f3b5bffdff31d8d7b9e7b8e1a4839ae61",
+    "supported_image_columns": 2974,
+    "columns_on_orange_ink": 2946,
+    "columns_within_3_pixels_of_orange_ink": 2964,
+    "relative_level_correlation_with_median_trace": 0.9981529789316329,
+    "rmse_to_median_trace_relative_units": 0.6447715574650044,
+    "native_gated_peaks": {
+      "rod": {
+        "gate_m": [
+          0.45,
+          0.56
+        ],
+        "range_m": 0.5311925831512373,
+        "relative_level": 40.666024574070995
+      },
+      "tank_wall": {
+        "gate_m": [
+          1.54,
+          1.68
+        ],
+        "range_m": 1.6284917322820553,
+        "relative_level": 39.154482138495005
+      }
+    }
+  }
+]

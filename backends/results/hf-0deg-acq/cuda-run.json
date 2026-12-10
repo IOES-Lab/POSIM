@@ -1,0 +1,61 @@
+{
+  "adapter": "Quadro RTX 3000 with Max-Q Design",
+  "archive_sha256": "178ab1ad344c6e5a08d6c09c146cf105f5318dfcd6ffc39bdf81a5e88c16d7cb",
+  "axis_order": {
+    "central_complex": "ping, center-beam ID, range bin",
+    "mean_power": "beam, range bin",
+    "reference_frame": "beam, range bin"
+  },
+  "backend": "cuda",
+  "bearing_unit": "rad",
+  "counts": {
+    "beams": 256,
+    "pings": 100,
+    "range_cells": 703,
+    "unique_central_complex_frames": 100
+  },
+  "driver_sha256": "a89e43e7e532fd0f68419668941f8e21531616f97b0ef2cbb45e1906fe22e675",
+  "host": "Quadro RTX 3000 Max-Q; Ubuntu 26.04.1 WSL 2; NVIDIA 596.36; CUDA 13.2",
+  "input_parameters": {
+    "attenuation": "0.0040755756145994613",
+    "backend": "wgpu",
+    "bandwidth": "263933.13946454175",
+    "beams": "256",
+    "columns": "256",
+    "frame_index": "3",
+    "frequencies": "703",
+    "gain_v120": "1",
+    "h_fov": "1.0471975511965976",
+    "max_distance": "1.9948205483712396",
+    "n_output_ranges_api": "0",
+    "output_ranges": "703",
+    "physical": "0",
+    "randomize": "1",
+    "rays": "102",
+    "seed": "12345",
+    "sonar_freq": "2098880.5",
+    "sound_speed": "1500",
+    "source_level": "170",
+    "stamp_ns": "600000000",
+    "stride": "1",
+    "v_fov": "0.20943951023931956"
+  },
+  "input_sha256": {
+    "depth.bin": "ec8e49e322f49bdafc800e5040f28c81084e252d8937158f6ddfdfaff10efbf6",
+    "elevation.bin": "c609eb0acc034513a9b521c80dc0674839b8ce7dd9226893f27cb4e41acb50e1",
+    "input.txt": "be3721df972c129d1dc708815f08169fef29381f64258c297764d0b9fec9d38f",
+    "matrix.bin": "089c5acd7278be26b19391cda73f67a9f0e01e0d6955bdee6d882e3f6a33b1e5",
+    "normal.bin": "b9e82e0005ab78934d826540b936d1fb451ceeee16ff767193fbb931ecc0105f",
+    "ranges.bin": "8ca539a8ac2847c9331c2546d1afd6cea7104bd404a0815b3255f316936024c6",
+    "receiver.bin": "5d7a1bc06b50d7a7c18ebd9300602fcebe4e1887b0de25ca05def33a8d3d066a",
+    "reflectivity.bin": "fad153ad4b9c1c0e04016fa31eaebf4cd36b9b601021e7cc72c7e63e48ba89ca",
+    "window.bin": "140353113d105ea82fcf4b36917eab63ee30f25311cdf194fb9ef2a108da096d"
+  },
+  "intensity": "simulator complex pressure units, power is mean(abs(pressure)**2) over pings",
+  "native_dispatch_comparison": false,
+  "range_unit": "m",
+  "reference_frame_cf32_sha256": "a5e77d91512c919bc21f51ce63d4dfc8736158dd926cf7283b465518514ccc47",
+  "reference_frame_index": 3,
+  "scene": "hf-0deg-acq",
+  "source_commit": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba"
+}

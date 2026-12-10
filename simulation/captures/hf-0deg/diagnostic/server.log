@@ -1,0 +1,155 @@
+dyld[53412]: <434CDB5A-AFEE-3716-AA2D-C7FC04010B6A> $POSIM_SDK/lib/libgz-sim.10.5.0.dylib
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1796912921.580870 106059642 descriptor_database.cc:123] File already exists in database: gz/msgs/time.proto
+E0000 00:00:1796912921.580900 106059642 descriptor_database.cc:123] File already exists in database: gz/msgs/header.proto
+E0000 00:00:1796912921.580911 106059642 descriptor_database.cc:123] File already exists in database: gz/msgs/vector3d.proto
+dyld[53409]: <434CDB5A-AFEE-3716-AA2D-C7FC04010B6A> $POSIM_SDK/lib/libgz-sim.10.5.0.dylib
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1796912921.950225 106059649 descriptor_database.cc:123] File already exists in database: gz/msgs/time.proto
+E0000 00:00:1796912921.950269 106059649 descriptor_database.cc:123] File already exists in database: gz/msgs/header.proto
+E0000 00:00:1796912921.950280 106059649 descriptor_database.cc:123] File already exists in database: gz/msgs/vector3d.proto
+(2026-12-10 23:28:41.966) [info] [gz.cc:407] Gazebo Sim Server v10.5.0
+(2026-12-10 23:28:41.989) [info] [ServerPrivate.cc:697] Loading SDF world file[$BUNDLE/worlds/hf-0deg.sdf].
+(2026-12-10 23:28:43.987) [info] [SystemManager.cc:54] Serving entity system service on [/entity/system/add]
+(2026-12-10 23:28:43.998) [info] [SimulationRunner.cc:347] Serving world controls on [/world/oculus_tank/control], [/world/oculus_tank/control/state] and [/world/oculus_tank/playback/control]
+(2026-12-10 23:28:43.999) [info] [SimulationRunner.cc:373] Serving GUI information on [/world/oculus_tank/gui/info]
+(2026-12-10 23:28:43.999) [info] [SimulationRunner.cc:376] World [oculus_tank] initialized with [fixed] physics profile.
+(2026-12-10 23:28:44.000) [info] [SimulationRunner.cc:383] Serving world SDF generation service on [/world/oculus_tank/generate_world_sdf]
+(2026-12-10 23:28:44.001) [info] [ServerPrivate.cc:357] Serving world names on [/gazebo/worlds]
+(2026-12-10 23:28:44.001) [info] [ServerPrivate.cc:370] Resource path add service on [/gazebo/resource_paths/add].
+(2026-12-10 23:28:44.002) [info] [ServerPrivate.cc:383] Resource path get service on [/gazebo/resource_paths/get].
+(2026-12-10 23:28:44.003) [info] [ServerPrivate.cc:398] Resource path resolve service on [/gazebo/resource_paths/resolve].
+(2026-12-10 23:28:44.003) [info] [ServerPrivate.cc:412] Resource paths published on [/gazebo/resource_paths].
+(2026-12-10 23:28:44.004) [info] [ServerPrivate.cc:425] Server control service on [/server_control].
+(2026-12-10 23:28:44.006) [info] [SimulationRunner.cc:868] Found no publishers on /stats, adding root stats topic
+(2026-12-10 23:28:44.007) [info] [SimulationRunner.cc:902] Found no publishers on /clock, adding root clock topic
+(2026-12-10 23:28:44.098) [debug] [Physics.cc:1053] Loaded [gz::physics::dartsim::Plugin] from library [$POSIM_SDK/lib/gz-physics-9/engine-plugins/libgz-physics-dartsim-plugin.dylib]
+(2026-12-10 23:28:44.098) [debug] [SystemManager.cc:80] Loaded system [gz::sim::systems::Physics] for entity [1]
+(2026-12-10 23:28:44.212) [debug] [Sensors.cc:700] Configuring Sensors system
+(2026-12-10 23:28:44.212) [debug] [Sensors.cc:560] SensorsPrivate::Run
+(2026-12-10 23:28:44.212) [debug] [SystemManager.cc:80] Loaded system [gz::sim::systems::Sensors] for entity [1]
+(2026-12-10 23:28:44.212) [debug] [Sensors.cc:535] SensorsPrivate::RenderThread started
+(2026-12-10 23:28:44.212) [debug] [Sensors.cc:340] Waiting for init
+(2026-12-10 23:28:44.219) [debug] [SystemManager.cc:80] Loaded system [gz::sim::systems::SceneBroadcaster] for entity [1]
+dyld[53409]: <8ADC82FA-4F32-371E-85AA-866CF188400C> $POSIM_OVERLAY/lib/multibeam_sonar_system/libmultibeam_sonar_system.dylib
+dyld[53409]: <DBCD8060-F2A8-3019-81F1-66EEC9573830> $BUILD/diagnostic-install/lib/multibeam_sonar/libmultibeam_sonar.dylib
+dyld[53409]: <545BBB15-C95A-3A41-BE77-B5EA0F995388> $POSIM_SDK/lib/libfastdds.3.6.2.0.dylib
+(2026-12-10 23:28:45.196) [debug] [MultibeamSonarSystem.cc:290] Found custom sensor [oculus::sonar_link::multibeam_sonar] of 'multibeam_sonar' type!
+(2026-12-10 23:28:45.196) [debug] [SystemManager.cc:80] Loaded system [custom::MultibeamSonarSystem] for entity [1]
+(2026-12-10 23:28:45.196) [info] [LevelManager.cc:646] Loaded level [default]
+(2026-12-10 23:28:45.196) [debug] [ServerConfig.cc:1042] Loading (3) plugins from file [$HOME/.gz/sim/10/server.config]
+(2026-12-10 23:28:45.196) [debug] [SimulationRunner.cc:1926] Additional plugins to load:
+(2026-12-10 23:28:45.196) [debug] [SimulationRunner.cc:1929] gz::sim::systems::UserCommands gz-sim-user-commands-system
+(2026-12-10 23:28:45.208) [info] [UserCommands.cc:751] Create service on [/world/oculus_tank/create_multiple] (async)
+(2026-12-10 23:28:45.208) [info] [UserCommands.cc:753] Create service on [/world/oculus_tank/create_multiple/blocking] (blocking)
+(2026-12-10 23:28:45.208) [info] [UserCommands.cc:751] Remove service on [/world/oculus_tank/remove] (async)
+(2026-12-10 23:28:45.209) [info] [UserCommands.cc:753] Remove service on [/world/oculus_tank/remove/blocking] (blocking)
+(2026-12-10 23:28:45.209) [info] [UserCommands.cc:751] Pose service on [/world/oculus_tank/set_pose] (async)
+(2026-12-10 23:28:45.209) [info] [UserCommands.cc:753] Pose service on [/world/oculus_tank/set_pose/blocking] (blocking)
+(2026-12-10 23:28:45.209) [info] [UserCommands.cc:751] Pose service on [/world/oculus_tank/set_pose_vector] (async)
+(2026-12-10 23:28:45.209) [info] [UserCommands.cc:753] Pose service on [/world/oculus_tank/set_pose_vector/blocking] (blocking)
+(2026-12-10 23:28:45.209) [info] [UserCommands.cc:751] Light configuration service on [/world/oculus_tank/light_config] (async)
+(2026-12-10 23:28:45.209) [info] [UserCommands.cc:753] Light configuration service on [/world/oculus_tank/light_config/blocking] (blocking)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:751] Physics service on [/world/oculus_tank/set_physics] (async)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:753] Physics service on [/world/oculus_tank/set_physics/blocking] (blocking)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:751] SphericalCoordinates service on [/world/oculus_tank/set_spherical_coordinates] (async)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:753] SphericalCoordinates service on [/world/oculus_tank/set_spherical_coordinates/blocking] (blocking)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:751] Enable collision service on [/world/oculus_tank/enable_collision] (async)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:753] Enable collision service on [/world/oculus_tank/enable_collision/blocking] (blocking)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:751] Disable collision service on [/world/oculus_tank/disable_collision] (async)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:753] Disable collision service on [/world/oculus_tank/disable_collision/blocking] (blocking)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:751] Material service on [/world/oculus_tank/visual_config] (async)
+(2026-12-10 23:28:45.210) [info] [UserCommands.cc:753] Material service on [/world/oculus_tank/visual_config/blocking] (blocking)
+(2026-12-10 23:28:45.211) [info] [UserCommands.cc:751] Material service on [/world/oculus_tank/wheel_slip] (async)
+(2026-12-10 23:28:45.211) [info] [UserCommands.cc:753] Material service on [/world/oculus_tank/wheel_slip/blocking] (blocking)
+(2026-12-10 23:28:45.211) [debug] [SystemManager.cc:80] Loaded system [gz::sim::systems::UserCommands] for entity [1]
+(2026-12-10 23:28:45.211) [debug] [SimulationRunner.cc:655] Creating PostUpdate worker threads: 4
+(2026-12-10 23:28:45.211) [debug] [SimulationRunner.cc:666] Creating postupdate worker thread (0)
+(2026-12-10 23:28:45.211) [debug] [SimulationRunner.cc:666] Creating postupdate worker thread (1)
+(2026-12-10 23:28:45.211) [debug] [SimulationRunner.cc:666] Creating postupdate worker thread (2)
+(2026-12-10 23:28:45.211) [debug] [SDFFeatures.cc:365] Dartsim did not construct the mesh during this SDF construction stage. A physics consumer may still attach it later through AttachMeshShapeFeature.
+(2026-12-10 23:28:45.211) [debug] [SDFFeatures.cc:898] ConstructSdfCollision did not create the geometry element of collision [collision] at this stage. Mesh and heightmap geometry may still be attached later by the physics consumer.
+(2026-12-10 23:28:45.214) [debug] [Sensors.cc:929] Initialization needed
+(2026-12-10 23:28:45.214) [info] [RenderEngineManager.cc:513] Loading plugin [gz-rendering-ogre2]
+dyld[53409]: <86E9A70C-5DA6-3C99-AF02-384C51AC0EA1> $POSIM_SDK/lib/libgz-rendering-ogre2.10.0.2.dylib
+dyld[53409]: <8AE520C4-6092-378F-9C7C-62183871F77D> $POSIM_SDK/lib/OGRE-Next/RenderSystem_Metal.2.3.3.dylib
+(2026-12-10 23:28:45.650) [debug] [RenderUtil.cc:2646] Create scene [scene]
+(2026-12-10 23:28:45.652) [debug] [Sensors.cc:959] Initialization needed
+(2026-12-10 23:28:45.652) [debug] [Sensors.cc:352] Initializing render context
+(2026-12-10 23:28:45.652) [debug] [Sensors.cc:394] Rendering Thread initialized
+(2026-12-10 23:28:45.652) [info] [SceneBroadcaster.cc:654] Serving scene information on [/world/oculus_tank/scene/info]
+(2026-12-10 23:28:45.652) [info] [SceneBroadcaster.cc:663] Serving graph information on [/world/oculus_tank/scene/graph]
+(2026-12-10 23:28:45.652) [info] [SceneBroadcaster.cc:674] Serving full state on [/world/oculus_tank/state]
+(2026-12-10 23:28:45.652) [info] [SceneBroadcaster.cc:683] Serving full state (async) on [/world/oculus_tank/state_async]
+(2026-12-10 23:28:45.652) [info] [SceneBroadcaster.cc:691] Publishing scene information on [/world/oculus_tank/scene/info]
+(2026-12-10 23:28:45.653) [info] [SceneBroadcaster.cc:700] Publishing entity deletions on [/world/oculus_tank/scene/deletion]
+(2026-12-10 23:28:45.653) [info] [SceneBroadcaster.cc:709] Publishing state changes on [/world/oculus_tank/state]
+(2026-12-10 23:28:45.653) [info] [SceneBroadcaster.cc:720] Publishing pose messages on [/world/oculus_tank/pose/info]
+(2026-12-10 23:28:45.653) [info] [SceneBroadcaster.cc:731] Publishing dynamic pose messages on [/world/oculus_tank/dynamic_pose/info]
+(2026-12-10 23:28:45.654) [debug] [CameraSensor.cc:339] Camera images for [render_trigger::link::camera] advertised on [/oculus_diag_visibility]
+(2026-12-10 23:28:45.655) [debug] [CameraSensor.cc:629] Camera info for [render_trigger::link::camera] advertised on [/camera_info]
+(2026-12-10 23:28:45.655) [warning] [Ogre2Camera.cc:423] Ogre2Camera::SetVisibilityMask: Mask bits c0000000 are set but will be ignored as they conflict with the reserved bits used internally by the ogre2 backend.
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:457] Loaded [oculus::sonar_link::multibeam_sonar] Multibeam Sonar sensor.
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:490] Initializing [oculus::sonar_link::multibeam_sonar] sensor.
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:564] Setting minimum range to 0.1 m for [oculus::sonar_link::multibeam_sonar] sensor.
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:567] Setting maximum range to 2 m for [oculus::sonar_link::multibeam_sonar] sensor.
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:573] verticalFOV: 12 degrees
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:575] sonarFreq: 2.1e+06 Hz
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:578] bandwidth: 265500 Hz
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:581] soundSpeed: 1500 m/s
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:584] maxDistance: 2 meters
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:587] sourceLevel: 170 dB
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:590] raySkips: 1
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:593] plotScaler: 10
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:595] sensorGain: 1
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:598] Debug: 0
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:600] randomizeSpeckleNoise: 1
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:604] pointCloudTopicName: geometry/points
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:608] sonarImageRawTopicName: sonar_image_raw
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:612] sonarImageTopicName: sonar_image
+(2026-12-10 23:28:45.655) [info] [MultibeamSonarSensor.cc:620] frameName: oculus/sonar
+(2026-12-10 23:28:56.536) [info] [MultibeamSonarSensor.cc:716] HFOV :1.0472
+(2026-12-10 23:28:56.536) [info] [MultibeamSonarSensor.cc:719] VFOV :0.20944
+(2026-12-10 23:28:56.536) [info] [MultibeamSonarSensor.cc:729] Debug Info: FOV Calculations
+(2026-12-10 23:28:56.536) [info] [MultibeamSonarSensor.cc:730] horizAngleMax: 0.523599, horizAngleMin: -0.523599, hFOV (radians): 1.0472
+(2026-12-10 23:28:56.536) [info] [MultibeamSonarSensor.cc:732] verticalAngleMax: 0.10472, verticalAngleMin: -0.10472, vFOV (radians): 0.20944
+(2026-12-10 23:28:56.546) [info] [MultibeamSonarSensor.cc:869] Sonar receive model: legacy-grid; geometry 512 x 102; receivers 512; power FWHM 0 rad; pressure gain 1
+(2026-12-10 23:28:56.546) [info] [MultibeamSonarSensor.cc:894] Acoustic visibility mask: 268435455
+[INFO] [1796912936.546952000] [multibeam_sonar_node]: 
+[INFO] [1796912936.546994000] [multibeam_sonar_node]: ==================================================
+[INFO] [1796912936.547020000] [multibeam_sonar_node]: ============   SONAR PLUGIN LOADED   =============
+[INFO] [1796912936.547027000] [multibeam_sonar_node]: ==================================================
+[INFO] [1796912936.547035000] [multibeam_sonar_node]: ============       RAY VERSION       =============
+[INFO] [1796912936.547041000] [multibeam_sonar_node]: ==================================================
+[INFO] [1796912936.547048000] [multibeam_sonar_node]: Maximum view range  [m] = 2
+[INFO] [1796912936.547055000] [multibeam_sonar_node]: Range sample spacing [m] = 0.00282486
+[INFO] [1796912936.547061000] [multibeam_sonar_node]: # of Beams = 512
+[INFO] [1796912936.547067000] [multibeam_sonar_node]: # of Rays / Beam (Elevation, Azimuth) = (102, 1)
+[INFO] [1796912936.547073000] [multibeam_sonar_node]: Calculation skips (Elevation) = 1
+[INFO] [1796912936.547079000] [multibeam_sonar_node]: # of Time data / Beam = 709
+[INFO] [1796912936.547085000] [multibeam_sonar_node]: ==================================================
+[INFO] [1796912936.547091000] [multibeam_sonar_node]: 
+[sonar_compute_factory] CreateComputeBackend called with: wgpu
+[sonar_compute_factory] Attempting WgpuComputeBackend initialization...
+[sonar_wgpu] WGPU_BACKEND set; using only Backends(METAL)
+[sonar_wgpu] Trying backend set: WGPU_BACKEND
+[sonar_wgpu] [WGPU_BACKEND] selected adapter: Apple M3 Max
+[sonar_wgpu] [WGPU_BACKEND] GPU pipelines compiled in 3 ms -> ready.
+[sonar_wgpu] GPU device acquired -> running on GPU.
+[sonar_wgpu] Persistent buffers: 1 geometry × 1 rows × 4 frequencies -> 1 receivers
+[sonar_wgpu] GPU #1     |    7.7 ms | 1 geometry columns × 1 selected rays × 4 freq -> 1 receivers
+[sonar_compute_factory] SUCCESS: WgpuComputeBackend initialized!
+(2026-12-10 23:28:56.562) [info] [MultibeamSonarSensor.cc:1063] Using sonar compute backend: wgpu
+(2026-12-10 23:28:56.562) [info] [MultibeamSonarSensor.cc:1066] Only the CUDA backend uses randomizeSpeckleNoise.
+(2026-12-10 23:28:56.562) [info] [MultibeamSonarSensor.cc:529] Initialized [oculus::sonar_link::multibeam_sonar] sensor.
+[sonar_wgpu] Persistent buffers: 512 geometry × 102 rows × 709 frequencies -> 512 receivers
+(2026-12-10 23:28:57.177) [info] [MultibeamSonarSensor.cc:1554] Captured sonar backend inputs and output at frame 3 and simulation nanoseconds 600000000
+(2026-12-10 23:28:57.544) [debug] [SignalHandler.cc:278] Received signal[2].
+(2026-12-10 23:28:57.545) [debug] [ServerPrivate.cc:129] Server received signal[2]
+(2026-12-10 23:28:57.545) [debug] [Sensors.cc:568] SensorsPrivate::Stop
+(2026-12-10 23:28:57.588) [debug] [Sensors.cc:554] SensorsPrivate::RenderThread stopped
+(2026-12-10 23:28:57.588) [debug] [sim_main.cc:584] Shutting down gz-sim-server
+(2026-12-10 23:28:57.592) [debug] [SimulationRunner.cc:682] Exiting postupdate worker thread (0)
+(2026-12-10 23:28:57.592) [debug] [SimulationRunner.cc:682] Exiting postupdate worker thread (1)
+(2026-12-10 23:28:57.592) [debug] [SimulationRunner.cc:682] Exiting postupdate worker thread (2)
+(2026-12-10 23:28:57.632) [debug] [Sensors.cc:568] SensorsPrivate::Stop

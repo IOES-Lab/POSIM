@@ -1,0 +1,61 @@
+{
+  "adapter": "Apple M3 Max",
+  "archive_sha256": "ff86488a71d0160cfe4477ef0e6f6daf4aa92ac88ae6754e0cc8d2ca0d064ccc",
+  "axis_order": {
+    "central_complex": "ping, center-beam ID, range bin",
+    "mean_power": "beam, range bin",
+    "reference_frame": "beam, range bin"
+  },
+  "backend": "wgpu",
+  "bearing_unit": "rad",
+  "counts": {
+    "beams": 256,
+    "pings": 100,
+    "range_cells": 400,
+    "unique_central_complex_frames": 100
+  },
+  "driver_sha256": "9769c2375de81b0337f881321b5c88edc0b14a41ed9a918fe9090f5b6bf72476",
+  "host": "Apple M3 Max; macOS 27.0.1 26A434; arm64",
+  "input_parameters": {
+    "attenuation": "0.0040755756145994613",
+    "backend": "wgpu",
+    "bandwidth": "150368.28396076363",
+    "beams": "256",
+    "columns": "256",
+    "frame_index": "3",
+    "frequencies": "400",
+    "gain_v120": "1",
+    "h_fov": "2.2689280275926285",
+    "max_distance": "1.9901088322460652",
+    "n_output_ranges_api": "0",
+    "output_ranges": "400",
+    "physical": "0",
+    "randomize": "1",
+    "rays": "102",
+    "seed": "12345",
+    "sonar_freq": "1196808.5",
+    "sound_speed": "1500",
+    "source_level": "170",
+    "stamp_ns": "600000000",
+    "stride": "1",
+    "v_fov": "0.3490658503988659"
+  },
+  "input_sha256": {
+    "depth.bin": "a42aa522cfae43f01d8d7cf6dbf0a92bd6933399cb0a71b1361d80e84e496a35",
+    "elevation.bin": "ee84f067bacffe3b4679b4b9f58f2e94b44518171bf46f79ee58d73ff07c85a5",
+    "input.txt": "964dd926a91234fb6440d1384029783fb70cc7a2b4ea07ef795b82986c8e2ef8",
+    "matrix.bin": "5099becf3a7aae9775747a3cb19f25c6e1a7b05d87c4b54fe24f4aa790d9d915",
+    "normal.bin": "ecbd33c2d89f916a556385fe6f77ef330906a3701d39299f09f8109d3558cd6f",
+    "ranges.bin": "76196132b47517e73407966e891ac7282193b8b7c2837dc95695f41596ed99e5",
+    "receiver.bin": "d004645c42709585a2a3a7ba9760952e65ec570be67250af3ea55bc36885d82a",
+    "reflectivity.bin": "fad153ad4b9c1c0e04016fa31eaebf4cd36b9b601021e7cc72c7e63e48ba89ca",
+    "window.bin": "6f98f16ba84289cc513d3913b0e2055bd28fd12e23a48f141d679cd57a88451b"
+  },
+  "intensity": "simulator complex pressure units, power is mean(abs(pressure)**2) over pings",
+  "native_dispatch_comparison": true,
+  "range_unit": "m",
+  "reference_frame_cf32_sha256": "2d58c5146aecf5aaf4c43dd4111fb39abbd13135cdf50730b1080571100344d0",
+  "reference_frame_index": 3,
+  "scene": "lf-15deg-acq",
+  "source_commit": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba"
+}

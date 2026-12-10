@@ -1,0 +1,50 @@
+{
+  "hf-0deg": {
+    "CPU_repeat_frame_indices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "distinct_central_complex_pairs": 1,
+    "frame_3_byte_identical_to_published_frame_0": true,
+    "full_4_ping_mean_power_identical_to_published_single_ping_power": true,
+    "full_cf32_frame_sha256": "260769490bf66aa8bdf54870d905631ad22bfa702462197e34f21cda9241bb30"
+  },
+  "lf-15deg": {
+    "CPU_repeat_frame_indices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "distinct_central_complex_pairs": 1,
+    "frame_3_byte_identical_to_published_frame_0": true,
+    "full_4_ping_mean_power_identical_to_published_single_ping_power": true,
+    "full_cf32_frame_sha256": "cfb4d5ca319bbb47dee12d2f10a5159ba27e460a87ec20e8cf8270e7ed9c1f12"
+  },
+  "hf-0deg-acq": {
+    "CPU_repeat_frame_indices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "distinct_central_complex_pairs": 1,
+    "frame_3_byte_identical_to_published_frame_0": true,
+    "full_4_ping_mean_power_identical_to_published_single_ping_power": true,
+    "full_cf32_frame_sha256": "2688a02b069a3cf2c8804c173f7f00f9521ab61f532af1b52e6c7bc88f3f08ec"
+  },
+  "lf-15deg-acq": {
+    "CPU_repeat_frame_indices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "distinct_central_complex_pairs": 1,
+    "frame_3_byte_identical_to_published_frame_0": true,
+    "full_4_ping_mean_power_identical_to_published_single_ping_power": true,
+    "full_cf32_frame_sha256": "fbe8eaf4c13c4df3012703096fe6af4000bee150663496375b0231056c4e393f"
+  }
+}

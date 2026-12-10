@@ -1,0 +1,43 @@
+{
+  "release_commit": "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba",
+  "binary_dependency_commit": "6822571a9cfeb024b038afe8748f8ab2b7c81a7d",
+  "dependency_package_git_trees": {
+    "wgpu_vendor": {
+      "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba": "e2830508eff75510efbc5e9d2ecc8b3ef680cc6d",
+      "6822571a9cfeb024b038afe8748f8ab2b7c81a7d": "e2830508eff75510efbc5e9d2ecc8b3ef680cc6d"
+    },
+    "multibeam_sonar_system": {
+      "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba": "7d67e23ad3a767977dbc05591a7d0e2d08d9daea",
+      "6822571a9cfeb024b038afe8748f8ab2b7c81a7d": "7d67e23ad3a767977dbc05591a7d0e2d08d9daea"
+    },
+    "posim_interfaces": {
+      "e0ef55a24a9ddd1c1d3a51b34102baf6fc6d4eba": "cb38be0b5874e7d1410c981e9121ab1fdda88b02",
+      "6822571a9cfeb024b038afe8748f8ab2b7c81a7d": "cb38be0b5874e7d1410c981e9121ab1fdda88b02"
+    }
+  },
+  "macOS": "27.0.1",
+  "build": "Release, Apple Clang, Ninja, configured macOS 15.2 SDK; two independent installs. See scripts/build-macos.sh.",
+  "architecture": "arm64",
+  "adapter": "Apple M3 Max",
+  "software": {
+    "Gazebo Sim": "10.5.0",
+    "gz-rendering ogre2": "10.0.2",
+    "OGRE-Next": "2.3.3",
+    "Fast DDS": "3.6.2",
+    "ROS": "Lyrical",
+    "WGPU": "Metal"
+  },
+  "source_package": "gazebo/posim_gz_multibeam_sonar/multibeam_sonar",
+  "diagnostic_patch": "scripts/diagnostic.diff",
+  "installed_artifacts_sha256": {
+    "stock sensor dylib": "e38b15678426339e078935ea09273d075e5b69c354ea225745b9ccdd8ececf01",
+    "diagnostic sensor dylib": "ed69b12f23677879d194149ee3ff22b202ed410ad1a2e3c1697c7e14950a5e91",
+    "system plugin dylib": "4db5a4a74b6b160faa8ad3eaacc3a722dd14dfba33c322ea540d835a737321ba",
+    "linked WGPU static archive": "255d01f47a1afc495d596f655d85079f8fc7427edc0d5294bf605e360c164dd7",
+    "Gazebo launcher": "a7ccc0a6cfc1a592761307c489c0d6f60f8c6012707016611b8559f54488c3b9",
+    "Ruby launcher": "60aa9514d5e6452e34c0d938af68ea915828d44d9c3bb6e0bfa933513fac611e",
+    "Fast DDS local profile": "285f28c37046ef00034b654b2d8cf64c0d41c48d1a08c81da2c53f7b990113dc"
+  },
+  "unchanged_release_worktree_sensor_git_diff": "git diff --exit-code <release_commit> -- gazebo/posim_gz_multibeam_sonar/multibeam_sonar",
+  "capture": "Four static worlds, two separate processes per world; raw messages read via ROS 2, one matched diagnostic ping and the first eight stock pings. All backend input/output and published arrays were later compared byte-for-byte to the preliminary capture with identical results."
+}

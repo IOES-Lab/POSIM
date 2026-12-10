@@ -1,0 +1,67 @@
+diff --git a/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/MultibeamSonarSensor.cc b/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/MultibeamSonarSensor.cc
+index cff446ba..407c2444 100644
+--- a/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/MultibeamSonarSensor.cc
++++ b/gazebo/posim_gz_multibeam_sonar/multibeam_sonar/MultibeamSonarSensor.cc
+@@ -1487,6 +1487,47 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
+   input.frameIndex = this->frameCounter++;
+   input.seed = this->sonarSeed;
+ 
++  const char * captureDir = std::getenv("POSIM_OCULUS_BOUNDARY_DIR");
++  const bool capture = captureDir && input.frameIndex == 3;
++  const auto save = [&](const std::string & name, const void * bytes, size_t length) {
++    std::ofstream file(std::string(captureDir) + "/" + name, std::ios::binary);
++    file.exceptions(std::ios::badbit | std::ios::failbit);
++    file.write(reinterpret_cast<const char *>(bytes), length);
++  };
++  if (capture) {
++    if (input.physicalReadout || !depthSnapshot.isContinuous() || !normal_image.isContinuous() ||
++        !input.reflectivityImage->isContinuous() || sizeof(float) != 4 ||
++        depthSnapshot.type() != CV_32FC1 || normal_image.type() != CV_32FC3 ||
++        input.reflectivityImage->type() != CV_32FC1) {
++      throw std::runtime_error("unexpected input shape to Oculus boundary capture");
++    }
++    const size_t pixels = size_t(snapWidth) * snapHeight;
++    save("depth.bin", depthSnapshot.data, pixels * sizeof(float));
++    save("normal.bin", normal_image.data, pixels * 3 * sizeof(float));
++    save("reflectivity.bin", input.reflectivityImage->data, pixels * sizeof(float));
++    save("window.bin", input.window, input.nFreq * sizeof(float));
++    save("ranges.bin", input.rangeVector, this->nFreq * sizeof(float));
++    save("receiver.bin", this->azimuth_angles.data(), input.nBeams * sizeof(float));
++    save("elevation.bin", input.elevation_angles.data(), input.nRays * sizeof(float));
++    std::vector<float> matrix;
++    for (int beam = 0; beam < input.nBeams; ++beam) {
++      matrix.insert(matrix.end(), input.beamCorrector[beam], input.beamCorrector[beam]+input.nBeams);
++    }
++    save("matrix.bin", matrix.data(), matrix.size() * sizeof(float));
++    std::ofstream params(std::string(captureDir) + "/input.txt");
++    params.exceptions(std::ios::badbit | std::ios::failbit);
++    params << std::setprecision(17) << "beams " << input.nBeams << "\nrays " << input.nRays
++           << "\ncolumns " << snapWidth << "\nfrequencies " << input.nFreq << "\noutput_ranges " << this->nFreq
++           << "\nn_output_ranges_api " << input.nOutputRanges << "\nstride " << input.raySkips
++           << "\nh_fov " << input.hFOV << "\nv_fov " << input.vFOV << "\nmax_distance " << input.maxDistance
++           << "\nsound_speed " << input.soundSpeed << "\nattenuation " << input.attenuation
++           << "\ngain_v120 " << input.sensorGain << "\nsource_level " << input.sourceLevel
++           << "\nbandwidth " << input.bandwidth << "\nsonar_freq " << input.sonarFreq
++           << "\nrandomize " << input.randomizeSpeckleNoise << "\nseed " << input.seed
++           << "\nframe_index " << input.frameIndex << "\nphysical " << bool(input.physicalReadout)
++           << "\nbackend " << this->computeBackend->Name() << "\nstamp_ns " << capturedStamp.nanoseconds() << '\n';
++  }
++
+   SonarComputeOutput backendOutput;
+   if (!this->computeBackend->Compute(input, backendOutput))
+   {
+@@ -1496,6 +1537,14 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
+     return;
+   }
+ 
++  if (capture) {
++    static_assert(sizeof(std::complex<float>) == 2 * sizeof(float));
++    save("dispatch-cf32.bin", backendOutput.beamSpectrum.data(),
++         backendOutput.beamSpectrum.size() * sizeof(std::complex<float>));
++    gzmsg << "Captured sonar backend inputs and output at frame " << input.frameIndex
++          << " and simulation nanoseconds " << capturedStamp.nanoseconds() << std::endl;
++  }
++
+   CArray2D P_Beams(CArray(this->nFreq), this->nBeams);
+   for (int beam = 0; beam < this->nBeams; ++beam)
+   {

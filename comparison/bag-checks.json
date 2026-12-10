@@ -1,0 +1,160 @@
+[
+  {
+    "acquisition": {
+      "case": "hf-0deg",
+      "source": {
+        "sha256": "fe2dc2f7332fb4e919a3e036d8dbdf30249db6d839c9e5c354230514115b8d03",
+        "size_bytes": 392471562,
+        "dropbox_content_hash": "03c5ecb4d582216b879b6e0e5fd8cecf8d7e1b2fe7f02530a581d8c633c7a036"
+      },
+      "ros_type": "acoustic_msgs/msg/SonarImage",
+      "connection_md5": "62647765b51de3c2787ea163fd007d52",
+      "all_sonar_messages_decoded": 1197,
+      "selected_ping_indices": [
+        0,
+        99
+      ],
+      "duration_selected_s": 9.850456711,
+      "total_duration_s": 119.576377118,
+      "frequency_hz": 2098880.5,
+      "sound_speed_field": 0.0,
+      "beamwidth_deg": [
+        0.3999999969014533,
+        12.000000333930423
+      ],
+      "n_beams": 256,
+      "n_ranges": 703,
+      "range_extent_m": [
+        0.0014208144275471568,
+        1.996244192123413
+      ],
+      "bearing_extent_deg": [
+        -30.000000834826057,
+        30.000000834826057
+      ],
+      "selected_bearings_deg": [
+        -0.10999999647985702,
+        0.10999999647985702
+      ],
+      "selected_beams": [
+        127,
+        128
+      ],
+      "data_size_bytes": 1,
+      "packing": "range-major, beam-fast",
+      "units": "instrument intensity code (uint8)",
+      "summary": "arithmetic mean of the first 100 pings; each center beam retained separately"
+    },
+    "historical_source_check": {
+      "case": "hf-0deg",
+      "source_sha256": "fe2dc2f7332fb4e919a3e036d8dbdf30249db6d839c9e5c354230514115b8d03",
+      "beam_index": 127,
+      "max_abs_projected_range_error_m": 0.0,
+      "selections": {
+        "historical_matlab_one_based": {
+          "n": 3,
+          "bins": 703,
+          "compared_bins": 703,
+          "within_1e_minus_8": 703,
+          "max_abs_level_error": 7.105427357601002e-15,
+          "rms_level_error": 1.0027128004975742e-15
+        },
+        "alternate_zero_based": {
+          "n": 3,
+          "bins": 703,
+          "compared_bins": 703,
+          "within_1e_minus_8": 36,
+          "max_abs_level_error": 7.892579601320687,
+          "rms_level_error": 1.5847244683011015
+        },
+        "first_100": {
+          "n": 100,
+          "bins": 703,
+          "compared_bins": 703,
+          "within_1e_minus_8": 0,
+          "max_abs_level_error": 9.947808760353318,
+          "rms_level_error": 1.9221808832665728
+        }
+      }
+    }
+  },
+  {
+    "acquisition": {
+      "case": "lf-15deg",
+      "source": {
+        "sha256": "9cfad0a81239ccef3fab86db146c3ef20f19e5493a00e3a09c9157638bfe0266",
+        "size_bytes": 318416196,
+        "dropbox_content_hash": "341dddf6f5e555237969142363bfab0a33dcf98bc63585970c126426cae6a096"
+      },
+      "ros_type": "acoustic_msgs/msg/SonarImage",
+      "connection_md5": "62647765b51de3c2787ea163fd007d52",
+      "all_sonar_messages_decoded": 1197,
+      "selected_ping_indices": [
+        0,
+        99
+      ],
+      "duration_selected_s": 9.835311817,
+      "total_duration_s": 119.556576937,
+      "frequency_hz": 1196808.5,
+      "sound_speed_field": 0.0,
+      "beamwidth_deg": [
+        0.59999999535218,
+        19.99999941818584
+      ],
+      "n_beams": 256,
+      "n_ranges": 400,
+      "range_extent_m": [
+        0.002493876963853836,
+        1.9926077127456665
+      ],
+      "bearing_extent_deg": [
+        -65.00000067042492,
+        65.00000067042492
+      ],
+      "selected_bearings_deg": [
+        -0.19999999845072666,
+        0.19999999845072666
+      ],
+      "selected_beams": [
+        127,
+        128
+      ],
+      "data_size_bytes": 1,
+      "packing": "range-major, beam-fast",
+      "units": "instrument intensity code (uint8)",
+      "summary": "arithmetic mean of the first 100 pings; each center beam retained separately"
+    },
+    "historical_source_check": {
+      "case": "lf-15deg",
+      "source_sha256": "9cfad0a81239ccef3fab86db146c3ef20f19e5493a00e3a09c9157638bfe0266",
+      "beam_index": 127,
+      "max_abs_projected_range_error_m": 0.0,
+      "selections": {
+        "historical_matlab_one_based": {
+          "n": 3,
+          "bins": 400,
+          "compared_bins": 400,
+          "within_1e_minus_8": 400,
+          "max_abs_level_error": 1.4210854715202004e-14,
+          "rms_level_error": 1.4540107379219426e-15
+        },
+        "alternate_zero_based": {
+          "n": 3,
+          "bins": 400,
+          "compared_bins": 400,
+          "within_1e_minus_8": 30,
+          "max_abs_level_error": 6.020599913279623,
+          "rms_level_error": 1.100968798569619
+        },
+        "first_100": {
+          "n": 100,
+          "bins": 400,
+          "compared_bins": 400,
+          "within_1e_minus_8": 0,
+          "max_abs_level_error": 9.447814552532572,
+          "rms_level_error": 1.501268185802801
+        }
+      }
+    }
+  }
+]

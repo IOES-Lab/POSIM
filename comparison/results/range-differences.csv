@@ -1,0 +1,25 @@
+case,grid,backend,feature,model_minus_published_min_m,model_minus_published_max_m
+hf-0deg,Nominal paper grid,WGPU / Metal,rod,-0.058903270760345405,-0.05639887076034544
+hf-0deg,Nominal paper grid,WGPU / Metal,wall,0.06213829864959708,0.06464269864959715
+hf-0deg,Nominal paper grid,CUDA / Quadro,rod,-0.05607839802818293,-0.05357399802818297
+hf-0deg,Nominal paper grid,CUDA / Quadro,wall,0.06213829864959708,0.06464269864959715
+hf-0deg,Nominal paper grid,Simplified CPU,rod,-0.058903270760345405,-0.05639887076034544
+hf-0deg,Nominal paper grid,Simplified CPU,wall,0.06213829864959708,0.06464269864959715
+lf-15deg,Nominal paper grid,WGPU / Metal,rod,-0.2220400707603455,-0.2200334707603454
+lf-15deg,Nominal paper grid,WGPU / Metal,wall,0.04697139864959721,0.050315698649597174
+lf-15deg,Nominal paper grid,CUDA / Quadro,rod,-0.2220400707603455,-0.2200334707603454
+lf-15deg,Nominal paper grid,CUDA / Quadro,wall,0.05262120371856693,0.0559655037185669
+lf-15deg,Nominal paper grid,Simplified CPU,rod,-0.2220400707603455,-0.2200334707603454
+lf-15deg,Nominal paper grid,Simplified CPU,wall,0.04979630118408207,0.05314060118408204
+hf-0deg,Instrument sample counts,WGPU / Metal,rod,-0.05623682717399592,-0.053732427173995956
+hf-0deg,Instrument sample counts,WGPU / Metal,wall,0.06073329796295157,0.06323769796295164
+hf-0deg,Instrument sample counts,CUDA / Quadro,rod,-0.05623682717399592,-0.053732427173995956
+hf-0deg,Instrument sample counts,CUDA / Quadro,wall,0.06073329796295157,0.06323769796295164
+hf-0deg,Instrument sample counts,Simplified CPU,rod,-0.05907844881134028,-0.056574048811340316
+hf-0deg,Instrument sample counts,Simplified CPU,wall,0.06073329796295157,0.06323769796295164
+lf-15deg,Instrument sample counts,WGPU / Metal,rod,-0.22229476140747073,-0.22028816140747065
+lf-15deg,Instrument sample counts,WGPU / Metal,wall,0.04987843638458256,0.053222736384582525
+lf-15deg,Instrument sample counts,CUDA / Quadro,rod,-0.22229476140747073,-0.22028816140747065
+lf-15deg,Instrument sample counts,CUDA / Quadro,wall,0.04987843638458256,0.053222736384582525
+lf-15deg,Instrument sample counts,Simplified CPU,rod,-0.22229476140747073,-0.22028816140747065
+lf-15deg,Instrument sample counts,Simplified CPU,wall,0.054866153059387246,0.05821045305938721
