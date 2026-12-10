@@ -13,7 +13,9 @@
 | macOS Docker/RDP | 从 CPU 开始。Linux 容器不提供 Mac 的 Metal 设备。 |
 | 原生 macOS | 单独配置原生 ROS/Gazebo 工具链后，WGPU 可使用 Metal；[macOS 安装指南](install-macos.md)采用 Docker/RDP。 |
 
-`auto` 按 CUDA → WGPU → CPU 的顺序选择。进行对照实验时，请明确指定 `cpu`、`wgpu` 或 `cuda`。指定的后端不可用时，传感器初始化失败。请参阅[选项表](sonar.md#compute-backend)。
+使用默认的射线网格接收模型时，`auto` 按 CUDA → WGPU → CPU 的顺序尝试。进行对照实验时，请明确指定 `cpu`、`wgpu` 或 `cuda`。指定的后端不可用时，传感器初始化失败。请参阅[选项表](sonar.md#compute-backend)。
+
+要独立于射线网格设置接收波束宽度，请选择 `wgpu`，并在 `<spec>` 中添加 `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>`。此例将功率半高全宽设为 0.02 弧度。请保持视场对称，各轴的宽度均须小于 180°。
 
 ## 编译声呐包 {#build-the-sonar-packages}
 
@@ -43,7 +45,7 @@ CUDA 是可选项。若要跳过已安装的 CUDA 工具包，仅编译 CPU/WGPU
 | `WGPU_ADAPTER_NAME` | 选择名称包含指定文本的第一个适配器，不区分大小写；使用驱动或启动输出中的名称 |
 | `WGPU_POWER_PREF` | `high`、`low` 或 `none`；未指定适配器名称时默认为 `high` |
 
-在启动前设置变量。初始化状态在进程内共享，因此修改后应停止并重新启动仿真。[wgpu 项目](https://github.com/gfx-rs/wgpu)介绍了相关 API。若初始化或资源检查失败，请查看输出中的适配器和限制，然后选择 `cpu` 或减小传感器规模。
+在启动前设置变量。初始化状态在进程内共享，因此修改后应停止并重新启动仿真。[wgpu 项目](https://github.com/gfx-rs/wgpu)介绍了相关 API。若初始化或资源检查失败，请查看输出中的适配器和限制。可以减小传感器规模，也可以先将接收波束宽度设为 0，再选择 `cpu`。
 
 ## 按需配置 CUDA
 
@@ -87,9 +89,11 @@ Linux 容器需在主机配置 [NVIDIA Container Toolkit](https://docs.nvidia.co
 
 WGPU 保留请求的变换长度，包括非 2 的幂长度，并自动选择 FFT 阶段。增大距离和带宽会增加内存与计算量。在默认网格模式下，CPU 将回波分配到最近的距离单元；GPU 在频域中处理。比较后端时，还应分别测量幅值和距离响应。
 
+所有后端的回波幅值均遵循 `√μ × cos θ × sensorGain`。μ 为反射率（0.001），θ 为相对表面法线的入射角。波束方向图的轴向增益为 1。
+
 ## 记录可复现的对比
 
-等待渲染稳定后再测量。测试吞吐量时关闭 `writeLog` 和 `debugFlag`，使用 [CSV](sonar.md) 或 [ROS](visualization.md) 另行记录数据。`blazingSonarImage=false` 将随机种子固定为 1234。
+等待渲染稳定后再测量。测试吞吐量时关闭 `writeLog` 和 `debugFlag`，使用 [CSV](sonar.md) 或 [ROS](visualization.md) 另行记录数据。在 CUDA 上，`randomizeSpeckleNoise=false` 使用种子 1234 固定散斑图样。WGPU 使用种子为 12345 的 Philox，每帧重新生成散斑。CPU 使用固定的相位模式。
 
 保存 SDF、POSIM 版本、后端与适配器、驱动和工具包版本、每帧耗时、接收频率、实时因子及内存用量。除了截图，还应比较原始强度与距离数据。研究模型来源见[引用说明](citation.md)。
 
@@ -97,7 +101,7 @@ WGPU 保留请求的变换长度，包括非 2 的幂长度，并自动选择 FF
 
 {{MEDIA:sonar-tuning}}
 
-处理包括射线求和、波束校正和 FFT 等阶段。WGPU 还会应用传入的频域窗函数；CUDA 路径不会应用该窗函数。请分别测量计算与内存传输耗时。图片来源：POSIM Notion Wiki。
+处理包括射线求和、波束校正和 FFT 等阶段。WGPU 和 CUDA 在波束频谱上应用汉明窗。CPU 沿距离单元应用汉明窗。请分别测量计算与内存传输耗时。图片来源：POSIM Notion Wiki。
 
 使用经过测试的 Gazebo Sim 10.5 macOS SDK 时，仅有声呐的世界可能在初始化 Ogre2 时崩溃。使用该 SDK 时，请在世界中加入一个小型内置摄像头。
 

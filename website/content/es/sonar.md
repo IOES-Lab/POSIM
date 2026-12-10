@@ -20,9 +20,9 @@ Ejecuta un solo ejemplo a la vez. Sustituye `wgpu` por `cpu`, `cuda` o `auto` pa
 
 Gazebo aporta la geometría de la escena. El modelo estima las normales de superficie, calcula la retrodispersión acústica, aplica la respuesta de recepción y comprime los retornos en celdas de distancia. Los datos acústicos y la imagen corresponden a la misma observación. Usa los datos brutos para el análisis y conserva los ajustes de ganancia y visualización.
 
-Un valor positivo de `spec/receiveBeamWidth` activa el modo físico, que usa las coordenadas XYZ medidas por una cámara de profundidad que cubre todo el campo del sonar. Las muestras geométricas, las direcciones receptoras y las salidas de distancia son independientes. Las celdas cuyo centro está dentro del campo reparten su ángulo sólido completo; sus áreas de superficie proyectadas y la respuesta receptora con signo determinan la contribución a cada haz. Se usa un pulso Hamming de banda base, ancho de banda fijo y pico unitario. El intervalo de cálculo interno es mayor que el intervalo de distancia publicado. El paso de salida es `soundSpeed / (2 × bandwidth)`; la longitud de cálculo no determina la ganancia del pulso. El intervalo de guarda interno no se publica ni cambia ese paso.
+Cuando `spec/receiveDirectivityBeamWidth` es mayor que 0 y menor que π radianes, WGPU usa el segundo modelo de recepción. Este modelo utiliza las coordenadas XYZ medidas por una cámara de profundidad que cubre todo el campo del sonar. Las muestras geométricas, las direcciones receptoras y las salidas de distancia son independientes. Las celdas cuyo centro está dentro del campo reparten su ángulo sólido completo; sus áreas de superficie proyectadas y la respuesta receptora con signo determinan la contribución a cada haz. Se usa un pulso Hamming de banda base, ancho de banda fijo y pico unitario. El intervalo de cálculo interno es mayor que el intervalo de distancia publicado. El paso de salida es `soundSpeed / (2 × bandwidth)`; la longitud de cálculo no determina la ganancia del pulso. El intervalo de guarda interno no se publica ni cambia ese paso.
 
-`ray/scan/horizontal/samples` define las columnas geométricas, `ray/scan/vertical/rays` las filas de imagen y `beams` las direcciones receptoras. El modo físico requiere un campo simétrico de menos de 180° en cada eje. Los límites de distancia son radiales; los píxeles fuera del campo o de esos límites tienen XYZ no válidas en la nube organizada. `spec/receiveBeamWidth` es la anchura total a media potencia, en radianes; `spec/receiveGain` es la ganancia lineal de presión (predeterminada: 1). Omitir la anchura o ponerla a cero selecciona el modo de cuadrícula predeterminado. El modo físico admite CPU y WGPU, pero no CUDA. No hay un límite fijo de 4096 muestras de frecuencia; las cuadrículas grandes siguen sujetas a los recursos del motor y a las dimensiones representables. Los coeficientes de dispersión se generan por imagen y celda geométrica. Se modelan retornos de banda base, sin propagación de fase portadora ni calibración de amplitud del equipo.
+`ray/scan/horizontal/samples` define las columnas geométricas, `ray/scan/vertical/rays` las filas de imagen y `beams` las direcciones receptoras. El modo físico requiere un campo simétrico de menos de 180° en cada eje. Los límites de distancia son radiales; los píxeles fuera del campo o de esos límites tienen XYZ no válidas en la nube organizada. `spec/receiveDirectivityBeamWidth` indica la anchura total a media potencia en radianes. Si omites el valor o lo pones a 0, el espaciado de los haces sigue el de la cuadrícula de rayos. Para una anchura positiva, elige `wgpu` explícitamente. El motor CPU rechaza este ajuste al inicializarse. No hay un límite fijo de 4096 muestras de frecuencia; las cuadrículas grandes siguen sujetas a los recursos del motor y a las dimensiones representables. Los coeficientes de dispersión se generan por imagen y celda geométrica. Se modelan retornos de banda base, sin propagación de fase portadora ni calibración de amplitud del equipo.
 
 ## Consultar los datos
 
@@ -58,8 +58,9 @@ El ejemplo solicita 512 haces horizontales en unos 130°, 300 rayos verticales e
 | `sourceLevel` | Nivel de la fuente, dB | 220 | 220 |
 | `maxDistance` | Distancia de procesamiento, m; debe coincidir con el alcance de los rayos | 60 | 10 |
 | `raySkips` | Paso de muestreo vertical; entero positivo | 10 | 10 |
-| `sensorGain` | Ganancia de amplitud de ecos en la cuadrícula CPU predeterminada; sin uso en modo físico ni en WGPU/CUDA | 0.02 | 0.02 |
-| `blazingSonarImage` | Semilla aleatoria basada en el reloj real; con `false`, semilla fija 1234 | false | true |
+| `sensorGain` | Factor lineal que multiplica la amplitud de los ecos en todos los motores y en ambos modelos de recepción | 1 | 1 |
+| `receiveDirectivityBeamWidth` | Anchura total a media potencia, en radianes. Con 0 se usa el espaciado de la cuadrícula de rayos. Un valor estrictamente entre 0 y π selecciona el modelo de recepción de WGPU descrito arriba. | 0 | Omitido |
+| `randomizeSpeckleNoise` | Solo CUDA. Con `false`, el patrón de moteado queda fijo con la semilla 1234. Con `true`, la semilla se obtiene del reloj del sistema. | false | true |
 | `pointCloudTopicName` | Sufijo del tópico de nube de puntos de Gazebo | `point_cloud` | Igual |
 | `sonarImageRawTopicName` | Sufijo del tópico ROS de datos acústicos | `sonar_image_raw` | Igual |
 | `sonarImageTopicName` | Sufijo del tópico ROS de imagen | `sonar_image` | Igual |
@@ -68,6 +69,8 @@ El ejemplo solicita 512 haces horizontales en unos 130°, 300 rayos verticales e
 | `writeFrameInterval` | Número de fotogramas entre escrituras; entero positivo | 10 | 5 |
 | `debugFlag` | Salida de diagnóstico en la consola | false | false |
 | `plotScaler` | Se lee y se muestra, pero no interviene en la generación de imágenes | 10 | Omitido |
+
+Los modelos de sonar BlueView P900 y BlueROV2 Heavy incluidos usan `sensorGain=1`. Duplicar `sensorGain` duplica la amplitud bruta del eco y eleva el nivel unos 6,02 dB. La imagen se normaliza al máximo de cada fotograma. Para comparar niveles, usa los ecos brutos o los registros CSV.
 
 ### Tópicos y sistemas de referencia
 
@@ -83,13 +86,13 @@ Mantén completos los bloques `<ray>` y `<spec>`: los valores predeterminados se
 
 ### Mediciones repetibles
 
-Deja desactivado el registro al medir rendimiento, salvo que forme parte del experimento. Consulta [Configuración y ajuste del sonar](sonar-tuning.md) y conserva los parámetros acústicos y `blazingSonarImage` al comparar ejecuciones.
+Deja desactivado el registro al medir rendimiento, salvo que forme parte del experimento. Consulta [Configuración y ajuste del sonar](sonar-tuning.md) y conserva los parámetros acústicos y `randomizeSpeckleNoise` al comparar ejecuciones.
 
 ### Motor de cálculo {#compute-backend}
 
 | Selección | Comportamiento |
 | --- | --- |
-| `auto` | Prueba CUDA, WGPU y CPU, en ese orden; opción predeterminada |
+| `auto` | Opción predeterminada. Con la cuadrícula de rayos, prueba CUDA, WGPU y CPU, en ese orden. |
 | `wgpu` | Usa un adaptador Vulkan/Metal compatible; si no está disponible, el sensor no se inicializa |
 | `cuda` | Requiere GPU NVIDIA y el backend CUDA compilado e instalado; falla si no está disponible |
 | `cpu` | Calcula los ecos en la CPU; Gazebo sigue necesitando renderizado |

@@ -41,9 +41,9 @@ BlueView 센서 Launch는 Gazebo 시뮬레이션 시간을 ROS `/clock`으로 �
 
 Gazebo는 장면의 기하 정보를 제공합니다. 소나 모델은 표면 법선을 추정하고 음향 후방 산란, 수신 응답과 거리 압축을 계산합니다. 계산된 음향 데이터와 표시 영상은 같은 관측을 나타냅니다. 분석에는 원시 데이터를 사용하고, 영상과 함께 gain·표시 설정을 보관하세요.
 
-`spec/receiveBeamWidth`를 양수로 설정하면 소나 전체 시야를 덮는 깊이 카메라의 실제 XYZ를 사용하는 물리 모드를 선택합니다. 기하 표본, 수신 방향과 거리 출력은 독립적입니다. 중심이 시야 안에 있는 셀들이 전체 입체각을 분담하며, 표면 투영 면적과 부호를 유지하는 수신 응답으로 각 빔의 기여도를 계산합니다. 고정 대역폭의 단위 피크 기저대역 Hamming 펄스를 사용하고, 내부 계산 구간을 출력 거리 구간보다 길게 둡니다. 거리 간격은 `soundSpeed / (2 × bandwidth)`이며 계산 길이가 펄스 이득을 결정하지 않습니다.
+`spec/receiveDirectivityBeamWidth`를 0보다 크고 π 라디안보다 작게 설정하면 WGPU가 두 번째 수신 모델을 사용합니다. 이 모델은 소나 전체 시야를 덮는 깊이 카메라에서 측정한 XYZ 좌표를 사용합니다. 기하 표본, 수신 방향과 거리 출력은 독립적입니다. 중심이 시야 안에 있는 셀들이 전체 입체각을 분담하며, 표면 투영 면적과 부호를 유지하는 수신 응답으로 각 빔의 기여도를 계산합니다. 고정 대역폭의 단위 피크 기저대역 Hamming 펄스를 사용하고, 내부 계산 구간을 출력 거리 구간보다 길게 둡니다. 거리 간격은 `soundSpeed / (2 × bandwidth)`이며 계산 길이가 펄스 이득을 결정하지 않습니다.
 
-`ray/scan/horizontal/samples`는 기하 열 수, `ray/scan/vertical/rays`는 영상 행 수, `beams`는 수신 방향 수입니다. 물리 모드는 각 축의 폭이 180° 미만인 대칭 시야를 사용합니다. 거리 제한은 센서와 표면 사이의 직선거리에 적용하며, 시야나 거리 제한 밖의 픽셀은 격자형 점군에서 유효하지 않은 XYZ로 표시합니다. `spec/receiveBeamWidth`는 전력 반치전폭을 라디안으로 지정하며, `spec/receiveGain`은 선형 압력 이득입니다(기본값 1). 폭을 생략하거나 0으로 지정하면 기본 격자 기반 방식을 사용합니다. 독립 물리 모드는 CPU·WGPU를 지원하며 CUDA에서는 지원하지 않습니다. 주파수 표본 수에 고정된 4096개 상한은 없습니다. 큰 격자는 백엔드 자원 한도와 표현 가능한 차원 범위 안에서 사용해야 합니다. 내부 여유 구간은 출력하지 않으며 출력 거리 간격도 바꾸지 않습니다. 프레임과 기하 셀마다 산란 계수를 생성합니다. 기저대역 반사를 모델링하며, 반송파 위상 전파와 실측 장비의 절대 진폭 보정은 제공하지 않습니다.
+`ray/scan/horizontal/samples`는 기하 열 수, `ray/scan/vertical/rays`는 영상 행 수, `beams`는 수신 방향 수입니다. 물리 모드는 각 축의 폭이 180° 미만인 대칭 시야를 사용합니다. 거리 제한은 센서와 표면 사이의 직선거리에 적용하며, 시야나 거리 제한 밖의 픽셀은 격자형 점군에서 유효하지 않은 XYZ로 표시합니다. `spec/receiveDirectivityBeamWidth`는 전력 반치전폭을 라디안으로 지정합니다. 생략하거나 0으로 설정하면 음선 격자 간격에 맞춰 빔을 배치합니다. 양의 폭을 지정할 때는 `wgpu`를 직접 선택하세요. CPU 백엔드는 이 설정에서 초기화에 실패합니다. 주파수 표본 수에 고정된 4096개 상한은 없습니다. 큰 격자는 백엔드 자원 한도와 표현 가능한 차원 범위 안에서 사용해야 합니다. 내부 여유 구간은 출력하지 않으며 출력 거리 간격도 바꾸지 않습니다. 프레임과 기하 셀마다 산란 계수를 생성합니다. 기저대역 반사를 모델링하며, 반송파 위상 전파와 실측 장비의 절대 진폭 보정은 제공하지 않습니다.
 
 ## 센서 구성
 
@@ -92,8 +92,8 @@ Gazebo는 장면의 기하 정보를 제공합니다. 소나 모델은 표면 �
       <sourceLevel>220</sourceLevel>
       <maxDistance>10</maxDistance>
       <raySkips>10</raySkips>
-      <sensorGain>0.02</sensorGain>
-      <blazingSonarImage>true</blazingSonarImage>
+      <sensorGain>1</sensorGain>
+      <randomizeSpeckleNoise>true</randomizeSpeckleNoise>
       <writeLog>false</writeLog>
       <debugFlag>false</debugFlag>
       <writeFrameInterval>5</writeFrameInterval>
@@ -131,8 +131,9 @@ Gazebo는 장면의 기하 정보를 제공합니다. 소나 모델은 표면 �
 | `sourceLevel` | 음원 준위(dB) | 220 | 220 |
 | `maxDistance` | 처리 거리(m). ray 범위와 맞춤 | 60 | 10 |
 | `raySkips` | 수직 샘플링 간격. 양의 정수 사용 | 10 | 10 |
-| `sensorGain` | 기본 CPU 격자 모드의 반사 진폭 이득; 물리 모드와 WGPU·CUDA에서는 사용하지 않음 | 0.02 | 0.02 |
-| `blazingSonarImage` | 실제 시각에 따라 난수 시드 변경. false이면 1234 사용 | false | true |
+| `sensorGain` | 모든 백엔드와 두 수신 모델에 적용하는 선형 반사 진폭 배율 | 1 | 1 |
+| `receiveDirectivityBeamWidth` | 전력 반치전폭(라디안). 0이면 음선 격자 간격을 사용하며, 0보다 크고 π보다 작으면 위에서 설명한 WGPU 수신 모델을 사용합니다. | 0 | 생략 |
+| `randomizeSpeckleNoise` | CUDA 전용. `false`이면 시드 1234로 스페클 패턴을 고정하고, `true`이면 실제 시각으로 시드를 정합니다. | false | true |
 | `pointCloudTopicName` | Gazebo 점군 토픽 접미사 | `point_cloud` | 동일 |
 | `sonarImageRawTopicName` | ROS 원시 관측 토픽 접미사 | `sonar_image_raw` | 동일 |
 | `sonarImageTopicName` | ROS 영상 토픽 접미사 | `sonar_image` | 동일 |
@@ -141,6 +142,8 @@ Gazebo는 장면의 기하 정보를 제공합니다. 소나 모델은 표면 �
 | `writeFrameInterval` | CSV 기록 사이의 프레임 수. 양의 정수 사용 | 10 | 5 |
 | `debugFlag` | 진단 콘솔 출력 | false | false |
 | `plotScaler` | 읽고 출력하지만 영상 생성에는 사용하지 않음 | 10 | 생략 |
+
+기본 제공 BlueView P900과 BlueROV2 Heavy 소나 모델은 `sensorGain=1`을 사용합니다. `sensorGain`을 두 배로 높이면 원시 반사 진폭이 두 배가 되어 레벨이 약 6.02 dB 올라갑니다. 표시 영상은 프레임마다 최댓값으로 정규화합니다. 레벨을 비교할 때는 원시 반사값이나 CSV 로그를 사용하세요.
 
 ### 토픽과 좌표계
 
@@ -162,7 +165,7 @@ BlueView P900과 BlueROV2 소나 launch 파일은 RViz 표시를 위해 `world`�
 
 | 선택값 | 동작 |
 | --- | --- |
-| `auto` | CUDA → WGPU → CPU 순으로 사용 가능한 방식을 선택합니다. 기본값입니다. |
+| `auto` | 기본 음선 격자 모델에서 CUDA → WGPU → CPU 순으로 시도합니다. 기본 선택값입니다. |
 | `wgpu` | 호환 Vulkan·Metal 장치를 사용합니다. 초기화할 수 없으면 센서가 시작되지 않습니다. |
 | `cuda` | NVIDIA GPU와 빌드·설치된 CUDA 백엔드를 사용합니다. 사용할 수 없으면 초기화에 실패합니다. |
 | `cpu` | 음향 반사값을 CPU로 계산합니다. Gazebo 렌더링은 계속 필요합니다. |
@@ -203,7 +206,7 @@ ros2 run posim_multibeam_sonar_demo plotdata.py SonarRawData_000001.csv \
 
 소나 영상과 균등하게 선택한 다섯 빔의 프로파일을 저장합니다. 기록된 빔이 다섯 개보다 적으면 모두 표시합니다. 색상은 해당 프레임의 최댓값에 대한 상대 반사 수준을 나타내므로 실행 간 비교에는 원시 CSV 값을 사용하세요. `--range-max`는 표시할 최대 거리(m), `--beam-step`은 빔 샘플링 간격, `--dynamic-range`는 최댓값 아래의 표시 범위(dB, 기본값 60)입니다. 시각화 도구는 CUDA가 없어도 설치됩니다.
 
-디스크 사용량을 확인하세요. `sonarImageRawTopicName`은 원시 음향 관측, `sonarImageTopicName`은 표시용 영상의 이름을 지정합니다. 반복 실험을 비교할 때는 음향 설정과 함께 `blazingSonarImage`도 기록합니다.
+디스크 사용량을 확인하세요. `sonarImageRawTopicName`은 원시 음향 관측, `sonarImageTopicName`은 표시용 영상의 이름을 지정합니다. 반복 실험을 비교할 때는 음향 설정과 함께 `randomizeSpeckleNoise`도 기록합니다.
 
 CSV의 첫 열은 거리이며, 나머지 열은 빔별 복소 반사값입니다. 그래프 스크립트는 파일에서 빔 수를 읽습니다. 각 기록에 대응하는 빔 각도 CSV를 함께 보관하고, 그래프에는 기록된 거리 값을 사용하세요.
 

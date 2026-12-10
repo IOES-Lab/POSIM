@@ -13,7 +13,9 @@ Use the [prepared POSIM terminals](terminals.md). Edit, build and run inside the
 | macOS Docker/RDP | Start with CPU. The Linux container does not expose the Mac's Metal device. |
 | Native macOS | WGPU can use Metal with a separately prepared native ROS/Gazebo toolchain; the [macOS installation guide](install-macos.md) covers Docker/RDP. |
 
-`auto` tries CUDA → WGPU → CPU. For a controlled experiment, select `cpu`, `wgpu` or `cuda` explicitly. An unavailable explicit backend stops sensor initialization. See the [selection table](sonar.md#compute-backend).
+`auto` tries CUDA → WGPU → CPU with the default ray-grid receive model. For a controlled experiment, select `cpu`, `wgpu` or `cuda` explicitly. An unavailable explicit backend stops sensor initialization. See the [selection table](sonar.md#compute-backend).
+
+To set the receive beamwidth independently of the ray grid, select `wgpu` and add `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>` inside `<spec>`. This example sets the full width at half maximum power to 0.02 rad. Keep the fan symmetric and narrower than 180° on each axis.
 
 ## Build the sonar packages
 
@@ -60,7 +62,7 @@ ros2 launch posim_multibeam_sonar_demo multibeam_sonar_demo.launch.py \
 | `WGPU_ADAPTER_NAME` | Select the first adapter whose name contains this text, ignoring case. Use a name shown by the driver/startup output. |
 | `WGPU_POWER_PREF` | `high`, `low` or `none`; defaults to `high` when no adapter name is given. |
 
-Set variables before launching. Stop and relaunch the simulation after changing them: adapter initialization is shared within the process. The [wgpu project](https://github.com/gfx-rs/wgpu) describes its graphics APIs. If initialization or resource checks fail, inspect the reported adapter and limits, then choose `cpu` explicitly or reduce the sensor dimensions.
+Set variables before launching. Stop and relaunch the simulation after changing them: adapter initialization is shared within the process. The [wgpu project](https://github.com/gfx-rs/wgpu) describes its graphics APIs. If initialization or resource checks fail, inspect the reported adapter and limits. Reduce the sensor dimensions or set the receive width to 0 before selecting `cpu`.
 
 ## Optional CUDA setup
 
@@ -116,9 +118,11 @@ Range spacing is `soundSpeed / (2 × bandwidth)`. The published grid has `ceil(m
 
 WGPU preserves the requested transform length, including non-powers of two, and selects FFT stages automatically. Longer ranges and larger bandwidths increase memory and work. In the default grid-based mode, CPU assigns returns to the nearest physical range bin; GPU paths use frequency-domain processing. Treat backend comparisons as separate measurements, including amplitude and range response.
 
+All backends use `√μ × cos θ × sensorGain` for echo amplitude, with reflectivity μ = 0.001 and incidence angle θ measured from the surface normal. The beam pattern has unit gain on axis.
+
 ## Record a repeatable comparison
 
-Warm up rendering. Keep `writeLog` and `debugFlag` off for throughput measurements; record data separately using the [sonar CSV workflow](sonar.md) or [ROS recording guide](visualization.md). `blazingSonarImage=false` fixes the seed at 1234.
+Warm up rendering. Keep `writeLog` and `debugFlag` off for throughput measurements; record data separately using the [sonar CSV workflow](sonar.md) or [ROS recording guide](visualization.md). On CUDA, `randomizeSpeckleNoise=false` keeps the speckle pattern fixed with seed 1234. WGPU redraws speckle each frame with Philox (seed 12345). CPU uses a fixed phase pattern.
 
 Save the SDF, POSIM revision, selected backend/adapter, driver/toolkit versions, frame time, received rate, real-time factor and memory usage. Compare raw intensity/range data as well as screenshots. The [citation page](citation.md) identifies the research model.
 
@@ -126,7 +130,7 @@ Save the SDF, POSIM revision, selected backend/adapter, driver/toolkit versions,
 
 <figure><a href="{{ASSET_PREFIX}}media/notion/sonar-optimization-a26c9419.png"><img width="1049" height="554" src="{{ASSET_PREFIX}}media/notion/sonar-optimization-a26c9419.png" alt="GPU stages in sonar processing" loading="lazy" decoding="async"></a><figcaption>GPU stages in sonar processing</figcaption></figure>
 
-GPU processing includes ray summation, beam correction and FFT stages. WGPU also applies the supplied frequency window; the CUDA path does not apply that window. Profile computation and memory transfers separately. Figure: POSIM Notion Wiki.
+GPU processing includes ray summation, beam correction and FFT stages. WGPU and CUDA apply a Hamming window to the beam spectra. CPU uses a Hamming window along the range bins. Profile computation and memory transfers separately. Figure: POSIM Notion Wiki.
 
 Sonar-only worlds can crash during Ogre2 initialization with the tested Gazebo Sim 10.5 macOS SDK. Include a small built-in camera in the world when using that SDK.
 
