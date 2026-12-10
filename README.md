@@ -2,7 +2,7 @@
 
 One calibrated parameter set was applied to both GPU backends and all three 50 cm tank scenes. Across the six echo peaks the WGPU and CUDA mean levels differ by at most 1.78 dB. At the LF 30° orientation excluded from fitting, the WGPU rod/wall level errors are -7.07 / +1.53 dB and the CUDA errors are -6.25 / +1.48 dB. Both backends reproduce the approximate range of the two echoes; their largest experimental level discrepancy is the LF 30° rod. [Figure 4, vector PDF](paper/figures/figure-4.pdf) · [PNG](paper/figures/figure-4.png) · [Unrounded peak results](final/peaks.csv)
 
-## Final fit
+## Calibration parameters
 
 | Quantity | HF | LF |
 | --- | ---: | ---: |
@@ -16,6 +16,8 @@ The HF broadside rod and wall ranges set the axial sensor and rod offsets. At 0�
 With the source fixed at 170 dB in both modes, the best equal-weight training RMS error among the searched settings was 2.87 dB. Allowing a common LF offset for both targets lowered it to 2.84 dB. Both settings were run in the production Metal kernel. The second setting is used throughout the final WGPU/CUDA figure. The instrument output is in digital intensity codes, and the LF offset has no independent transmit-power calibration. [Fit and search results](selected/two-mode-fits.json) · [Mixed-material kernel check](selected/two-mode-replay-check.json) · [Final SDF worlds, material map hashes and geometry](final/worlds/index.json)
 
 ## Echoes on separate pings
+
+Figure 4 shows two cases. Its calibration panel uses HF 0° measured and Metal pings 0–99, the block used to establish the parameters. Its validation panel shows the LF 30° acquisition with measured and Metal pings 100–199. The table below uses pings 100–199 for both columns and also includes LF 15°. [Exact figure input and ping indices](final/figure-4-profiles.csv)
 
 | Condition | Echo | Oculus (m, dB) | WGPU (m, dB) | CUDA (m, dB) |
 | --- | --- | ---: | ---: | ---: |

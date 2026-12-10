@@ -86,20 +86,9 @@ def tanks():
         if k=='cuda':
             fig.colorbar(pc,ax=list(ax[1]),shrink=.9,label='GPU echo level (dB)',ticks=[35,50,65,80,100])
     save(fig,3)
-def verification_panel(ax):
-    rows=list(csv.DictReader((data/'fp64.csv').open()))
-    for i,(key,title) in enumerate([('Apple','Metal · M3 Max'),('RTX 3060','Vulkan · RTX 3060'),('Quadro','Vulkan · Quadro RTX 3000')]):
-        subset=[r for r in rows if key in r['adapter']]
-        assert len(subset)==2
-        y=[float(next(r for r in subset if r['scene']==scene)['max_l2_frames_0_1'])*1e6 for scene in ('bed','bed-block')]
-        ax.plot(np.arange(2)+(i-1)*.09,y,'o',color=palette[i],ms=7+i*.5,label=title)
-    ax.set(xlim=(-.35,1.35),yscale='log',ylim=(.32,38),xticks=(0,1),xticklabels=('Sloping bed','Bed with block'),ylabel='Relative complex L2 error (×10⁻⁶)')
-    ax.axhline(30,color='#666',ls='--',lw=1);ax.text(1.32,26,'Release limit',ha='right',va='top',fontsize=8)
-    ax.legend(loc='center',bbox_to_anchor=(.5,.46),frameon=False,ncol=2,fontsize=8)
-    ax.grid(axis='y',alpha=.2)
 def fp64():
     from verification_figure import manuscript_figure
-    fig = manuscript_figure(verification_panel)
+    fig = manuscript_figure()
     save(fig,4)
 def latency():
     rows=list(csv.DictReader((data/'latency.csv').open()))
