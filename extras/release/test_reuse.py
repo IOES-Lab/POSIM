@@ -4,6 +4,7 @@
 import copy
 import io
 import json
+import os
 import subprocess
 import unittest
 from unittest.mock import Mock, patch
@@ -198,6 +199,15 @@ class ReuseTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIsNone(self.select())
             labels[key] = old
+
+    @patch.dict(os.environ, GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="2")
+    def test_same_commit_from_another_build_cannot_get_a_candidate_receipt(self):
+        self.images["linux/arm64"]["config"]["Labels"][proof.RUN_LABEL] = "124"
+        with patch.object(reuse, "inspect_digest", return_value=DIGEST), patch.object(
+            reuse, "docker", return_value=json.dumps(self.images)
+        ):
+            with self.assertRaises(ValueError):
+                reuse.record(self.api, BUILD, TREE, "candidate-pr80", "candidate")
 
     def test_promotion_rechecks_the_original_successful_attempt(self):
         self.run["run_attempt"] = 3
