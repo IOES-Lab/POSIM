@@ -1034,8 +1034,9 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
   prototype.soundSpeed = this->soundSpeed;
   prototype.attenuation = this->attenuation;
   prototype.sensorGain = this->sensorGain;
+  prototype.receiveGain = this->sensorGain;
   prototype.debugFlag = this->debugFlag;
-  prototype.randomizeSpeckleNoise = this->randomizeSpeckleNoise;
+  prototype.blazingFlag = this->randomizeSpeckleNoise;
   prototype.window = this->window.data();
   prototype.rangeVector = this->rangeVector.data();
   prototype.beamCorrector = this->beamCorrector.data();
@@ -1485,8 +1486,9 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
   input.soundSpeed = this->soundSpeed;
   input.attenuation = this->attenuation;
   input.sensorGain = this->sensorGain;
+  input.receiveGain = this->sensorGain;
   input.debugFlag = this->debugFlag;
-  input.randomizeSpeckleNoise = this->randomizeSpeckleNoise;
+  input.blazingFlag = this->randomizeSpeckleNoise;
   input.window = this->window.data();
   input.rangeVector = this->rangeVector.data();
   input.beamCorrector = this->beamCorrector.data();

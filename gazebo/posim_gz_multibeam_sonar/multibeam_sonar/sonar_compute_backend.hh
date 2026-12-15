@@ -34,11 +34,12 @@ struct SonarComputeInput
 
   float sensorGain{1.0f};
   bool debugFlag{false};
-  bool randomizeSpeckleNoise{false};
+  bool blazingFlag{false};  // CUDA randomizeSpeckleNoise
 
   const float * window{nullptr};
   const float * rangeVector{nullptr};
   float ** beamCorrector{nullptr};
+  float beamCorrectorSum{1.0f};  // Retained for ABI compatibility. Beam weights are unscaled.
 
   double sourceLevel{220.0};
   double bandwidth{29.5e6};
@@ -50,6 +51,7 @@ struct SonarComputeInput
 
   // Explicit physical readout; null retains the historical square-grid API.
   const AcousticReadout * physicalReadout{nullptr};
+  float receiveGain{1.0f};  // linear pressure gain for physical readout
   // Physical mode only: nFreq is quadrature length; 0 requests the full
   // transform for diagnostics. Sensors publish the first nOutputRanges bins.
   int nOutputRanges{0};

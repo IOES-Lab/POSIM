@@ -28,7 +28,7 @@ find_package(OpenCV REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(marine_acoustic_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
-find_package(wgpu_vendor REQUIRED)
+find_package(wgpu_vendor 1.2.0 REQUIRED)
 find_package(CUDAToolkit QUIET)
 
 if(CUDAToolkit_FOUND)

@@ -29,12 +29,15 @@ class CpuComputeBackend : public ComputeBackend
 public:
   const char * Name() const override { return "cpu"; }
 
-  bool Initialize(const SonarComputeInput & input) override { return !input.physicalReadout; }
+  bool Initialize(const SonarComputeInput & input) override
+  {
+    return !input.physicalReadout && input.raySkips > 0;
+  }
 
   bool Compute(const SonarComputeInput & input, SonarComputeOutput & output) override
   {
     if (
-      input.physicalReadout || !input.depthImage || !input.normalImage || input.nBeams <= 0 ||
+      !Initialize(input) || !input.depthImage || !input.normalImage || input.nBeams <= 0 ||
       input.nFreq <= 0)
     {
       return false;
@@ -79,9 +82,9 @@ public:
       std::sqrt(std::pow(10.0f, static_cast<float>(input.sourceLevel) / 10.0f)) * 1e-6f;
     const float h_pixel = static_cast<float>(input.hFOV) / std::max(1, input.nBeams - 1);
     const float v_pixel = static_cast<float>(input.vFOV) / std::max(1, input.nRays - 1);
-    const float area_scaler = h_pixel * v_pixel * static_cast<float>(input.raySkips + 1);
+    const float area_scaler = h_pixel * v_pixel * (static_cast<float>(input.raySkips) + 1.f);
 
-    for (int r = 0; r < rows; ++r)
+    for (int64_t r = 0; r < rows; r += input.raySkips)
     {
       const float * depthRow = depth.ptr<float>(r);
       const cv::Vec3f * normalRow = normal.ptr<cv::Vec3f>(r);
@@ -254,7 +257,8 @@ std::unique_ptr<ComputeBackend> CreateComputeBackend(
     {
       return cpuBackend;
     }
-    std::cerr << "[sonar_compute_factory] Physical sonar readout requires WGPU." << std::endl;
+    std::cerr << "[sonar_compute_factory] CPU sonar requires a legacy grid and positive raySkips."
+              << std::endl;
     return nullptr;
   }
 
