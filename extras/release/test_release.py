@@ -477,6 +477,17 @@ class ImageTests(unittest.TestCase):
                 image.promote(VERSION, SHA)
             self.assertEqual(docker.call_count, 1)
 
+    @patch.object(image, "source_digest", return_value=DIGEST)
+    @patch.object(image, "docker")
+    def test_promoted_digest_must_survive_readback(self, docker, source):
+        docker.side_effect = [
+            subprocess.CalledProcessError(1, "docker", "ERROR: ioeslab/posim:1.0.1: not found"),
+            "",
+            "sha256:" + "e" * 64,
+        ]
+        with self.assertRaises(ValueError):
+            image.promote(VERSION, SHA)
+
 
 class RepositoryTests(unittest.TestCase):
     def test_controller_watches_every_main_push_workflow(self):

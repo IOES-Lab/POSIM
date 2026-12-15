@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select only tested, tree-identical candidate images and record their digests."""
+"""Publish tested images and reuse candidates with identical source trees."""
 
 import argparse
 import json
@@ -19,10 +19,24 @@ from image_provenance import (
     successful_candidate_run,
     verify_source,
 )
-from publish_image import IMAGE, docker, inspect_digest
+from publish_image import IMAGE, docker, image_not_found, inspect_digest, promote_digest
 
 
 ARTIFACT = "posim-image-receipt"
+
+
+def matches_build(images, sha, tree, run_id, attempt):
+    expected = {
+        "org.opencontainers.image.revision": sha,
+        TREE_LABEL: tree,
+        RUN_LABEL: str(run_id),
+        ATTEMPT_LABEL: str(attempt),
+    }
+    return all(
+        images.get(arch, {}).get("config", {}).get("Labels", {}).get(key) == value
+        for arch in ("linux/amd64", "linux/arm64")
+        for key, value in expected.items()
+    )
 
 
 def find_candidate(api, target_sha):
@@ -72,35 +86,34 @@ def find_candidate(api, target_sha):
                         docker("inspect", f"{IMAGE}@{digest}", "--format", "{{json .Image}}")
                     )
                 except subprocess.CalledProcessError as error:
-                    if ": not found" in error.output:
+                    if image_not_found(error, f"{IMAGE}@{digest}"):
                         continue
                     raise
-                expected_labels = {
-                    TREE_LABEL: target_tree,
-                    RUN_LABEL: str(run["id"]),
-                    ATTEMPT_LABEL: str(run["run_attempt"]),
-                }
-                if any(
-                    images.get(arch, {}).get("config", {}).get("Labels", {}).get(key) != value
-                    for arch in ("linux/amd64", "linux/arm64")
-                    for key, value in expected_labels.items()
-                ):
+                if not matches_build(images, head, target_tree, run["id"], run["run_attempt"]):
                     continue
                 try:
                     provenance = verify_source(images, target_sha, api)
                 except ValueError:
                     continue
-                if provenance["build_sha"] == head:
-                    return {"digest": digest, **provenance}
+                return {"digest": digest, **provenance}
     return None
 
 
-def record(api, sha, tree, tag, kind):
-    digest = inspect_digest(f"{IMAGE}:{tag}")
-    images = json.loads(docker("inspect", f"{IMAGE}@{digest}", "--format", "{{json .Image}}"))
-    provenance = verify_source(images, sha, api)
+def publish(api, sha, tree, tag, kind, reuse_digest):
     if commit_tree(api, sha) != tree:
         raise ValueError("Checkout tree differs from the source commit")
+    run_id = int(os.environ["GITHUB_RUN_ID"])
+    attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+    digest = reuse_digest
+    if not digest:
+        stage = f"{IMAGE}:{os.environ['STAGE_TAG']}"
+        docker("create", "--tag", stage, f"{stage}-amd64", f"{stage}-arm64")
+        digest = inspect_digest(stage)
+    images = json.loads(docker("inspect", f"{IMAGE}@{digest}", "--format", "{{json .Image}}"))
+    if not reuse_digest and not matches_build(images, sha, tree, run_id, attempt):
+        raise ValueError("Staged images do not match this source, build run and attempt")
+    provenance = verify_source(images, sha, api)
+    promote_digest(f"{IMAGE}:{tag}", digest)
     return {
         "schema": 1,
         "kind": kind,
@@ -108,8 +121,8 @@ def record(api, sha, tree, tag, kind):
         "source_tree": tree,
         "digest": digest,
         **provenance,
-        "run_id": int(os.environ["GITHUB_RUN_ID"]),
-        "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+        "run_id": run_id,
+        "run_attempt": attempt,
         "pr_number": int(os.environ.get("PR_NUMBER") or "0"),
     }
 
@@ -119,7 +132,8 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     select = sub.add_parser("select")
     select.add_argument("--sha", required=True)
-    receipt = sub.add_parser("record")
+    receipt = sub.add_parser("publish")
+    receipt.add_argument("--reuse-digest", required=True)
     receipt.add_argument("--sha", required=True)
     receipt.add_argument("--tree", required=True)
     receipt.add_argument("--tag", required=True)
@@ -137,7 +151,7 @@ def main():
             json.dumps(selected) if selected else "No reusable candidate; build the merged source"
         )
     else:
-        result = record(api, args.sha, args.tree, args.tag, args.kind)
+        result = publish(api, args.sha, args.tree, args.tag, args.kind, args.reuse_digest)
         Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(result))
 

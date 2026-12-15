@@ -29,17 +29,20 @@ on:
 
 env:
   IMAGE_NAME: ioeslab/posim
+  STAGE_TAG: stage-${{ github.run_id }}-${{ github.run_attempt }}
 
 permissions:
   contents: read
   actions: read
 
-# Public runs publish immutable commit tags, so a documentation event must not
-# cancel or replace an active/pending image run before classification. Keep the
-# existing PR and non-main manual review grouping; isolate public runs by run ID.
+# Ignored labels and documentation pushes must not displace an active build.
+# Public runs share a group only when the final tag is known.
 concurrency:
   group: >-
-    ${{ github.event_name == 'pull_request' &&
+    ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' &&
+    github.event.label.name != 'release-candidate' &&
+    format('posim-images-label-{0}', github.run_id) ||
+    github.event_name == 'pull_request' &&
     format('posim-images-pr-{0}', github.event.pull_request.number) ||
     (github.event_name == 'workflow_dispatch' && inputs.source_branch != 'main' &&
     format('posim-images-review-{0}', inputs.source_branch)) ||
@@ -208,7 +211,7 @@ jobs:
           platforms: linux/${{ matrix.arch }}
           add-hosts: ${{ steps.ubuntu-mirrors.outputs.hosts }}
           load: true
-          tags: ${{ env.IMAGE_NAME }}:${{ needs.revision.outputs.tag }}-${{ matrix.arch }}
+          tags: ${{ env.IMAGE_NAME }}:${{ env.STAGE_TAG }}-${{ matrix.arch }}
           labels: |
             org.opencontainers.image.source=https://github.com/IOES-Lab/POSIM
             org.opencontainers.image.revision=${{ needs.revision.outputs.sha }}
@@ -218,7 +221,7 @@ jobs:
       - name: Test the installed image
         timeout-minutes: 15
         env:
-          IMAGE_TAG: ${{ needs.revision.outputs.tag }}-${{ matrix.arch }}
+          IMAGE_TAG: ${{ env.STAGE_TAG }}-${{ matrix.arch }}
           TEST_CONTAINER: >-
             posim-test-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.arch }}
         run: |
@@ -253,7 +256,7 @@ jobs:
           platforms: linux/${{ matrix.arch }}
           add-hosts: ${{ steps.ubuntu-mirrors.outputs.hosts }}
           push: true
-          tags: ${{ env.IMAGE_NAME }}:${{ needs.revision.outputs.tag }}-${{ matrix.arch }}
+          tags: ${{ env.IMAGE_NAME }}:${{ env.STAGE_TAG }}-${{ matrix.arch }}
           labels: |
             org.opencontainers.image.source=https://github.com/IOES-Lab/POSIM
             org.opencontainers.image.revision=${{ needs.revision.outputs.sha }}
@@ -263,13 +266,16 @@ jobs:
       - name: Remove the loaded test image
         if: always()
         env:
-          IMAGE_TAG: ${{ needs.revision.outputs.tag }}-${{ matrix.arch }}
+          IMAGE_TAG: ${{ env.STAGE_TAG }}-${{ matrix.arch }}
         run: docker image rm "$IMAGE_NAME:$IMAGE_TAG" || true
 
   publish:
     needs: [revision, build]
+    concurrency:
+      group: posim-images-publish-${{ needs.revision.outputs.tag }}
+      cancel-in-progress: false
     if: >-
-      always() && needs.revision.result == 'success' &&
+      always() && !cancelled() && needs.revision.result == 'success' &&
       needs.revision.outputs.publish == 'true' &&
       (needs.build.result == 'success' ||
        (needs.build.result == 'skipped' && needs.revision.outputs.reuse == 'true'))
@@ -284,37 +290,9 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Publish the complete multi-platform image
+      - name: Verify the tested image, publish its digest and record the receipt
         env:
-          IMAGE_TAG: ${{ needs.revision.outputs.tag }}
           REUSE_DIGEST: ${{ needs.revision.outputs.digest }}
-        run: |
-          if [[ -n "$REUSE_DIGEST" ]]; then
-            if existing="$(docker buildx imagetools inspect "$IMAGE_NAME:$IMAGE_TAG" \
-              --format '{{.Manifest.Digest}}' 2>&1)"; then
-              if [[ "$existing" != "$REUSE_DIGEST" ]]; then
-                echo "Commit image already points to a different digest" >&2
-                exit 1
-              fi
-            elif [[ "$existing" == *": not found" ]]; then
-              docker buildx imagetools create --tag "$IMAGE_NAME:$IMAGE_TAG" "$IMAGE_NAME@$REUSE_DIGEST"
-            else
-              echo "$existing" >&2
-              exit 1
-            fi
-            actual="$(docker buildx imagetools inspect "$IMAGE_NAME:$IMAGE_TAG" \
-              --format '{{.Manifest.Digest}}')"
-            if [[ "$actual" != "$REUSE_DIGEST" ]]; then
-              echo "Reused image digest changed during promotion" >&2
-              exit 1
-            fi
-          else
-            docker buildx imagetools create --tag "$IMAGE_NAME:$IMAGE_TAG" \
-              "$IMAGE_NAME:$IMAGE_TAG-amd64" "$IMAGE_NAME:$IMAGE_TAG-arm64"
-          fi
-          docker buildx imagetools inspect "$IMAGE_NAME:$IMAGE_TAG"
-      - name: Record the tested image and its build provenance
-        env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.revision.outputs.sha }}
           SOURCE_TREE: ${{ needs.revision.outputs.tree }}
@@ -322,9 +300,9 @@ jobs:
           PUBLICATION_KIND: ${{ needs.revision.outputs.kind }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          python3 extras/release/reuse_image.py record --sha "$SOURCE_SHA" \
+          python3 extras/release/reuse_image.py publish --sha "$SOURCE_SHA" \
             --tree "$SOURCE_TREE" --tag "$IMAGE_TAG" --kind "$PUBLICATION_KIND" \
-            --output "$RUNNER_TEMP/image-receipt.json"
+            --reuse-digest "$REUSE_DIGEST" --output "$RUNNER_TEMP/image-receipt.json"
       - uses: actions/upload-artifact@v7
         with:
           name: posim-image-receipt-${{ github.run_attempt }}
