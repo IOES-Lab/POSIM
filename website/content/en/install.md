@@ -18,11 +18,7 @@ The checkout directory is `posim`. Keep this name when importing the matching re
 
 The helper installs ROS 2 Lyrical, Gazebo Jetty, ArduSub, ArduRover, MAVROS and wave libraries. Read `src/posim/extras/ros-lyrical-gz-jetty-install.sh` first.
 
-- Configures system repositories
-- Uses `sudo`
-- Runs `apt-get full-upgrade -y`
-
-A dedicated Ubuntu environment is recommended.
+Use a dedicated Ubuntu 26.04 environment. The helper uses `sudo` to configure the signed ROS 2 Lyrical snapshot dated 2026-10-05. If it reports a conflicting ROS source or incompatible packages, use a clean environment or the [Docker image](install-ubuntu-docker.md).
 
 ```bash
 POSIM_EXTRAS_DIR="$PWD/src/posim/extras" \

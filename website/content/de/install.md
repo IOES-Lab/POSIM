@@ -10,7 +10,9 @@ Behalten Sie den Verzeichnisnamen `posim` bei. Das Repository-Manifest verwendet
 
 ## 2. Software installieren
 
-Lesen Sie zuerst `src/posim/extras/ros-lyrical-gz-jetty-install.sh`. Das Skript richtet Paketquellen ein, verwendet `sudo` und führt `apt-get full-upgrade -y` aus. Eine eigene Ubuntu-Umgebung wird empfohlen.
+Lesen Sie zuerst `src/posim/extras/ros-lyrical-gz-jetty-install.sh`.
+
+Verwenden Sie eine eigene Ubuntu-26.04-Umgebung. Das Skript richtet mit `sudo` den signierten Snapshot von ROS 2 Lyrical vom 05.10.2026 als Paketquelle ein. Meldet es einen Konflikt mit einer ROS-Paketquelle oder inkompatible Pakete, verwenden Sie eine neue Umgebung oder das [Docker-Image](install-ubuntu-docker.md).
 
 {{CODE:install:1}}
 

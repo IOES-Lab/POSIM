@@ -10,7 +10,9 @@ Conservez le nom du répertoire `posim` : le manifeste des dépôts l’utilise 
 
 ## 2. Installer la pile logicielle
 
-Lisez d’abord `src/posim/extras/ros-lyrical-gz-jetty-install.sh`. Ce script configure des dépôts, utilise `sudo` et lance `apt-get full-upgrade -y`. Un environnement Ubuntu dédié est recommandé.
+Lisez d’abord `src/posim/extras/ros-lyrical-gz-jetty-install.sh`.
+
+Utilisez un environnement Ubuntu 26.04 dédié. Le script utilise `sudo` pour configurer l’instantané signé de ROS 2 Lyrical du 5 octobre 2026 comme source de paquets. S’il signale un conflit avec un dépôt ROS existant ou des paquets incompatibles, utilisez un nouvel environnement ou [l’image Docker](install-ubuntu-docker.md).
 
 {{CODE:install:1}}
 

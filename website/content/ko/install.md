@@ -18,11 +18,7 @@ cd ~/posim_ws
 
 설치 도우미는 ROS 2 Lyrical·Gazebo Jetty·ArduSub·ArduRover·MAVROS·파도 라이브러리를 설치합니다. 실행 전에 `src/posim/extras/ros-lyrical-gz-jetty-install.sh`를 확인하세요.
 
-- 시스템 패키지 저장소 설정
-- `sudo` 사용
-- `apt-get full-upgrade -y`로 전체 패키지 갱신
-
-전용 Ubuntu 환경을 권장합니다.
+전용 Ubuntu 26.04 환경을 권장합니다. 설치 도우미는 `sudo` 권한으로 ROS 2 Lyrical의 서명된 스냅샷(2026년 10월 5일)을 패키지 저장소로 설정합니다. 기존 ROS 저장소와 충돌하거나 설치된 패키지가 호환되지 않으면 새 Ubuntu 환경이나 [Docker 이미지](install-ubuntu-docker.md)를 사용하세요.
 
 ```bash
 POSIM_EXTRAS_DIR="$PWD/src/posim/extras" \
