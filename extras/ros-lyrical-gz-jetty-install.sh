@@ -16,13 +16,77 @@ echo -e "Requirements: Ubuntu 26.04 LTS Resolute"
 echo -e "\033[94m============================================================\033[0m"
 
 echo
-echo -e "\033[96m(1/5) -------------    Updating the System  ----------------\033[0m"
-echo "Performing full system upgrade (this might take a while)..."
-sudo apt-get update
-sudo apt-get full-upgrade -y
+echo -e "\033[96m(1/5) ------------    Check the ROS installation   --------\033[0m"
+# shellcheck source=/dev/null
+. /etc/os-release
+if [[ "$DIST" != lyrical || "$ID" != ubuntu || "${VERSION_CODENAME:-}" != resolute ]]; then
+    echo "POSIM requires ROS 2 Lyrical. Use a clean Ubuntu 26.04 environment." >&2
+    exit 1
+fi
+if [[ -d /opt/ros/lyrical/share ]]; then
+    python3 - <<'CHECK'
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+for expected, packages in (
+    ("2.16.0", ("mavros", "libmavconn", "mavros_msgs")),
+    ("15.2.6", ("rviz_common", "rviz_rendering", "rviz_default_plugins", "rviz2")),
+):
+    for package in packages:
+        manifest = Path("/opt/ros/lyrical/share") / package / "package.xml"
+        if not manifest.exists():
+            continue
+        version = ET.parse(manifest).findtext("version")
+        if version != expected:
+            raise SystemExit(
+                f"POSIM requires {package} {expected}, found {version}. "
+                "Use a clean Ubuntu 26.04 environment to preserve this installation."
+            )
+CHECK
+fi
+
+# ArduPilot, waves and later rosdep calls must see the same signed ROS archive.
+SNAPSHOT_SHA256=693cac803008e0770fb51ec88080c0a72e4261d7241e3d3acb7beedf39cf6a7d
+SNAPSHOT_SOURCE=/etc/apt/sources.list.d/posim-lyrical.sources
+snapshot_configured=false
+for source in /etc/apt/sources.list /etc/apt/sources.list.d/*.{list,sources}; do
+    [[ -f "$source" ]] || continue
+    if [[ "$source" == *.sources && "$(sha256sum < "$source")" == "$SNAPSHOT_SHA256 "* ]]; then
+        snapshot_configured=true
+    elif grep -Eqi '^[^#]*(packages\.ros\.org|snapshots\.ros\.org|/ros2(-testing)?/ubuntu)' "$source"; then
+        echo "Conflicting ROS source in $source. Move it out of APT or use a clean Ubuntu 26.04 environment." >&2
+        exit 1
+    fi
+done
+
+install_snapshot() (
+    if [[ -e "$SNAPSHOT_SOURCE" || -L "$SNAPSHOT_SOURCE" ]]; then
+        echo "Refusing to overwrite $SNAPSHOT_SOURCE. Use a clean Ubuntu 26.04 environment." >&2
+        exit 1
+    fi
+    snapshot="$POSIM_EXTRAS_DIR/../.docker/ros-snapshot.sources"
+    if [[ ! -f "$snapshot" ]]; then
+        snapshot=$(mktemp)
+        trap 'rm -f -- "$snapshot"' EXIT
+        curl -fsSL --retry 5 -o "$snapshot" \
+            https://raw.githubusercontent.com/IOES-Lab/POSIM/dbf81a72fa080a8c49b14e4c3f993c805683fba4/.docker/ros-snapshot.sources
+    fi
+    if [[ "$(sha256sum < "$snapshot")" != "$SNAPSHOT_SHA256 "* ]]; then
+        echo "Unexpected ROS snapshot checksum. Run this installer from a matching POSIM checkout." >&2
+        exit 1
+    fi
+    sudo install -m 0644 "$snapshot" "$SNAPSHOT_SOURCE"
+)
+if ! "$snapshot_configured"; then
+    install_snapshot
+fi
 
 echo
-echo -e "\033[96m(2/5) ------------    Install Dependencies   ---------------\033[0m"
+echo -e "\033[96m(2/5) ------------    Update package indexes   -------------\033[0m"
+sudo apt-get --error-on=any update
+
+echo
+echo -e "\033[96m(3/5) ------------    Install Dependencies   ---------------\033[0m"
 echo -e "\033[34mInstalling essential tools and libraries...\033[0m"
 sudo apt install -y \
     build-essential \
@@ -31,6 +95,7 @@ sudo apt install -y \
     curl \
     git \
     gnupg \
+    jq \
     libeigen3-dev \
     libgles2-mesa-dev \
     lsb-release \
@@ -48,31 +113,10 @@ sudo apt install -y \
     wget
 
 echo
-echo -e "\033[96m(3/5) ------------    Install Package Keys   ---------------\033[0m"
-echo -e "\033[34mInstalling the ROS apt source...\033[0m"
-# Remove keyring if exists to avoid conflicts
-sudo rm -f /usr/share/keyrings/ros2-latest-archive-keyring.gpg && \
-    sudo rm -rf /etc/apt/sources.list.d/ros2-latest.list
-# Get Keys
-sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
-    -o /usr/share/keyrings/ros-archive-keyring.gpg
-sudo apt update && sudo apt install -y jq
-# shellcheck disable=SC1091
-. /etc/os-release
-UBUNTU_CODENAME="${UBUNTU_CODENAME:-${VERSION_CODENAME}}"
-# Use a known release instead of a rate-limited unauthenticated API lookup.
-ROS_APT_SOURCE_VERSION="${ROS_APT_SOURCE_VERSION:-1.3.0}"
-curl --fail --show-error --location --retry 5 --retry-delay 2 \
-    -o /tmp/ros2-apt-source.deb \
-    "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.${UBUNTU_CODENAME}_all.deb" && \
-    sudo apt-get install -y /tmp/ros2-apt-source.deb && \
-    rm -f /tmp/ros2-apt-source.deb
-
-echo
 echo -e "\033[96m(4/5) ------------     Install ROS-Gazebo    ---------------\033[0m"
 
 echo -e "\033[34mInstalling ROS 2 ${DIST}; ros-${DIST}-ros-gz supplies Gazebo Jetty vendor packages...\033[0m"
-sudo apt update && sudo apt install -y \
+sudo apt install -y \
     python3-rosdep \
     python3-catkin-pkg \
     python3-rosinstall-generator \
@@ -91,7 +135,7 @@ rosdep update --rosdistro "$DIST"
 
 echo
 echo -e "\033[96m(5/5) ------------     Install ArduSub       ---------------\033[0m"
-sudo apt update && sudo apt install -y \
+sudo apt install -y \
     rapidjson-dev libopencv-dev \
     libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
     gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-gl \
