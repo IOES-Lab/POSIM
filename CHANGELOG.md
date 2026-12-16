@@ -5,9 +5,9 @@ versioned section and add the publication date when that version ships.
 
 ## Unreleased
 
-## 1.2.0 - Unreleased
+## 1.2.0 - 2026-12-16
 
-[Release candidate notes and migration guide](docs/releases/v1.2.0.md).
+[Release notes and migration guide](docs/releases/v1.2.0.md).
 
 ### Changed
 
