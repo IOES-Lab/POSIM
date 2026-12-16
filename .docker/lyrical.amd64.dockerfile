@@ -1,5 +1,5 @@
 ARG ROS_DISTRO="lyrical"
-FROM osrf/ros:${ROS_DISTRO}-desktop-full
+FROM osrf/ros:${ROS_DISTRO}-desktop-full@sha256:12f03ad224f4f7801c4eeb320934b198fe0b9536d70f2f617894da08ca3bedba
 
 ARG ROS_DISTRO="lyrical"
 ENV ROS_DISTRO=${ROS_DISTRO}
@@ -7,8 +7,13 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV POSIM_MAVROS_OVERLAY=/opt/posim/mavros-router
 ENV POSIM_RVIZ_OVERLAY=/opt/posim/rviz-close
 
-# The installer expects sudo even when the image build runs as root.
-RUN apt-get update && \
+# Keep the base image's rolling ROS source inactive across package upgrades.
+RUN dpkg-divert --local --rename --add --divert /usr/share/ros2.sources.distrib /etc/apt/sources.list.d/ros2.sources
+COPY .docker/ros-snapshot.sources /etc/apt/sources.list.d/ros2.sources
+
+# Update the bundled RViz to the snapshot version before installer checks.
+RUN apt-get --error-on=any update && \
+    apt-get full-upgrade -y && \
     apt-get install -y --no-install-recommends sudo ca-certificates xz-utils && \
     rm -rf /var/lib/apt/lists/*
 

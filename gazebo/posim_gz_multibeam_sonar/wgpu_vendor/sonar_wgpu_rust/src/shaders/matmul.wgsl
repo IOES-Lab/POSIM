@@ -1,10 +1,9 @@
 // GPU GEMM: WGPU compute shader for beam correction via matrix multiply.
-// Tiled approach: C = A*B normalized, with shared memory for cache optimization.
+// Tiled approach: C = A*B, with shared memory for cache optimization.
 
 struct Params {
   n_beams: u32,
   n_freq: u32,
-  beam_corrector_sum: f32,
   n_outputs: u32,
 };
 
@@ -66,9 +65,7 @@ fn main(
   }
 
   // WRITE: final result to global memory.
-  // Normalize output: divide by beam_corrector_sum.
-  let norm = max(params.beam_corrector_sum, 1e-12);
   if (in_bounds) {
-    c[row * params.n_freq + col] = acc / norm;
+    c[row * params.n_freq + col] = acc;
   }
 }

@@ -1,4 +1,3 @@
-#include "PhysicalSonarInput.hh"
 #include "sonar_compute_backend.hh"
 
 #include <algorithm>
@@ -32,18 +31,14 @@ public:
 
   bool Initialize(const SonarComputeInput & input) override
   {
-    PackedPhysicalSonar packed;
-    return !input.physicalReadout || PackPhysicalSonar(input, packed);
+    return !input.physicalReadout && input.raySkips > 0;
   }
 
   bool Compute(const SonarComputeInput & input, SonarComputeOutput & output) override
   {
-    if (input.physicalReadout)
-    {
-      return ComputePhysicalSonarCpu(input, output);
-    }
-
-    if (!input.depthImage || !input.normalImage || input.nBeams <= 0 || input.nFreq <= 0)
+    if (
+      !Initialize(input) || !input.depthImage || !input.normalImage || input.nBeams <= 0 ||
+      input.nFreq <= 0)
     {
       return false;
     }
@@ -87,9 +82,9 @@ public:
       std::sqrt(std::pow(10.0f, static_cast<float>(input.sourceLevel) / 10.0f)) * 1e-6f;
     const float h_pixel = static_cast<float>(input.hFOV) / std::max(1, input.nBeams - 1);
     const float v_pixel = static_cast<float>(input.vFOV) / std::max(1, input.nRays - 1);
-    const float area_scaler = h_pixel * v_pixel * static_cast<float>(input.raySkips + 1);
+    const float area_scaler = h_pixel * v_pixel * (static_cast<float>(input.raySkips) + 1.f);
 
-    for (int r = 0; r < rows; ++r)
+    for (int64_t r = 0; r < rows; r += input.raySkips)
     {
       const float * depthRow = depth.ptr<float>(r);
       const cv::Vec3f * normalRow = normal.ptr<cv::Vec3f>(r);
@@ -116,14 +111,12 @@ public:
         }
 
         // RaySurfaceNormals already expresses the normal in the ray-local basis.
-        // Preserve this fallback's angular law; it is not identical to GPU scattering.
-        const float lambert = std::sqrt(nz);  // sqrt(cos(incidence)); nz == cos(acos(nz))
         const float spread = 1.0f / std::max(1e-6f, d * d);
         // The projected footprint of an angular cell is r^2 * dtheta * dphi.
         // Pressure amplitude uses its square root (Choi et al. 2021, Eq. 14).
         const float target_area_sqrt = d * std::sqrt(area_scaler);
         const float amplitude_mag = input.sensorGain * source_term * spread *
-                                    std::exp(-2.0f * attenuation * d) * lambert *
+                                    std::exp(-2.0f * attenuation * d) * nz *
                                     std::sqrt(reflectivity) * target_area_sqrt;
 
         const float phase_noise = static_cast<float>((beam * input.nRays + r) % input.nFreq) /
@@ -147,28 +140,52 @@ public:
     }
 
     // Apply beam correction matrix when available.
-    if (input.beamCorrector && input.beamCorrectorSum > 0.0f)
+    if (input.beamCorrector)
     {
-      std::vector<std::complex<float>> corrected = output.beamSpectrum;
-      const float norm = input.beamCorrectorSum;
+      bool finiteWeights = true;
       for (int b = 0; b < input.nBeams; ++b)
       {
-        if (!input.beamCorrector[b])
+        const float * weights = input.beamCorrector[b];
+        if (!weights)
         {
           return false;
         }
-        for (int f = 0; f < input.nFreq; ++f)
+        finiteWeights =
+          finiteWeights &&
+          std::all_of(weights, weights + input.nBeams, [](float w) { return std::isfinite(w); });
+      }
+
+      struct BeamSample
+      {
+        int beam;
+        std::complex<float> pressure;
+      };
+      std::vector<BeamSample> samples;
+      samples.reserve(input.nBeams);
+      for (int f = 0; f < input.nFreq; ++f)
+      {
+        // Snapshot this range before overwriting it. Keep beam order and retain
+        // zero terms for nonfinite weights, where zero times infinity or NaN is NaN.
+        samples.clear();
+        for (int k = 0; k < input.nBeams; ++k)
         {
-          std::complex<float> accum{0.0f, 0.0f};
-          for (int k = 0; k < input.nBeams; ++k)
+          const auto pressure = output.At(k, f);
+          if (pressure != std::complex<float>{} || !finiteWeights)
           {
-            const float w = input.beamCorrector[b][k] / norm;
-            accum += output.At(k, f) * w;
+            samples.push_back({k, pressure});
           }
-          corrected[static_cast<size_t>(b) * input.nFreq + f] = accum;
+        }
+        for (int b = 0; b < input.nBeams; ++b)
+        {
+          const float * weights = input.beamCorrector[b];
+          std::complex<float> accum{};
+          for (const auto & sample : samples)
+          {
+            accum += sample.pressure * weights[sample.beam];
+          }
+          output.At(b, f) = accum;
         }
       }
-      output.beamSpectrum.swap(corrected);
     }
 
     const auto stop = std::chrono::high_resolution_clock::now();
@@ -240,7 +257,8 @@ std::unique_ptr<ComputeBackend> CreateComputeBackend(
     {
       return cpuBackend;
     }
-    std::cerr << "[sonar_compute_factory] Invalid physical readout for CPU." << std::endl;
+    std::cerr << "[sonar_compute_factory] CPU sonar requires a legacy grid and positive raySkips."
+              << std::endl;
     return nullptr;
   }
 
@@ -264,8 +282,8 @@ std::unique_ptr<ComputeBackend> CreateComputeBackend(
     auto cpuBackend = std::make_unique<CpuComputeBackend>();
     if (cpuBackend->Initialize(prototype))
     {
-      std::cerr << "[sonar_compute_factory] Auto-selected CPU: CUDA/WGPU do not support the "
-                   "configured readout on this host."
+      std::cerr << "[sonar_compute_factory] Auto-selected CPU: CUDA and WGPU are unavailable on "
+                   "this host."
                 << std::endl;
       return cpuBackend;
     }

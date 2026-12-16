@@ -20,9 +20,13 @@ Lancez un seul exemple à la fois. Remplacez `wgpu` par `cpu`, `cuda` ou `auto` 
 
 Gazebo fournit la géométrie de la scène. Le modèle estime les normales de surface, calcule la rétrodiffusion acoustique, applique la réponse de réception et comprime les échos dans les cellules de distance. Les données acoustiques et l'image représentent la même observation. Utilisez les données brutes pour l'analyse et conservez les réglages de gain et d'affichage.
 
-Une valeur positive de `spec/receiveBeamWidth` active le mode physique, qui utilise les coordonnées XYZ mesurées par une caméra de profondeur couvrant tout le champ du sonar. Les échantillons géométriques, les directions de réception et les sorties en distance sont indépendants. Les cellules dont le centre se trouve dans le champ se répartissent son angle solide complet ; leurs surfaces projetées et la réponse de réception signée déterminent les contributions aux faisceaux. Le modèle utilise une impulsion de Hamming en bande de base, de bande passante fixe et de crête unitaire. L'intervalle de calcul interne dépasse l'intervalle de distance publié. Le pas de sortie vaut `soundSpeed / (2 × bandwidth)` ; la longueur de calcul ne détermine pas le gain de l'impulsion. L'intervalle de garde interne n'est pas publié et ne modifie pas ce pas.
+Lorsque `spec/receiveDirectivityBeamWidth` est compris entre 0 et π radians, bornes exclues, WGPU utilise le second modèle de réception. Ce modèle exploite les coordonnées XYZ mesurées par une caméra de profondeur qui couvre tout le champ du sonar. Les échantillons géométriques, les directions de réception et les sorties en distance sont indépendants. Les cellules dont le centre se trouve dans le champ se répartissent son angle solide complet ; leurs surfaces projetées et la réponse de réception signée déterminent les contributions aux faisceaux. Le modèle utilise une impulsion de Hamming en bande de base, de bande passante fixe et de crête unitaire. L'intervalle de calcul interne dépasse l'intervalle de distance publié. Le pas de sortie vaut `soundSpeed / (2 × bandwidth)` ; la longueur de calcul ne détermine pas le gain de l'impulsion. L'intervalle de garde interne n'est pas publié et ne modifie pas ce pas.
 
-`ray/scan/horizontal/samples` définit les colonnes géométriques, `ray/scan/vertical/rays` les lignes de l'image et `beams` les directions de réception. Le mode physique exige un champ symétrique inférieur à 180° sur chaque axe. Les limites de distance sont radiales ; les pixels hors champ ou hors limites ont des XYZ invalides dans le nuage organisé. `spec/receiveBeamWidth` indique la largeur totale à mi-puissance en radians ; `spec/receiveGain` règle le gain linéaire de pression (1 par défaut). Une largeur absente ou nulle sélectionne le mode de grille par défaut. Le mode physique prend en charge CPU et WGPU, mais pas CUDA. Il n'y a pas de plafond fixe de 4096 échantillons de fréquence ; les grandes grilles restent limitées par les ressources du moteur et les dimensions représentables. Les coefficients de diffusion sont générés par image et cellule géométrique. Le modèle décrit des échos en bande de base, sans propagation de phase porteuse ni étalonnage de l'amplitude du matériel.
+`ray/scan/horizontal/samples` définit les colonnes géométriques, `ray/scan/vertical/rays` les lignes de l'image et `beams` les directions de réception. Le mode physique exige un champ symétrique inférieur à 180° sur chaque axe. Les limites de distance sont radiales ; les pixels hors champ ou hors limites ont des XYZ invalides dans le nuage organisé.
+
+`receiveDirectivityBeamWidth` indique la largeur totale à mi-puissance. La valeur doit être finie et appartenir à l'intervalle `[0, π)` radians, quel que soit le réglage `degrees` du balayage. Une valeur négative, égale à π ou supérieure empêche le chargement du capteur. En l'absence de valeur, ou avec 0, l'espacement suit la grille de rayons. Dans ce mode, `samples` prend par défaut la valeur de `beams` et doit lui être égal. Le moteur CPU refuse une largeur positive au chargement du capteur.
+
+Il n'y a pas de plafond fixe de 4096 échantillons de fréquence ; les grandes grilles restent limitées par les ressources du moteur et les dimensions représentables. Les coefficients de diffusion sont générés par image et cellule géométrique. Le modèle décrit des échos en bande de base, sans propagation de phase porteuse ni étalonnage de l'amplitude du matériel.
 
 ## Examiner les sorties
 
@@ -58,8 +62,9 @@ L'exemple demande 512 faisceaux horizontaux sur environ 130°, 300 rayons vertic
 | `sourceLevel` | Niveau de la source, dB | 220 | 220 |
 | `maxDistance` | Portée du traitement, m ; à accorder à celle des rayons | 60 | 10 |
 | `raySkips` | Pas d'échantillonnage vertical ; entier positif | 10 | 10 |
-| `sensorGain` | Gain d’amplitude des échos dans la grille CPU par défaut ; inutilisé en mode physique et par WGPU/CUDA | 0.02 | 0.02 |
-| `blazingSonarImage` | Graine aléatoire issue de l'horloge réelle ; `false` fixe la graine à 1234 | false | true |
+| `sensorGain` | Facteur linéaire fini et non négatif appliqué à l'amplitude des échos par tous les moteurs et modèles de réception pris en charge | 1 | 1 |
+| `receiveDirectivityBeamWidth` | Largeur totale à mi-puissance, en radians. La valeur 0 reprend le pas de la grille de rayons. Une valeur strictement comprise entre 0 et π sélectionne le modèle de réception WGPU décrit ci-dessus. | 0 | Omis |
+| `randomizeSpeckleNoise` | CUDA uniquement. Avec `false`, le motif de speckle reste fixe (graine 1234). Avec `true`, l'horloge système fournit la graine. | false | true |
 | `pointCloudTopicName` | Suffixe du topic Gazebo du nuage de points | `point_cloud` | Identique |
 | `sonarImageRawTopicName` | Suffixe du topic ROS des échos bruts | `sonar_image_raw` | Identique |
 | `sonarImageTopicName` | Suffixe du topic ROS de l'image | `sonar_image` | Identique |
@@ -68,6 +73,8 @@ L'exemple demande 512 faisceaux horizontaux sur environ 130°, 300 rayons vertic
 | `writeFrameInterval` | Nombre d'images entre deux écritures ; entier positif | 10 | 5 |
 | `debugFlag` | Messages de diagnostic dans la console | false | false |
 | `plotScaler` | Lu et affiché, mais sans effet sur la génération de l'image | 10 | Non renseigné |
+
+Les modèles de sonar BlueView P900 et BlueROV2 Heavy fournis utilisent `sensorGain=1`. Doubler `sensorGain` double l'amplitude brute des échos, soit une hausse d'environ 6,02 dB. L'affichage couvre les 60 dB sous le maximum de chaque image. Le topic ROS brut publie le niveau `20 × log10(|return|)` en dB, sans normalisation. Les fichiers CSV contiennent les échos complexes.
 
 ### Topics et repères
 
@@ -83,15 +90,15 @@ Conservez les blocs `<ray>` et `<spec>` complets : les valeurs par défaut conce
 
 ### Comparer des essais
 
-Désactivez l'enregistrement pour mesurer le débit, sauf s'il fait partie de l'expérience. Consultez le guide [Configurer et régler le sonar](sonar-tuning.md). Conservez les paramètres acoustiques et la valeur de `blazingSonarImage` pour comparer les essais.
+Désactivez l'enregistrement pour mesurer le débit, sauf s'il fait partie de l'expérience. Consultez le guide [Configurer et régler le sonar](sonar-tuning.md). Conservez les paramètres acoustiques et la valeur de `randomizeSpeckleNoise` pour comparer les essais.
 
 ### Moteur de calcul {#compute-backend}
 
 | Choix | Comportement |
 | --- | --- |
-| `auto` | Essaie CUDA, puis WGPU, puis CPU ; choix par défaut |
+| `auto` | Choix par défaut. Avec la grille de rayons, essaie CUDA, puis WGPU, puis CPU. Avec une largeur positive, seul WGPU peut démarrer. |
 | `wgpu` | Utilise un adaptateur Vulkan/Metal compatible ; son absence empêche l'initialisation du capteur |
-| `cuda` | Requiert un GPU NVIDIA et le backend CUDA compilé et installé ; échoue s'ils sont indisponibles |
+| `cuda` | Requiert un GPU NVIDIA et le moteur CUDA compilé et installé. Une largeur positive empêche l'initialisation. |
 | `cpu` | Calcule les échos sur le CPU ; le rendu Gazebo reste nécessaire |
 
 Le lancement dédié accepte `compute_backend`. Les autres lancements lisent `POSIM_SONAR_COMPUTE_BACKEND`. Vérifiez la ligne `Using sonar compute backend:` au démarrage. Le guide [Configurer et régler le sonar](sonar-tuning.md) détaille le choix de l'adaptateur, les prérequis et les différences numériques.

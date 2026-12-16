@@ -4,6 +4,7 @@
 import copy
 import io
 import json
+import os
 import subprocess
 import unittest
 from unittest.mock import Mock, patch
@@ -174,16 +175,19 @@ class ReuseTests(unittest.TestCase):
         with patch.object(
             reuse,
             "docker",
-            side_effect=subprocess.CalledProcessError(1, "docker", "image: not found"),
+            side_effect=subprocess.CalledProcessError(
+                1, "docker", f"ERROR: docker.io/ioeslab/posim@{DIGEST}: not found"
+            ),
         ):
             self.assertIsNone(reuse.find_candidate(self.api, MERGE))
 
-    def test_registry_auth_failure_is_not_misreported_as_a_missing_image(self):
-        with patch.object(
-            reuse, "docker", side_effect=subprocess.CalledProcessError(1, "docker", "unauthorized")
-        ):
-            with self.assertRaises(subprocess.CalledProcessError):
-                reuse.find_candidate(self.api, MERGE)
+    def test_registry_errors_are_not_misreported_as_a_missing_image(self):
+        for message in ("unauthorized", "token endpoint: not found"):
+            with self.subTest(message=message), patch.object(
+                reuse, "docker", side_effect=subprocess.CalledProcessError(1, "docker", message)
+            ):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    reuse.find_candidate(self.api, MERGE)
 
     def test_architecture_and_run_provenance_cannot_be_mixed(self):
         for key, value in {
@@ -198,6 +202,69 @@ class ReuseTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIsNone(self.select())
             labels[key] = old
+
+    @patch.dict(os.environ, GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="2", STAGE_TAG="stage-123-2")
+    @patch("publish_image.subprocess.check_output")
+    def test_same_commit_from_another_build_cannot_get_a_candidate_receipt(self, command):
+        for key in self.labels:
+            with self.subTest(label=key):
+                images = copy.deepcopy(self.images)
+                images["linux/arm64"]["config"]["Labels"][key] = "e" * 40
+                command.reset_mock()
+                command.side_effect = ["", DIGEST, json.dumps(images)]
+                with self.assertRaises(ValueError):
+                    reuse.publish(self.api, BUILD, TREE, "candidate-pr80", "candidate", "")
+                self.assertFalse(
+                    any(
+                        "ioeslab/posim:candidate-pr80" in call.args[0]
+                        for call in command.call_args_list
+                    )
+                )
+
+    @patch.dict(
+        os.environ,
+        GITHUB_RUN_ID="123",
+        GITHUB_RUN_ATTEMPT="2",
+        STAGE_TAG="stage-123-2",
+        PR_NUMBER="80",
+    )
+    @patch("publish_image.subprocess.check_output")
+    def test_candidate_promotes_verified_index_by_digest_and_records_attempt(self, command):
+        tag = "candidate-pr80-bbbbbbbbbbbb-123-2"
+        target = f"ioeslab/posim:{tag}"
+        command.side_effect = [
+            "",
+            DIGEST,
+            json.dumps(self.images),
+            subprocess.CalledProcessError(1, "docker", f"ERROR: {target}: not found"),
+            "",
+            DIGEST,
+        ]
+        receipt = reuse.publish(self.api, BUILD, TREE, tag, "candidate", "")
+        self.assertEqual(receipt, self.receipt)
+        self.assertEqual(
+            [call.args[0][3:] for call in command.call_args_list if "create" in call.args[0]],
+            [
+                [
+                    "create",
+                    "--tag",
+                    "ioeslab/posim:stage-123-2",
+                    "ioeslab/posim:stage-123-2-amd64",
+                    "ioeslab/posim:stage-123-2-arm64",
+                ],
+                ["create", "--tag", target, f"ioeslab/posim@{DIGEST}"],
+            ],
+        )
+
+    @patch.dict(os.environ, GITHUB_RUN_ID="987", GITHUB_RUN_ATTEMPT="1")
+    @patch("publish_image.subprocess.check_output")
+    def test_merged_candidate_retry_does_not_republish_matching_digest(self, command):
+        command.side_effect = [json.dumps(self.images), DIGEST, DIGEST]
+        receipt = reuse.publish(self.api, MERGE, TREE, "sha-aaaaaaaaaaaa", "main", DIGEST)
+        self.assertEqual(receipt["build_sha"], BUILD)
+        self.assertEqual(receipt["source_sha"], MERGE)
+        self.assertEqual(receipt["digest"], DIGEST)
+        self.assertFalse(any("create" in call.args[0] for call in command.call_args_list))
 
     def test_promotion_rechecks_the_original_successful_attempt(self):
         self.run["run_attempt"] = 3

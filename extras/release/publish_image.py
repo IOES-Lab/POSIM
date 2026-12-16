@@ -17,6 +17,11 @@ def docker(*args):
     ).strip()
 
 
+def image_not_found(error, image):
+    message = error.output.strip().removeprefix("ERROR: ").removeprefix("docker.io/")
+    return message == f"{image}: not found"
+
+
 def inspect_digest(image):
     digest = docker("inspect", image, "--format", "{{.Manifest.Digest}}")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
@@ -39,12 +44,14 @@ def source_digest(sha):
 def promote(version, sha):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?", version):
         raise ValueError("Invalid release version")
-    digest = source_digest(sha)
-    target = f"{IMAGE}:{version}"
+    return promote_digest(f"{IMAGE}:{version}", source_digest(sha))
+
+
+def promote_digest(target, digest):
     try:
         existing = inspect_digest(target)
     except subprocess.CalledProcessError as error:
-        if ": not found" not in error.output:
+        if not image_not_found(error, target):
             raise
         docker("create", "--tag", target, f"{IMAGE}@{digest}")
     else:

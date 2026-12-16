@@ -10,7 +10,9 @@ Mantén el nombre `posim` para que coincida con el manifiesto de repositorios.
 
 ## 2. Instalar ROS, Gazebo y las dependencias
 
-Lee primero `src/posim/extras/ros-lyrical-gz-jetty-install.sh`. El script configura repositorios, usa `sudo` y ejecuta `apt-get full-upgrade -y`. Se recomienda un entorno Ubuntu dedicado.
+Lee primero `src/posim/extras/ros-lyrical-gz-jetty-install.sh`.
+
+Utiliza un entorno de Ubuntu 26.04 dedicado. El script usa `sudo` para configurar como origen de paquetes la instantánea firmada de ROS 2 Lyrical del 5 de octubre de 2026. Si detecta un conflicto con un repositorio de ROS o paquetes incompatibles, utiliza un entorno nuevo o la [imagen de Docker](install-ubuntu-docker.md).
 
 {{CODE:install:1}}
 

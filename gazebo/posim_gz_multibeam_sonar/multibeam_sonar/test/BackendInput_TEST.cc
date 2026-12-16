@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "sonar_compute_backend.hh"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -19,6 +20,10 @@ int main(int argc, char ** argv)
     cv::Mat normal(4, 4, CV_32FC3, cv::Scalar(0, 0, 1));
     cv::Mat reflectivity(4, 4, CV_32FC1, cv::Scalar(1));
     gz::sensors::SonarComputeInput input;
+    if (input.blazingFlag || input.beamCorrectorSum != 1.0f || input.receiveGain != 1.0f)
+    {
+      throw std::runtime_error("unexpected sonar input defaults");
+    }
     input.depthImage = &depth;
     input.normalImage = &normal;
     input.reflectivityImage = &reflectivity;
@@ -30,7 +35,6 @@ int main(int argc, char ** argv)
     float correction[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
     float * rows[] = {correction[0], correction[1], correction[2], correction[3]};
     input.beamCorrector = rows;
-    input.beamCorrectorSum = 1;
     gz::sensors::SonarComputeOutput output;
     auto reject = [&](const char * description)
     {
@@ -82,6 +86,39 @@ int main(int argc, char ** argv)
     if (!(energy > 0))
     {
       throw std::runtime_error("valid return lost");
+    }
+    if (name == "cpu")
+    {
+      input.nRays = 22;
+      depth = cv::Mat(input.nRays, 4, CV_32FC1, cv::Scalar(0));
+      normal = cv::Mat(input.nRays, 4, CV_32FC3, cv::Scalar(0, 0, 1));
+      reflectivity = cv::Mat(input.nRays, 4, CV_32FC1, cv::Scalar(1));
+      for (int stride : {1, 10})
+      {
+        input.raySkips = stride;
+        for (int row : {0, 1, 9, 10, 20, 21})
+        {
+          depth.at<float>(row, 0) = 2;
+          if (!backend->Compute(input, output))
+          {
+            throw std::runtime_error("valid ray stride rejected");
+          }
+          const bool echo = std::any_of(
+            output.beamSpectrum.begin(), output.beamSpectrum.end(),
+            [](auto value) { return value != std::complex<float>{}; });
+          if (echo != (stride == 1 || row == 0 || row == 10 || row == 20))
+          {
+            throw std::runtime_error(
+              "wrong echo for row " + std::to_string(row) + " and stride " +
+              std::to_string(stride));
+          }
+          depth.at<float>(row, 0) = 0;
+        }
+      }
+      input.raySkips = 0;
+      reject("zero ray stride");
+      input.raySkips = -1;
+      reject("negative ray stride");
     }
     std::cout << "PASS: " << name << " rejects mismatched buffers and preserves strided input\n";
   }

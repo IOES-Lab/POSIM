@@ -5,9 +5,59 @@ versioned section and add the publication date when that version ships.
 
 ## Unreleased
 
-## 1.0.1 - Unreleased
+## 1.2.0 - Unreleased
 
-Release candidate; the publication date will be recorded when the release ships.
+[Release candidate notes and migration guide](docs/releases/v1.2.0.md).
+
+### Changed
+
+- Apply `sensorGain` to echo amplitude on CPU, WGPU and CUDA in the ray-grid
+  model and on WGPU in the second receive model. The default and both shipped
+  sonar models use unity gain.
+- Remove the whole-matrix normalization from beam correction in the ray-grid
+  model, leaving unit on-axis gain. The derived rise for the P900's 512-beam
+  fan is about 27.6 dB.
+- Apply the same periodic Hamming window to the CUDA and WGPU beam spectra in
+  the ray-grid model.
+- Require WGPU for a positive `receiveDirectivityBeamWidth`. CPU rejects the
+  setting during sensor load. CUDA rejects the model during initialization.
+  With `auto`, the sensor starts only if WGPU initializes successfully.
+
+### Fixed
+
+- Use the same cosine incidence law for CPU echo amplitude as WGPU and CUDA.
+- Respect `raySkips` in CPU ray-grid calculations. With the default stride of
+  10, CPU now samples rows 0, 10, 20 and so on, as CUDA and WGPU do.
+- Preserve the 1.0.1 C++ sonar input layout and the argument order at the
+  C++ and Rust boundary so existing clients pass the intended values.
+- Use the same signed ROS 2 Lyrical package snapshot for native Ubuntu,
+  WSL 2 and Docker installations. It supplies MAVROS 2.16.0 and RViz 15.2.6
+  for the bundled fixes.
+- Prevent a Fast DDS discovery deadlock in the Docker images when removing
+  timers while other callbacks are running.
+
+### Build and publication
+
+- Skip image builds for main-branch pushes that change only the website
+  or the root README files. Adding a label other than `release-candidate`
+  no longer cancels a running Docker check.
+- Keep Docker builds separate until publication. Check both architectures
+  against the same run and prevent conflicting writes to a commit tag.
+- Use `actions/upload-artifact@v7` for image test results and build receipts.
+
+### Migration
+
+- Replace `receiveBeamWidth` with `receiveDirectivityBeamWidth`, `receiveGain`
+  with `sensorGain`, and `blazingSonarImage` with the CUDA-only
+  `randomizeSpeckleNoise`. The previous names work in 1.2.0 with a warning and
+  will be removed in the release after 1.2.0. If an old and new name in the same
+  sensor have different parsed values, the sensor fails to load and the log
+  shows both values. Keep the new name and delete the old one.
+- Recalibrate thresholds that use raw sonar data or CSV logs. The display still
+  normalizes each frame to its maximum. The release notes give the derived
+  beam-count, CPU gain and incidence, and CUDA window terms.
+
+## 1.0.1 - 2026-11-14
 
 [Read the release notes](docs/releases/v1.0.1.md).
 

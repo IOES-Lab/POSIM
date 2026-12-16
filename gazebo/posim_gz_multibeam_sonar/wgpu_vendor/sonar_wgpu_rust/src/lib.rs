@@ -38,7 +38,6 @@ struct BackscatterParams {
 struct MatmulParams {
     n_beams: u32,
     n_freq: u32,
-    beam_corrector_sum: f32,
     n_outputs: u32,
 }
 
@@ -109,7 +108,7 @@ pub unsafe extern "C" fn sonar_wgpu_compute(
     attenuation: f32,
     sensor_gain: f32,
     bandwidth: f32,
-    beam_corrector_sum: f32,
+    _beam_corrector_sum: f32,
     area_scaler: f32,
     h_fov: f32,
     v_fov: f32,
@@ -133,7 +132,6 @@ pub unsafe extern "C" fn sonar_wgpu_compute(
         attenuation,
         sensor_gain,
         bandwidth,
-        beam_corrector_sum,
         area_scaler,
         h_fov,
         v_fov,
@@ -172,7 +170,7 @@ pub unsafe extern "C" fn sonar_wgpu_compute_v2(
     max_distance: f32,
     source_level: f32,
     attenuation: f32,
-    receive_gain: f32,
+    sensor_gain: f32,
     bandwidth: f32,
     frame_index: u64,
     seed: u64,
@@ -196,9 +194,8 @@ pub unsafe extern "C" fn sonar_wgpu_compute_v2(
         max_distance,
         source_level,
         attenuation,
-        receive_gain,
+        sensor_gain,
         bandwidth,
-        1.0,
         0.0,
         0.0,
         0.0,
@@ -227,7 +224,6 @@ unsafe fn compute_impl(
     attenuation: f32,
     sensor_gain: f32,
     bandwidth: f32,
-    beam_corrector_sum: f32,
     area_scaler: f32,
     h_fov: f32,
     v_fov: f32,
@@ -389,7 +385,6 @@ unsafe fn compute_impl(
     let mm_params = MatmulParams {
         n_beams,
         n_freq,
-        beam_corrector_sum,
         n_outputs,
     };
     let mm_param_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -820,7 +815,7 @@ mod input_length_tests {
                     10.0,
                     220.0,
                     0.0,
-                    0.02,
+                    1.0,
                     29900.0,
                     1.0,
                     1.0,
@@ -859,7 +854,7 @@ mod input_length_tests {
                     10.0,
                     220.0,
                     0.0,
-                    0.02,
+                    1.0,
                     29900.0,
                     1.0,
                     1.0,

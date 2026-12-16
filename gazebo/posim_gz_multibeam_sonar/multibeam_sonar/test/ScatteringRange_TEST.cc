@@ -50,7 +50,6 @@ double Energy(
   input.sensorGain = 1.;
   input.window = window;
   input.beamCorrector = rows;
-  input.beamCorrectorSum = 1.;
   input.elevation_angles = {-0.05f, 0.f, 0.05f};
   input.seed = 73;
   input.frameIndex = 20;

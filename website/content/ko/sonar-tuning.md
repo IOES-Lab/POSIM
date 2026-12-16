@@ -13,7 +13,20 @@
 | macOS Docker·RDP | CPU로 시작하세요. Linux 컨테이너는 Mac의 Metal 장치를 제공하지 않습니다. |
 | macOS 네이티브 | 별도로 준비한 네이티브 ROS·Gazebo 개발 환경에서 WGPU의 Metal 사용 가능. [macOS 설치 안내](install-macos.md)는 Docker·RDP 방식입니다. |
 
-`auto`는 CUDA → WGPU → CPU 순으로 선택합니다. 비교 실험에서는 `cpu`, `wgpu`, `cuda`를 직접 지정하세요. 지정한 백엔드를 사용할 수 없으면 센서 초기화가 중단됩니다. [선택값 표](sonar.md#compute-backend)를 참고하세요.
+기본 음선 격자 수신 모델에서 `auto`는 CUDA → WGPU → CPU 순으로 시도합니다. 비교 실험에서는 `cpu`, `wgpu`, `cuda`를 직접 지정하세요. 지정한 백엔드를 사용할 수 없으면 센서 초기화가 중단됩니다. [선택값 표](sonar.md#compute-backend)를 참고하세요.
+
+수신 빔 폭을 음선 격자와 별도로 설정하려면 `wgpu`를 선택하고 `<spec>`에 `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>`를 추가하세요. 이 예에서 전력 반치전폭은 0.02 라디안입니다. 시야는 대칭으로 유지하고 각 축의 폭은 180° 미만으로 설정하세요.
+
+빔 폭이 양수일 때는 다음 시작 로그로 결과를 확인하세요.
+
+| 백엔드 | 양의 빔 폭을 지정했을 때 |
+| --- | --- |
+| `cuda` | 두 번째 수신 모델을 거부하고 `CUDA backend requested but failed to initialize.`를 출력합니다. |
+| `auto` | WGPU 초기화에 성공하면 WGPU를 선택하고 `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`를 출력합니다. 실패하면 `No backend supports the configured readout.`를 출력하고 센서가 시작되지 않습니다. |
+| `wgpu` | WGPU를 사용할 수 없으면 물리 수신 모델 점검에 실패합니다. 로그에 `Physical readout probe failed`와 `WGPU backend requested but FAILED to initialize.`를 출력하고 센서가 시작되지 않습니다. |
+| `cpu` | 센서를 불러올 때 설정을 거부하고 `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.`를 출력합니다. |
+
+`cuda`, `auto`, `wgpu`에서 수신 모델을 초기화하지 못하면 센서는 `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).`를 출력합니다. `BACKEND`는 요청한 백엔드이고 `N`은 내부 주파수 표본 수입니다. 이어지는 메시지는 지원되는 그래픽 장치가 있는 시스템에서 `POSIM_SONAR_COMPUTE_BACKEND=wgpu`를 설정하거나 `receiveDirectivityBeamWidth`를 0으로 설정하라고 안내합니다. Gazebo는 실패한 센서를 제거하며 다른 센서와 시뮬레이션은 계속 실행합니다.
 
 ## 소나 패키지 빌드 {#build-the-sonar-packages}
 
@@ -43,7 +56,7 @@ Linux에서는 Gazebo를 실행할 환경 안에서 `vulkaninfo --summary`를 �
 | `WGPU_ADAPTER_NAME` | 이름에 지정한 문자열이 포함된 첫 장치를 선택합니다. 대소문자는 구분하지 않습니다. 드라이버·시작 출력에 표시된 이름을 사용하세요. |
 | `WGPU_POWER_PREF` | `high`, `low`, `none`. 장치 이름을 지정하지 않으면 기본값은 `high`입니다. |
 
-실행 전에 변수를 설정합니다. 장치 초기화는 프로세스 안에서 공유되므로 변경 후에는 시뮬레이션을 종료하고 다시 실행하세요. 그래픽 API는 [wgpu 프로젝트](https://github.com/gfx-rs/wgpu)를 참고하세요. 초기화나 자원 검사에 실패하면 출력된 장치와 제한값을 확인하고, `cpu`를 직접 선택하거나 센서 크기를 줄입니다.
+실행 전에 변수를 설정합니다. 장치 초기화는 프로세스 안에서 공유되므로 변경 후에는 시뮬레이션을 종료하고 다시 실행하세요. 그래픽 API는 [wgpu 프로젝트](https://github.com/gfx-rs/wgpu)를 참고하세요. 초기화나 자원 검사에 실패하면 출력된 장치와 제한값을 확인하세요. 센서 크기를 줄이거나 수신 빔 폭을 0으로 설정한 뒤 `cpu`를 선택하세요.
 
 ## CUDA를 사용할 때
 
@@ -87,9 +100,11 @@ Ctrl+C로 종료한 뒤 시뮬레이션 속도를 확인합니다.
 
 WGPU는 2의 거듭제곱이 아닌 경우에도 요청한 변환 길이를 유지하고 FFT 단계를 자동 선택합니다. 거리와 대역폭을 늘리면 메모리·계산량도 증가합니다. 기본 격자 모드에서는 CPU가 반사값을 가장 가까운 거리 셀에 배치하고 GPU는 주파수 영역에서 처리합니다. 백엔드를 비교할 때는 진폭과 거리 응답도 각각 측정하세요.
 
+센서를 향하는 표면의 경우 모든 백엔드가 반사 진폭 계산에 `√μ × cos θ × sensorGain`을 곱합니다. μ는 반사율(0.001)이고 θ는 표면 법선을 기준으로 잰 입사각입니다. 빔 패턴의 축상 이득은 1입니다.
+
 ## 반복 가능한 비교 기록
 
-렌더링이 안정된 뒤 측정합니다. 처리율 측정 중에는 `writeLog`와 `debugFlag`를 끄고, [소나 CSV](sonar.md)나 [ROS 데이터 기록](visualization.md)은 따로 수행하세요. `blazingSonarImage=false`는 난수 시드를 1234로 고정합니다.
+렌더링이 안정된 뒤 측정합니다. 처리율 측정 중에는 `writeLog`와 `debugFlag`를 끄고, [소나 CSV](sonar.md)나 [ROS 데이터 기록](visualization.md)은 따로 수행하세요. CUDA에서 `randomizeSpeckleNoise=false`로 설정하면 시드 1234로 스페클 패턴을 고정합니다. `true`이면 CUDA가 계산할 때마다 실제 시각을 초 단위로 읽어 시드를 정합니다. WGPU는 시드 12345의 Philox로 프레임마다 스페클을 새로 생성합니다. CPU는 고정 위상 패턴을 사용합니다. `randomizeSpeckleNoise=true`인 상태에서 CUDA 이외의 백엔드로 시작하면 `Only the CUDA backend uses randomizeSpeckleNoise.`를 출력합니다.
 
 SDF, POSIM 커밋, 백엔드·장치, 드라이버·툴킷 버전, 프레임 시간, 수신 빈도, 실시간 비율과 메모리 사용량을 보관합니다. 화면과 함께 원시 강도·거리 데이터도 비교하세요. 연구 모델 출처는 [인용 안내](citation.md)에 있습니다.
 
@@ -97,7 +112,7 @@ SDF, POSIM 커밋, 백엔드·장치, 드라이버·툴킷 버전, 프레임 시
 
 <figure><a href="{{ASSET_PREFIX}}media/notion/sonar-optimization-a26c9419.png"><img width="1049" height="554" src="{{ASSET_PREFIX}}media/notion/sonar-optimization-a26c9419.png" alt="소나 계산의 GPU 처리 단계" loading="lazy" decoding="async"></a><figcaption>소나 계산의 GPU 처리 단계</figcaption></figure>
 
-GPU 처리는 음선 합산, 빔 보정, FFT 단계로 구성됩니다. WGPU는 입력으로 받은 주파수 창 함수도 적용하지만 CUDA 경로는 이 창 함수를 적용하지 않습니다. 계산 시간과 메모리 전송 시간을 구분해서 측정하세요. 그림 출처: POSIM Notion Wiki.
+GPU 처리는 음선 합산, 빔 보정, FFT 단계로 구성됩니다. 음선 격자 수신 모델에서 WGPU와 CUDA는 빔 스펙트럼에 같은 주기형 해밍 창을 적용합니다. CPU는 이 창을 거리 셀 방향으로 적용합니다. 계산 시간과 메모리 전송 시간을 구분해서 측정하세요. 그림 출처: POSIM Notion Wiki.
 
 검증에 사용한 macOS용 Gazebo Sim 10.5 SDK에서는 소나만 있는 월드가 Ogre2 초기화 중 비정상 종료될 수 있습니다. 이 SDK를 사용할 때는 월드에 작은 기본 카메라를 추가하세요.
 

@@ -13,7 +13,20 @@ Utilisez les [terminaux POSIM préparés](terminals.md). Modifiez, compilez et e
 | Docker/RDP sous macOS | Commencez par CPU. Le conteneur Linux n'expose pas le périphérique Metal du Mac. |
 | macOS natif | WGPU peut utiliser Metal avec une chaîne ROS/Gazebo native préparée séparément ; le [guide macOS](install-macos.md) décrit Docker/RDP. |
 
-`auto` essaie CUDA → WGPU → CPU. Pour une comparaison contrôlée, choisissez explicitement `cpu`, `wgpu` ou `cuda`. Si ce choix est indisponible, le capteur ne s'initialise pas. Voir le [tableau des choix](sonar.md#compute-backend).
+Avec le modèle de réception par défaut, fondé sur la grille de rayons, `auto` essaie CUDA → WGPU → CPU. Pour une comparaison contrôlée, choisissez explicitement `cpu`, `wgpu` ou `cuda`. Si ce choix est indisponible, le capteur ne s'initialise pas. Voir le [tableau des choix](sonar.md#compute-backend).
+
+Pour régler la largeur de réception indépendamment de la grille de rayons, sélectionnez `wgpu` et ajoutez `<receiveDirectivityBeamWidth>0.02</receiveDirectivityBeamWidth>` dans `<spec>`. Cet exemple fixe la largeur totale à mi-puissance à 0,02 radian. Le champ doit rester symétrique et inférieur à 180° sur chaque axe.
+
+Pour une largeur positive, consultez les messages de démarrage ci-dessous.
+
+| Moteur | Comportement avec une largeur positive |
+| --- | --- |
+| `cuda` | Refuse le second modèle de réception et affiche `CUDA backend requested but failed to initialize.` |
+| `auto` | Sélectionne WGPU si son initialisation réussit et affiche `SUCCESS: Auto-selected WGPU backend (CUDA unavailable)`. Sinon, il affiche `No backend supports the configured readout.` et le capteur ne démarre pas. |
+| `wgpu` | Si WGPU est indisponible, le test du modèle physique échoue. Le journal affiche `Physical readout probe failed` et `WGPU backend requested but FAILED to initialize.` Le capteur ne démarre pas. |
+| `cpu` | Refuse le capteur au chargement et affiche `The CPU sonar backend requires receiveDirectivityBeamWidth to be unset or zero. Use WGPU or unset receiveDirectivityBeamWidth. To use WGPU, set POSIM_SONAR_COMPUTE_BACKEND=wgpu.` |
+
+Lorsque `cuda`, `auto` ou `wgpu` échoue à initialiser le modèle de réception, le capteur affiche `Sonar backend [BACKEND] cannot initialize the configured area-sinc-v1 readout (N frequencies).` Ici, `BACKEND` est le choix demandé et `N` le nombre interne d'échantillons fréquentiels. Le message suivant indique de définir `POSIM_SONAR_COMPUTE_BACKEND=wgpu` sur une machine équipée d'un adaptateur graphique compatible ou de régler `receiveDirectivityBeamWidth` sur 0. Gazebo retire le capteur en échec. Les autres capteurs et la simulation continuent de fonctionner.
 
 ## Compiler les paquets sonar {#build-the-sonar-packages}
 
@@ -43,7 +56,7 @@ Sous Linux, exécutez `vulkaninfo --summary` dans l'environnement de Gazebo, ave
 | `WGPU_ADAPTER_NAME` | Premier adaptateur dont le nom contient le texte, sans distinction de casse ; reprenez un nom affiché par le pilote ou au démarrage |
 | `WGPU_POWER_PREF` | `high`, `low` ou `none` ; `high` par défaut si aucun nom n'est donné |
 
-Définissez les variables avant le lancement. Arrêtez puis relancez la simulation après modification : l'initialisation est partagée dans le processus. Le projet [wgpu](https://github.com/gfx-rs/wgpu) décrit les API. En cas d'échec d'initialisation ou de contrôle des ressources, examinez l'adaptateur et ses limites, puis choisissez `cpu` ou réduisez les dimensions du capteur.
+Définissez les variables avant le lancement. Arrêtez puis relancez la simulation après modification : l'initialisation est partagée dans le processus. Le projet [wgpu](https://github.com/gfx-rs/wgpu) décrit les API. En cas d'échec d'initialisation ou de contrôle des ressources, examinez l'adaptateur et ses limites. Réduisez les dimensions du capteur ou réglez la largeur de réception sur 0 avant de choisir `cpu`.
 
 ## CUDA, en option
 
@@ -87,9 +100,11 @@ Le pas de distance vaut `soundSpeed / (2 × bandwidth)` ; la grille compte `ceil
 
 WGPU conserve la longueur demandée, même hors des puissances de deux, et choisit automatiquement les étapes FFT. Portée et bande passante plus grandes augmentent mémoire et calcul. Dans le mode de grille par défaut, CPU place les échos dans la cellule de distance la plus proche ; GPU travaille dans le domaine fréquentiel. Comparez aussi l'amplitude et la réponse en distance entre moteurs.
 
+Pour une surface orientée vers le capteur, tous les moteurs incluent le facteur `√μ × cos θ × sensorGain` dans le calcul de l'amplitude des échos. La réflectivité μ vaut 0,001 et l'angle d'incidence θ se mesure par rapport à la normale à la surface. Le diagramme de faisceau a un gain unitaire sur l'axe.
+
 ## Conserver un essai reproductible
 
-Laissez le rendu se stabiliser. Désactivez `writeLog` et `debugFlag` pour mesurer le débit ; enregistrez séparément en [CSV](sonar.md) ou avec [ROS](visualization.md). `blazingSonarImage=false` fixe la graine à 1234.
+Laissez le rendu se stabiliser. Désactivez `writeLog` et `debugFlag` pour mesurer le débit ; enregistrez séparément en [CSV](sonar.md) ou avec [ROS](visualization.md). Avec CUDA, `randomizeSpeckleNoise=false` fixe le motif de speckle en utilisant la graine 1234. Avec `true`, CUDA prend l'heure système à la seconde comme graine à chaque calcul. WGPU recalcule le speckle à chaque image avec Philox (graine 12345). Le moteur CPU utilise un motif de phase fixe. Si `randomizeSpeckleNoise=true` et que le moteur utilisé est autre que CUDA, le journal de démarrage affiche `Only the CUDA backend uses randomizeSpeckleNoise.`
 
 Conservez SDF, révision POSIM, moteur/adaptateur, versions pilote/toolkit, temps par image, fréquence reçue, facteur de temps réel et mémoire. Comparez les données brutes d'intensité/distance en plus des captures. Voir les [références du modèle](citation.md).
 
@@ -97,7 +112,7 @@ Conservez SDF, révision POSIM, moteur/adaptateur, versions pilote/toolkit, temp
 
 {{MEDIA:sonar-tuning}}
 
-Le traitement comprend la somme des rayons, la correction des faisceaux et la FFT. WGPU applique aussi la fenêtre fréquentielle fournie ; le chemin CUDA ne l’applique pas. Mesurez séparément calcul et transferts mémoire. Figure : POSIM Notion Wiki.
+Le traitement comprend la somme des rayons, la correction des faisceaux et la FFT. Avec le modèle de réception sur grille de rayons, WGPU et CUDA appliquent la même fenêtre périodique de Hamming au spectre de chaque faisceau. Le moteur CPU l'applique le long des cellules de distance. Mesurez séparément calcul et transferts mémoire. Figure : POSIM Notion Wiki.
 
 Avec le SDK macOS de Gazebo Sim 10.5 testé, les mondes dont le sonar est le seul capteur peuvent planter à l’initialisation d’Ogre2. Avec ce SDK, ajoutez une petite caméra intégrée au monde.
 

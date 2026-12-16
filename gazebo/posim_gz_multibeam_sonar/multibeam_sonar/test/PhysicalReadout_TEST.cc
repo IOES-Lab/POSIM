@@ -126,11 +126,19 @@ void Controls(ComputeBackend & backend)
   Scene scene(5, 3, 64, 4);
   scene.depth.setTo(0);
   scene.depth.at<float>(6, 2) = 5;  // last endpoint is selected despite stride 4
-  auto base = Compute(backend, scene.input);
-  const double energy = Energy(base);
+  scene.normal.at<cv::Vec3f>(6, 2) = {0, 0, 1};
+  const double energy = Energy(Compute(backend, scene.input));
   Require(energy > 0, "non-divisible endpoint lost");
+  scene.normal.at<cv::Vec3f>(6, 2) = {std::sqrt(.75f), 0, .5f};
+  const double ratio = Energy(Compute(backend, scene.input)) / energy;
+  Require(std::abs(ratio - .25) <= .0025, "physical 60-degree power ratio");
   scene.input.receiveGain = 2;
-  Require(std::abs(Energy(Compute(backend, scene.input)) / energy - 4) < .003, "receive gain");
+  const double doubledEnergy = Energy(Compute(backend, scene.input));
+  const double gainDb = 10 * std::log10(doubledEnergy / (ratio * energy));
+  Require(std::abs(doubledEnergy / (ratio * energy) - 4) < .003, "receive gain");
+  Require(std::abs(gainDb - 6.02) <= .01, "physical receiveGain dB");
+  std::cout << backend.Name() << " physical 60-degree power ratio: " << ratio
+            << ", doubled receiveGain: " << gainDb << " dB\n";
   scene.input.receiveGain = 1;
   scene.depth.setTo(0);
   scene.depth.at<float>(3, 2) = 5;
@@ -432,7 +440,7 @@ void IndependentRangeEndpoints(ComputeBackend & backend)
 void Selection(const std::string & name)
 {
   Scene prototype(17, 256, 64, 4);
-  Require(bool(CreateComputeBackend("cpu", prototype.input)), "physical CPU selection failed");
+  Require(!CreateComputeBackend("cpu", prototype.input), "unsupported physical CPU selected");
   Require(!CreateComputeBackend("cuda", prototype.input), "unsupported physical CUDA selected");
   auto bad = prototype.input;
   bad.nBeams = 17;
@@ -473,12 +481,29 @@ void PerspectiveInput(ComputeBackend & backend)
 }
 }  // namespace
 
+namespace
+{
+class PhysicalCpuReference : public ComputeBackend
+{
+public:
+  const char * Name() const override { return "cpu"; }
+
+  bool Initialize(const SonarComputeInput &) override { return true; }
+
+  bool Compute(const SonarComputeInput & input, SonarComputeOutput & output) override
+  {
+    return ComputePhysicalSonarCpu(input, output);
+  }
+};
+}  // namespace
+
 int main(int argc, char ** argv)
 {
   try
   {
     const std::string name = argc > 1 ? argv[1] : "cpu";
-    auto backend = CreateComputeBackend(name);
+    std::unique_ptr<ComputeBackend> backend =
+      name == "cpu" ? std::make_unique<PhysicalCpuReference>() : CreateComputeBackend(name);
     Require(backend && std::string(backend->Name()) == name, "requested backend unavailable");
     Require(backend->Initialize(SonarComputeInput{}), "initialization failed");
     Geometry();

@@ -20,9 +20,13 @@ Starte jeweils nur ein Beispiel. Ersetze `wgpu` durch `cpu`, `cuda` oder `auto`,
 
 Gazebo liefert die Szenengeometrie. Das Sonarmodell schätzt Oberflächennormalen, berechnet die akustische Rückstreuung, wendet die Empfangsantwort an und ordnet die Echos Entfernungszellen zu. Akustische Daten und Bild zeigen dieselbe Beobachtung. Nutze Rohdaten für die Analyse und bewahre Verstärkungs- und Anzeigeeinstellungen auf.
 
-Ein positiver Wert für `spec/receiveBeamWidth` aktiviert den physikalischen Modus. Er verwendet die gemessenen XYZ-Koordinaten einer Tiefenkamera, die den gesamten Sonarfächer erfasst. Geometrieabtastung, Empfangsrichtungen und Entfernungsausgaben sind unabhängig. Zellen mit Mittelpunkt im Fächer teilen dessen vollständigen Raumwinkel auf; ihre projizierten Oberflächen und die vorzeichenbehaftete Empfangsantwort bestimmen die Beiträge zu den Strahlen. Ein Hamming-Basisbandpuls mit fester Bandbreite und Spitzenwert eins verwendet ein längeres internes Berechnungsintervall als das veröffentlichte Entfernungsintervall. Der Ausgabeabstand ist `soundSpeed / (2 × bandwidth)`; die Berechnungslänge bestimmt nicht die Pulsverstärkung. Das interne Schutzintervall wird nicht ausgegeben und verändert diesen Abstand nicht.
+Liegt `spec/receiveDirectivityBeamWidth` über null und unter π Radiant, verwendet WGPU das zweite Empfangsmodell. Es nutzt die XYZ-Koordinaten einer Tiefenkamera, die den gesamten Sonarfächer erfasst. Geometrieabtastung, Empfangsrichtungen und Entfernungsausgaben sind unabhängig. Zellen mit Mittelpunkt im Fächer teilen dessen vollständigen Raumwinkel auf; ihre projizierten Oberflächen und die vorzeichenbehaftete Empfangsantwort bestimmen die Beiträge zu den Strahlen. Ein Hamming-Basisbandpuls mit fester Bandbreite und Spitzenwert eins verwendet ein längeres internes Berechnungsintervall als das veröffentlichte Entfernungsintervall. Der Ausgabeabstand ist `soundSpeed / (2 × bandwidth)`; die Berechnungslänge bestimmt nicht die Pulsverstärkung. Das interne Schutzintervall wird nicht ausgegeben und verändert diesen Abstand nicht.
 
-`ray/scan/horizontal/samples` legt die Geometriespalten fest, `ray/scan/vertical/rays` die Bildzeilen und `beams` die Empfangsrichtungen. Der physikalische Modus benötigt einen symmetrischen Fächer mit weniger als 180° je Achse. Entfernungsgrenzen sind radial; Pixel außerhalb des Fächers oder der Grenzen haben ungültige XYZ-Koordinaten in der organisierten Punktwolke. `spec/receiveBeamWidth` bezeichnet die volle Halbwertsbreite der Leistung in Radiant, `spec/receiveGain` die lineare Druckverstärkung (Standard: 1). Eine fehlende Breite oder der Wert null wählt das Standardraster. Der physikalische Modus unterstützt CPU und WGPU, nicht CUDA. Es gibt keine feste Grenze von 4096 Frequenzabtastwerten; große Raster unterliegen weiterhin den Ressourcenlimits des Backends und darstellbaren Dimensionen. Streukoeffizienten werden pro Bild und Geometriezelle erzeugt. Das Modell beschreibt Basisbandechos, ohne Trägerphasenausbreitung oder Amplitudenkalibrierung der Hardware.
+`ray/scan/horizontal/samples` legt die Geometriespalten fest, `ray/scan/vertical/rays` die Bildzeilen und `beams` die Empfangsrichtungen. Der physikalische Modus benötigt einen symmetrischen Fächer mit weniger als 180° je Achse. Entfernungsgrenzen sind radial; Pixel außerhalb des Fächers oder der Grenzen haben ungültige XYZ-Koordinaten in der organisierten Punktwolke.
+
+`receiveDirectivityBeamWidth` gibt die volle Halbwertsbreite der Leistung an. Der Wert muss endlich sein und unabhängig von der Scaneinstellung `degrees` im Bereich `[0, π)` Radiant liegen. Bei negativen Werten, π oder größeren Werten kann der Sensor nicht geladen werden. Ohne Angabe oder bei null gilt der Abstand des Strahlenrasters. In diesem Modus übernimmt `samples` standardmäßig den Wert von `beams`. Beide Werte müssen übereinstimmen. Das CPU-Backend weist eine positive Breite beim Laden des Sensors zurück.
+
+Es gibt keine feste Grenze von 4096 Frequenzabtastwerten; große Raster unterliegen weiterhin den Ressourcenlimits des Backends und darstellbaren Dimensionen. Streukoeffizienten werden pro Bild und Geometriezelle erzeugt. Das Modell beschreibt Basisbandechos, ohne Trägerphasenausbreitung oder Amplitudenkalibrierung der Hardware.
 
 ## Ausgaben prüfen
 
@@ -58,8 +62,9 @@ Das Beispiel fordert 512 horizontale Strahlen über etwa 130°, 300 vertikale Ab
 | `sourceLevel` | Quellpegel, dB | 220 | 220 |
 | `maxDistance` | Verarbeitungsreichweite, m; an die Strahlreichweite anpassen | 60 | 10 |
 | `raySkips` | Vertikale Abtastschrittweite; positive ganze Zahl | 10 | 10 |
-| `sensorGain` | Verstärkung der Echoamplitude im CPU-Standardraster; im physikalischen Modus und von WGPU/CUDA nicht verwendet | 0.02 | 0.02 |
-| `blazingSonarImage` | Zufallsstartwert aus der tatsächlichen Uhrzeit; bei `false` fest 1234 | false | true |
+| `sensorGain` | Endlicher, nichtnegativer linearer Faktor für die Echoamplitude in allen unterstützten Backends und Empfangsmodellen | 1 | 1 |
+| `receiveDirectivityBeamWidth` | Volle Halbwertsbreite der Leistung in Radiant. Bei null gilt der Abstand des Strahlenrasters. Werte zwischen 0 und π wählen das oben beschriebene WGPU-Empfangsmodell. | 0 | Nicht gesetzt |
+| `randomizeSpeckleNoise` | Nur CUDA. Bei `false` bleibt das Specklemuster mit Startwert 1234 fest. Bei `true` liefert die Systemzeit den Startwert. | false | true |
 | `pointCloudTopicName` | Suffix des Gazebo-Punktwolken-Topics | `point_cloud` | Gleich |
 | `sonarImageRawTopicName` | Suffix des ROS-Topics für Rohdaten | `sonar_image_raw` | Gleich |
 | `sonarImageTopicName` | Suffix des ROS-Bild-Topics | `sonar_image` | Gleich |
@@ -68,6 +73,8 @@ Das Beispiel fordert 512 horizontale Strahlen über etwa 130°, 300 vertikale Ab
 | `writeFrameInterval` | Bilder zwischen zwei Schreibvorgängen; positive ganze Zahl | 10 | 5 |
 | `debugFlag` | Diagnoseausgaben auf der Konsole | false | false |
 | `plotScaler` | Wird eingelesen und ausgegeben, wirkt aber nicht auf die Bilderzeugung | 10 | Nicht gesetzt |
+
+Die mitgelieferten Sonarmodelle BlueView P900 und BlueROV2 Heavy verwenden `sensorGain=1`. Eine Verdopplung von `sensorGain` verdoppelt die Rohechoamplitude. Der Pegel steigt dabei um etwa 6,02 dB. Die Anzeige umfasst die 60 dB unterhalb des Maximums des jeweiligen Bildes. Das ROS-Rohdatentopic liefert den unnormierten Pegel `20 × log10(|return|)` in dB. Die CSV-Protokolle enthalten die komplexen Echos.
 
 ### Topics und Koordinatensysteme
 
@@ -83,15 +90,15 @@ Behalten Sie die vollständigen Blöcke `<ray>` und `<spec>` bei: Die Standardwe
 
 ### Vergleichbare Messungen
 
-Lassen Sie die Aufzeichnung bei Durchsatzmessungen ausgeschaltet, sofern sie nicht selbst zum Versuch gehört. Nutzen Sie die Anleitung [Sonar konfigurieren und abstimmen](sonar-tuning.md) und halten Sie für Vergleiche die akustischen Parameter sowie `blazingSonarImage` fest.
+Lassen Sie die Aufzeichnung bei Durchsatzmessungen ausgeschaltet, sofern sie nicht selbst zum Versuch gehört. Nutzen Sie die Anleitung [Sonar konfigurieren und abstimmen](sonar-tuning.md) und halten Sie für Vergleiche die akustischen Parameter sowie `randomizeSpeckleNoise` fest.
 
 ### Rechenbackend {#compute-backend}
 
 | Auswahl | Verhalten |
 | --- | --- |
-| `auto` | Versucht CUDA, danach WGPU, dann CPU; Standardeinstellung |
+| `auto` | Standardeinstellung. Versucht beim Strahlenraster zuerst CUDA, dann WGPU und schließlich CPU. Bei positiver Breite kann nur WGPU starten. |
 | `wgpu` | Nutzt einen geeigneten Vulkan-/Metal-Adapter; ohne ihn schlägt die Sensorinitialisierung fehl |
-| `cuda` | Benötigt eine NVIDIA-GPU und das gebaute, installierte CUDA-Backend; andernfalls schlägt die Initialisierung fehl |
+| `cuda` | Benötigt eine NVIDIA-GPU und das gebaute, installierte CUDA-Backend. Bei positiver Breite schlägt die Initialisierung fehl. |
 | `cpu` | Berechnet Schallreflexionen auf der CPU; Gazebo benötigt weiterhin einen Renderer |
 
 Der gesonderte Launch akzeptiert `compute_backend`. Andere Launches lesen `POSIM_SONAR_COMPUTE_BACKEND`. Prüfe beim Start die Zeile `Using sonar compute backend:`. [Sonar konfigurieren und abstimmen](sonar-tuning.md) erläutert Adapterwahl, Voraussetzungen und numerische Unterschiede.

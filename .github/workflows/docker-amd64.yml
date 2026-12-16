@@ -29,23 +29,84 @@ on:
 
 env:
   IMAGE_NAME: ioeslab/posim
+  STAGE_TAG: stage-${{ github.run_id }}-${{ github.run_attempt }}
 
 permissions:
   contents: read
   actions: read
 
+# Ignored labels and documentation pushes must not displace an active build.
+# Public runs share a group only when the final tag is known.
 concurrency:
   group: >-
-    ${{ github.event_name == 'pull_request' &&
+    ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' &&
+    github.event.label.name != 'release-candidate' &&
+    format('posim-images-label-{0}', github.run_id) ||
+    github.event_name == 'pull_request' &&
     format('posim-images-pr-{0}', github.event.pull_request.number) ||
     (github.event_name == 'workflow_dispatch' && inputs.source_branch != 'main' &&
-    format('posim-images-review-{0}', inputs.source_branch)) || 'posim-images-public' }}
+    format('posim-images-review-{0}', inputs.source_branch)) ||
+    format('posim-images-public-{0}', github.run_id) }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    # Do not use push.paths-ignore: GitHub path filters inspect at most 300 files.
+    # Read the complete before..after tree diff, including deletions and both
+    # sides of renames. Unknown paths or unavailable history require a build.
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify documentation-only pushes
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        shell: python
+        run: |
+          import os
+          import re
+          import subprocess
+
+          def docs_path(path):
+              # website is excluded from both image contexts by .dockerignore.
+              # Root README editions are documentation, not executable inputs.
+              return path.startswith(b"website/") or bool(re.fullmatch(
+                  rb"README(?:\.(?:de|es|fr|it|ja|ko|zh))?\.md", path))
+
+          docs_only = False
+          if os.environ["EVENT_NAME"] == "push":
+              before = os.environ.get("BEFORE_SHA", "")
+              after = os.environ.get("AFTER_SHA", "")
+              if all(re.fullmatch(r"[0-9a-f]{40}", sha) and
+                     sha != "0" * 40 for sha in (before, after)):
+                  try:
+                      # --no-renames makes a cross-boundary rename two paths.
+                      changed = subprocess.check_output([
+                          "git", "diff", "--no-renames", "--name-only", "-z",
+                          before, after, "--"], stderr=subprocess.DEVNULL)
+                      paths = [p for p in changed.split(b"\0") if p]
+                      docs_only = bool(paths) and all(map(docs_path, paths))
+                  except (OSError, subprocess.CalledProcessError):
+                      pass
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"docs_only={str(docs_only).lower()}\n")
+          print("Documentation-only push: image build and publication skipped."
+                if docs_only else "Image workflow retained (non-doc or unknown change).")
+
   revision:
+    needs: changes
+    # A failed classifier must never silently suppress an image build.
     # Keep full image builds limited to branches in this repository.
     if: >-
+      always() && !cancelled() && needs.changes.outputs.docs_only != 'true' &&
       vars.POSIM_ENABLE_DOCKER_CI == 'true' &&
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository) &&
@@ -150,7 +211,7 @@ jobs:
           platforms: linux/${{ matrix.arch }}
           add-hosts: ${{ steps.ubuntu-mirrors.outputs.hosts }}
           load: true
-          tags: ${{ env.IMAGE_NAME }}:${{ needs.revision.outputs.tag }}-${{ matrix.arch }}
+          tags: ${{ env.IMAGE_NAME }}:${{ env.STAGE_TAG }}-${{ matrix.arch }}
           labels: |
             org.opencontainers.image.source=https://github.com/IOES-Lab/POSIM
             org.opencontainers.image.revision=${{ needs.revision.outputs.sha }}
@@ -160,7 +221,7 @@ jobs:
       - name: Test the installed image
         timeout-minutes: 15
         env:
-          IMAGE_TAG: ${{ needs.revision.outputs.tag }}-${{ matrix.arch }}
+          IMAGE_TAG: ${{ env.STAGE_TAG }}-${{ matrix.arch }}
           TEST_CONTAINER: >-
             posim-test-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.arch }}
         run: |
@@ -179,7 +240,7 @@ jobs:
             --entrypoint bash "$IMAGE_NAME:$IMAGE_TAG" -s < .docker/test-image.sh
       - name: Preserve image test results
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: image-tests-${{ matrix.arch }}-${{ github.run_attempt }}
           path: >-
@@ -195,7 +256,7 @@ jobs:
           platforms: linux/${{ matrix.arch }}
           add-hosts: ${{ steps.ubuntu-mirrors.outputs.hosts }}
           push: true
-          tags: ${{ env.IMAGE_NAME }}:${{ needs.revision.outputs.tag }}-${{ matrix.arch }}
+          tags: ${{ env.IMAGE_NAME }}:${{ env.STAGE_TAG }}-${{ matrix.arch }}
           labels: |
             org.opencontainers.image.source=https://github.com/IOES-Lab/POSIM
             org.opencontainers.image.revision=${{ needs.revision.outputs.sha }}
@@ -205,13 +266,16 @@ jobs:
       - name: Remove the loaded test image
         if: always()
         env:
-          IMAGE_TAG: ${{ needs.revision.outputs.tag }}-${{ matrix.arch }}
+          IMAGE_TAG: ${{ env.STAGE_TAG }}-${{ matrix.arch }}
         run: docker image rm "$IMAGE_NAME:$IMAGE_TAG" || true
 
   publish:
     needs: [revision, build]
+    concurrency:
+      group: posim-images-publish-${{ needs.revision.outputs.tag }}
+      cancel-in-progress: false
     if: >-
-      always() && needs.revision.result == 'success' &&
+      always() && !cancelled() && needs.revision.result == 'success' &&
       needs.revision.outputs.publish == 'true' &&
       (needs.build.result == 'success' ||
        (needs.build.result == 'skipped' && needs.revision.outputs.reuse == 'true'))
@@ -226,37 +290,9 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Publish the complete multi-platform image
+      - name: Verify the tested image, publish its digest and record the receipt
         env:
-          IMAGE_TAG: ${{ needs.revision.outputs.tag }}
           REUSE_DIGEST: ${{ needs.revision.outputs.digest }}
-        run: |
-          if [[ -n "$REUSE_DIGEST" ]]; then
-            if existing="$(docker buildx imagetools inspect "$IMAGE_NAME:$IMAGE_TAG" \
-              --format '{{.Manifest.Digest}}' 2>&1)"; then
-              if [[ "$existing" != "$REUSE_DIGEST" ]]; then
-                echo "Commit image already points to a different digest" >&2
-                exit 1
-              fi
-            elif [[ "$existing" == *": not found" ]]; then
-              docker buildx imagetools create --tag "$IMAGE_NAME:$IMAGE_TAG" "$IMAGE_NAME@$REUSE_DIGEST"
-            else
-              echo "$existing" >&2
-              exit 1
-            fi
-            actual="$(docker buildx imagetools inspect "$IMAGE_NAME:$IMAGE_TAG" \
-              --format '{{.Manifest.Digest}}')"
-            if [[ "$actual" != "$REUSE_DIGEST" ]]; then
-              echo "Reused image digest changed during promotion" >&2
-              exit 1
-            fi
-          else
-            docker buildx imagetools create --tag "$IMAGE_NAME:$IMAGE_TAG" \
-              "$IMAGE_NAME:$IMAGE_TAG-amd64" "$IMAGE_NAME:$IMAGE_TAG-arm64"
-          fi
-          docker buildx imagetools inspect "$IMAGE_NAME:$IMAGE_TAG"
-      - name: Record the tested image and its build provenance
-        env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.revision.outputs.sha }}
           SOURCE_TREE: ${{ needs.revision.outputs.tree }}
@@ -264,10 +300,10 @@ jobs:
           PUBLICATION_KIND: ${{ needs.revision.outputs.kind }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          python3 extras/release/reuse_image.py record --sha "$SOURCE_SHA" \
+          python3 extras/release/reuse_image.py publish --sha "$SOURCE_SHA" \
             --tree "$SOURCE_TREE" --tag "$IMAGE_TAG" --kind "$PUBLICATION_KIND" \
-            --output "$RUNNER_TEMP/image-receipt.json"
-      - uses: actions/upload-artifact@v6
+            --reuse-digest "$REUSE_DIGEST" --output "$RUNNER_TEMP/image-receipt.json"
+      - uses: actions/upload-artifact@v7
         with:
           name: posim-image-receipt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/image-receipt.json

@@ -3,8 +3,10 @@
 Keep one release-note file per version. The root [changelog](../../CHANGELOG.md)
 records the history in reverse chronological order.
 
-- [1.0.1 release candidate](v1.0.1.md): RDP runtime paths, dynamic geometry,
-  native installation and Docker publication corrections. Not yet published.
+- [1.2.0 release candidate](v1.2.0.md) covers multibeam sonar calibration,
+  native installation, Fast DDS timers and Docker publication.
+- [1.0.1](v1.0.1.md) fixed RDP runtime paths, dynamic geometry, native
+  installation and Docker publication.
 - [1.0.0](v1.0.0.md): first stable release.
 
 ## Prepare a release
@@ -100,9 +102,21 @@ release checks on its new commit. Repeated completion events reuse the same
 PR. A closed follow-up stays closed, and an existing open candidate prevents
 another candidate for the same version.
 
-For a transient CI failure, rerun the failed CI job. If it succeeds, the original
-commit can proceed to publication; close the unused follow-up PR. Once a newer
-candidate is merged, old completion events cannot publish the older attempt.
+For a transient Docker build or test failure, choose **Re-run all jobs**.
+Both architectures must come from the same run attempt. A retry of just one
+architecture cannot supply both images for that attempt.
+
+If publication stopped after writing a commit tag, inspect its digest and
+both architecture labels before retrying. When the job reused the verified
+candidate digest and the tag matches, rerun the publish job with that digest.
+For a fresh build, a new attempt may produce a different digest. Keep the
+existing tag intact and use the recovery PR to qualify a new commit if the
+original workflow cannot finish.
+
+For other transient CI failures, rerun the failed job. Once all checks pass,
+the original commit can proceed to publication. Close the unused follow-up PR.
+Once a newer candidate is merged, old completion events cannot publish the
+older attempt.
 
 If Docker tagging or GitHub publication fails after CI passed, rerun
 **Publish merged release candidate** from `main`, supplying the original full

@@ -10,7 +10,9 @@ Mantieni il nome della directory `posim`: viene usato dal manifesto dei reposito
 
 ## 2. Installare lo stack software
 
-Leggi prima `src/posim/extras/ros-lyrical-gz-jetty-install.sh`. Lo script configura repository, usa `sudo` ed esegue `apt-get full-upgrade -y`. È consigliato un ambiente Ubuntu dedicato.
+Leggi prima `src/posim/extras/ros-lyrical-gz-jetty-install.sh`.
+
+Usa un ambiente Ubuntu 26.04 dedicato. Lo script usa `sudo` per configurare come origine dei pacchetti lo snapshot firmato di ROS 2 Lyrical del 5 ottobre 2026. Se segnala un conflitto con un repository ROS o pacchetti incompatibili, usa un nuovo ambiente o l’[immagine Docker](install-ubuntu-docker.md).
 
 {{CODE:install:1}}
 

@@ -136,8 +136,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   // Preserve the projected angular-cell footprint used by the CPU/CUDA model.
   // The footprint is r^2 * solid_angle; PR34's float summation remains below.
   let target_area_sqrt = d * sqrt(params.area_scaler);
-  // let amp_scale = source_term * propagation * lambert_sqrt * target_area_sqrt * params.sensor_gain;
-  let amp_scale = source_term * propagation * lambert_sqrt * target_area_sqrt;
+  let amp_scale = source_term * propagation * lambert_sqrt * target_area_sqrt * params.sensor_gain;
 
   let subsequence = beam * params.n_rays + actual_ray;
   let xi = philox_normal4(params.seed_lo, params.seed_hi, params.frame_lo, params.frame_hi, subsequence);

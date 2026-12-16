@@ -10,7 +10,9 @@ Ubuntu 26.04でPOSIMをビルドします。Ubuntuのターミナルを開き、
 
 ## 2. ソフトウェアをインストールする
 
-先に`src/posim/extras/ros-lyrical-gz-jetty-install.sh`を確認してください。パッケージリポジトリを設定し、`sudo`と`apt-get full-upgrade -y`を実行するため、専用のUbuntu環境を推奨します。
+先に`src/posim/extras/ros-lyrical-gz-jetty-install.sh`を確認してください。
+
+Ubuntu 26.04 の専用環境を推奨します。スクリプトは `sudo` を使って、2026-10-05 時点の署名付き ROS 2 Lyrical スナップショットをパッケージの取得元に設定します。既存の ROS リポジトリとの競合やパッケージの互換性に関するエラーが出た場合は、新しい環境か [Docker イメージ](install-ubuntu-docker.md)を使ってください。
 
 {{CODE:install:1}}
 

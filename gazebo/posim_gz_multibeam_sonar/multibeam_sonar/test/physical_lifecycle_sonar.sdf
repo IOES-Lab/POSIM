@@ -31,8 +31,7 @@
             </range>
           </ray>
           <spec>
-            <receiveBeamWidth>0.08</receiveBeamWidth>
-            <receiveGain>1</receiveGain>
+            <receiveDirectivityBeamWidth>0.08</receiveDirectivityBeamWidth>
             <verticalFOV>12</verticalFOV>
             <sonarFreq>900e3</sonarFreq>
             <bandwidth>3200</bandwidth>
@@ -40,8 +39,8 @@
             <sourceLevel>220</sourceLevel>
             <maxDistance>15</maxDistance>
             <raySkips>1</raySkips>
-            <sensorGain>0.02</sensorGain>
-            <blazingSonarImage>true</blazingSonarImage>
+            <sensorGain>1</sensorGain>
+            <randomizeSpeckleNoise>true</randomizeSpeckleNoise>
             <writeLog>false</writeLog>
             <debugFlag>false</debugFlag>
             <writeFrameInterval>5</writeFrameInterval>

@@ -249,9 +249,8 @@ bool WgpuComputeBackend::Compute(const SonarComputeInput & input, SonarComputeOu
     static_cast<uint32_t>(nFreq), static_cast<uint32_t>(std::max(0, input.raySkips)),
     static_cast<float>(input.soundSpeed), static_cast<float>(input.maxDistance),
     static_cast<float>(input.sourceLevel), static_cast<float>(input.attenuation), input.sensorGain,
-    static_cast<float>(input.bandwidth), input.beamCorrectorSum, area_scaler,
-    static_cast<float>(input.hFOV), static_cast<float>(input.vFOV), input.frameIndex, input.seed,
-    input.debugFlag);
+    static_cast<float>(input.bandwidth), 1.0f, area_scaler, static_cast<float>(input.hFOV),
+    static_cast<float>(input.vFOV), input.frameIndex, input.seed, input.debugFlag);
 
   if (!result)
   {

@@ -101,18 +101,14 @@ EXPOSE 22/tcp
 
 # --- ROS 2 Lyrical + Gazebo Jetty ---
 ARG ROS_DISTRO="lyrical"
-ARG ROS_APT_SOURCE_VERSION="1.3.0"
 ENV GZ_VERSION=jetty
 
 RUN apt update && apt full-upgrade -y && apt autoremove -y
 
-# Gazebo Jetty is vendored by ros-lyrical-ros-gz on apt already — no separate Gazebo source build
-# Pin the bootstrap package to avoid unauthenticated GitHub API rate limits.
-RUN curl --fail --show-error --location --retry 5 --retry-delay 2 \
-      -o /tmp/ros2-apt-source.deb \
-      "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release && echo ${UBUNTU_CODENAME:-${VERSION_CODENAME}})_all.deb" && \
-    dpkg -i /tmp/ros2-apt-source.deb && \
-    apt update && \
+# Use the same signed ROS package set as the AMD64 image.
+RUN dpkg-divert --local --rename --add --divert /usr/share/ros2.sources.distrib /etc/apt/sources.list.d/ros2.sources
+COPY .docker/ros-snapshot.sources /etc/apt/sources.list.d/ros2.sources
+RUN apt update && \
     apt install -y --no-install-recommends \
       ros-${ROS_DISTRO}-desktop ros-${ROS_DISTRO}-ros-gz \
       ros-${ROS_DISTRO}-image-view \

@@ -171,7 +171,7 @@
             <sourceLevel>220</sourceLevel>
             <maxDistance>10</maxDistance>
             <raySkips>10</raySkips>
-            <sensorGain>0.02</sensorGain>
+            <sensorGain>1</sensorGain>
             <writeLog>true</writeLog>
             <debugFlag>true</debugFlag>
             <writeFrameInterval>5</writeFrameInterval>

@@ -445,7 +445,9 @@ class ImageTests(unittest.TestCase):
     @patch.object(image, "docker")
     def test_promote_reuses_digest_without_building(self, docker, source):
         docker.side_effect = [
-            subprocess.CalledProcessError(1, "docker", "image: not found"),
+            subprocess.CalledProcessError(
+                1, "docker", "ERROR: docker.io/ioeslab/posim:1.0.1: not found"
+            ),
             "",
             DIGEST,
         ]
@@ -467,12 +469,24 @@ class ImageTests(unittest.TestCase):
         for result in (
             "sha256:" + "d" * 64,
             subprocess.CalledProcessError(1, "docker", "unauthorized"),
+            subprocess.CalledProcessError(1, "docker", "token endpoint: not found"),
         ):
             docker.reset_mock()
-            docker.side_effect = [result]
+            docker.side_effect = [result, "", DIGEST]
             with self.assertRaises((ValueError, subprocess.CalledProcessError)):
                 image.promote(VERSION, SHA)
             self.assertEqual(docker.call_count, 1)
+
+    @patch.object(image, "source_digest", return_value=DIGEST)
+    @patch.object(image, "docker")
+    def test_promoted_digest_must_survive_readback(self, docker, source):
+        docker.side_effect = [
+            subprocess.CalledProcessError(1, "docker", "ERROR: ioeslab/posim:1.0.1: not found"),
+            "",
+            "sha256:" + "e" * 64,
+        ]
+        with self.assertRaises(ValueError):
+            image.promote(VERSION, SHA)
 
 
 class RepositoryTests(unittest.TestCase):

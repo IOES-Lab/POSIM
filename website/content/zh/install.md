@@ -10,7 +10,9 @@
 
 ## 2. 安装软件栈
 
-先阅读`src/posim/extras/ros-lyrical-gz-jetty-install.sh`。脚本会配置软件仓库、使用`sudo`并执行`apt-get full-upgrade -y`，因此推荐使用专用的Ubuntu环境。
+先阅读`src/posim/extras/ros-lyrical-gz-jetty-install.sh`。
+
+建议使用独立的 Ubuntu 26.04 环境。脚本通过 `sudo` 将软件源设为 2026-10-05 的 ROS 2 Lyrical 签名快照。如果脚本提示现有 ROS 软件源冲突或已安装的软件包不兼容，请使用全新的环境或 [Docker 镜像](install-ubuntu-docker.md)。
 
 {{CODE:install:1}}
 
