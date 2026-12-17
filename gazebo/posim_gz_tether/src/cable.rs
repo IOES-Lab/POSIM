@@ -1,7 +1,7 @@
 // Copyright 2026 POSIM contributors
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::{Config, Cylinder, V};
+use crate::{mesh::Mesh, Config, Cylinder, V};
 
 pub const ZERO: V = [0.; 3];
 pub fn sub(a: V, b: V) -> V {
@@ -48,6 +48,7 @@ pub struct Load {
 }
 
 pub struct Cable {
+    pub mesh: Option<Mesh>,
     pub x: Vec<V>,
     v: Vec<V>,
     edges: Vec<Edge>,
@@ -135,6 +136,7 @@ impl Cable {
             ..Edge::default()
         };
         Ok(Self {
+            mesh: None,
             x,
             v: vec![ZERO; n + 1],
             edges: vec![edge; n],
@@ -175,7 +177,17 @@ impl Cable {
         self.edges[0].rest += delta;
         self.length = length;
         if delta < 0. {
-            while self.edges.len() > 1 && self.edges[0].rest < 0.45 * c.spacing {
+            while self.edges.len() > 1 {
+                // A locally refined span must not be merged and re-split
+                // on every reel step. Preserve its position and momentum.
+                let pitch = if self.mesh.is_some() {
+                    self.edges[1].rest.min(c.spacing)
+                } else {
+                    c.spacing
+                };
+                if self.edges[0].rest >= 0.45 * pitch {
+                    break;
+                }
                 let old = self.edges.remove(0);
                 self.edges[0].rest += old.rest;
                 self.x.remove(1);
@@ -186,17 +198,26 @@ impl Cable {
                 self.split(0, 1. - c.spacing / self.edges[0].rest, c);
             }
         }
-        if posts.is_empty() {
+        if posts.is_empty() && self.mesh.is_none() {
             return;
         }
         let mut i = 0;
         while i < self.edges.len() {
             let rest = self.edges[i].rest;
-            if posts.iter().any(|p| {
-                rest > 0.4 * p.radius
-                    && p.nearest(self.x[i], self.x[i + 1])
-                        .is_some_and(|(_, r)| mag(r) < p.radius + rest * 0.75)
-            }) {
+            // At most three halvings of a nominal span near a mesh. A
+            // physical lower bound keeps bending stable near fine triangles.
+            let refine = rest > (0.125 * c.spacing).max(0.25).max(16. * c.diameter)
+                && self
+                    .mesh
+                    .as_ref()
+                    .is_some_and(|m| m.nearest(self.x[i], self.x[i + 1], rest * 0.5).is_some());
+            if refine
+                || posts.iter().any(|p| {
+                    rest > 0.4 * p.radius
+                        && p.nearest(self.x[i], self.x[i + 1])
+                            .is_some_and(|(_, r)| mag(r) < p.radius + rest * 0.75)
+                })
+            {
                 self.split(i, 0.5, c);
             } else {
                 i += 1
@@ -325,32 +346,53 @@ impl Cable {
         }
     }
 
+    fn project(&mut self, c: &Config, i: usize, f: f64, r: V, depth: f64) {
+        let wa = (1. - f) * self.weights[i];
+        let wb = f * self.weights[i + 1];
+        let w = (1. - f) * wa + f * wb;
+        if w < 1e-12 {
+            return;
+        }
+        let normal = unit(r);
+        let shift = sub(
+            lerp(self.x[i], self.x[i + 1], f),
+            lerp(self.previous[i], self.previous[i + 1], f),
+        );
+        let slip = sub(shift, scale(normal, dot(shift, normal)));
+        let friction = scale(slip, (c.friction * depth / mag(slip).max(1e-15)).min(1.));
+        let impulse = sub(scale(normal, depth), friction);
+        self.x[i] = add(self.x[i], scale(impulse, wa / w));
+        self.x[i + 1] = add(self.x[i + 1], scale(impulse, wb / w));
+    }
+
     fn contact(&mut self, c: &Config, post: &Cylinder) {
         for i in 0..self.edges.len() {
-            let Some((f, r)) = post.nearest(self.x[i], self.x[i + 1]) else {
-                continue;
-            };
-            let depth = post.radius + 0.5 * c.diameter - mag(r);
-            if depth <= 0. {
-                continue;
+            if let Some((f, r)) = post.nearest(self.x[i], self.x[i + 1]) {
+                let depth = post.radius + 0.5 * c.diameter - mag(r);
+                if depth > 0. {
+                    self.project(c, i, f, r, depth);
+                }
             }
-            let wa = (1. - f) * self.weights[i];
-            let wb = f * self.weights[i + 1];
-            let w = (1. - f) * wa + f * wb;
-            if w < 1e-12 {
-                continue;
-            }
-            let normal = unit(r);
-            let shift = sub(
-                lerp(self.x[i], self.x[i + 1], f),
-                lerp(self.previous[i], self.previous[i + 1], f),
-            );
-            let slip = sub(shift, scale(normal, dot(shift, normal)));
-            let friction = scale(slip, (c.friction * depth / mag(slip).max(1e-15)).min(1.));
-            let impulse = sub(scale(normal, depth), friction);
-            self.x[i] = add(self.x[i], scale(impulse, wa / w));
-            self.x[i + 1] = add(self.x[i + 1], scale(impulse, wb / w));
         }
+    }
+
+    fn mesh_contact(&mut self, c: &Config) -> bool {
+        let radius = c.diameter * 0.5;
+        for i in 0..self.edges.len() {
+            let Some(mesh) = &self.mesh else {
+                return true;
+            };
+            if let Some(hit) = mesh.nearest(self.x[i], self.x[i + 1], radius) {
+                let dist = mag(hit.offset);
+                // A crossing has no unique separation normal. Stop
+                // rather than projecting onto an arbitrary side.
+                if dist < 1e-10 {
+                    return false;
+                }
+                self.project(c, i, hit.fraction, hit.offset, radius - dist);
+            }
+        }
+        true
     }
 
     pub fn advance(
@@ -362,8 +404,20 @@ impl Cable {
         posts: &[Cylinder],
         dt: f64,
     ) -> Load {
+        let crossing = || Load {
+            clearance: -0.5 * c.diameter,
+            contacts: 1,
+            ..Load::default()
+        };
         let paid = length - self.length;
         self.remesh(length, c, posts);
+        if self.mesh.as_ref().is_some_and(|m| {
+            self.x
+                .windows(2)
+                .any(|ab| m.nearest(ab[0], ab[1], 1e-10).is_some())
+        }) {
+            return crossing();
+        }
         self.predict(c, flow, dt);
         let n = self.edges.len();
         self.x[n] = end;
@@ -374,6 +428,9 @@ impl Cable {
             self.stretch(dt, c, paid);
             for post in posts {
                 self.contact(c, post);
+            }
+            if !self.mesh_contact(c) {
+                return crossing();
             }
         }
         let mut out = Load {
@@ -399,6 +456,26 @@ impl Cable {
             }
             if i > 0 {
                 self.v[i] = scale(sub(self.x[i], self.previous[i]), 1. / dt);
+            }
+        }
+        if let Some(mesh) = &self.mesh {
+            let radius = c.diameter * 0.5;
+            // A node can cross a thin surface and end outside its
+            // contact radius in one step. Check its trajectory as well.
+            for (&a, &b) in self.previous.iter().zip(&self.x) {
+                if mesh.nearest(a, b, 1e-10).is_some() {
+                    return crossing();
+                }
+            }
+            for ab in self.x.windows(2) {
+                let limit = radius + out.clearance.max(1e-4);
+                if let Some(hit) = mesh.nearest(ab[0], ab[1], limit) {
+                    let gap = mag(hit.offset) - radius;
+                    out.clearance = out.clearance.min(gap);
+                    if gap < 1e-4 {
+                        out.contacts += 1;
+                    }
+                }
             }
         }
         for p in posts {
@@ -520,5 +597,89 @@ mod tests {
         let load = line.advance(&c, ZERO, [0.999, 0., 0.], 1., &[], c.substep);
         assert_eq!(load.peak, 0.);
         assert!(load.force[0] >= 0.); // Only the drag opposing shortening.
+    }
+
+    // Patch covering the middle of a 1 m line, clear of both attachments.
+    fn patch(z: f64) -> Mesh {
+        Mesh::new(&[[0.1, -1., z], [0.9, -1., z], [0.5, 1., z]]).unwrap()
+    }
+
+    #[test]
+    fn mesh_refinement_and_sliding_friction() {
+        let mut slip = Vec::new();
+        for friction in [0., 0.2] {
+            let c = Config {
+                friction,
+                ..config()
+            };
+            let end = [1., 0., 0.];
+            let mut line = Cable::new(&c, end).unwrap();
+            line.mesh = Some(patch(-0.004));
+            line.remesh(1., &c, &[]);
+            assert_eq!(line.edges.len(), 4);
+            line.v[2] = [0., 0.2, 0.];
+            let load = line.advance(&c, ZERO, end, 1., &[], c.substep);
+            assert!(
+                load.contacts > 0 && load.clearance.abs() < 1e-5,
+                "gap {}",
+                load.clearance
+            );
+            assert!(line.x[2][2] > 0.);
+            slip.push(line.x[2][1]);
+        }
+        assert!(slip[1] >= 0. && slip[1] < slip[0]);
+    }
+
+    #[test]
+    fn clear_mesh_has_a_gap_and_no_force_change() {
+        let c = config();
+        let end = [1., 0., 0.];
+        let mut line = Cable::new(&c, end).unwrap();
+        line.mesh = Some(patch(-2.));
+        let load = line.advance(&c, ZERO, end, 1., &[], c.substep);
+        let reference = Cable::new(&c, end)
+            .unwrap()
+            .advance(&c, ZERO, end, 1., &[], c.substep);
+        assert_eq!(load.force, reference.force);
+        assert_eq!(load.contacts, 0);
+        assert_eq!(load.clearance, 2. - c.diameter * 0.5);
+        assert_eq!(line.edges.len(), 1);
+    }
+
+    #[test]
+    fn initial_intersection_stops_without_ejecting_the_line() {
+        use crate::{tether_set_mesh, Input, Output, System};
+        let c = config();
+        let input = Input {
+            end: [1., 0., 0.],
+            rotation: [1., 0., 0., 0.],
+            flow: ZERO,
+            dt: c.substep,
+            retrieve: false,
+        };
+        let mut system = System::new(c, input.end).unwrap();
+        let face = [[0.37, -1., -1.], [0.37, 1., -1.], [0.37, 0., 1.]];
+        unsafe {
+            assert!(tether_set_mesh(&mut system, face.as_ptr(), face.len()));
+            assert!(!tether_set_mesh(&mut system, face.as_ptr(), 2));
+        }
+        let mut out = Output::default();
+        assert_eq!(system.step(&input, &[], &mut out), Err("penetration"));
+        assert_eq!(out.gap, -c.diameter * 0.5);
+        assert_eq!(out.peak, 0.);
+    }
+
+    #[test]
+    fn retrieving_near_mesh_keeps_interior_contact() {
+        let c = Config {
+            min_length: 0.5,
+            ..config()
+        };
+        let mut line = Cable::new(&c, [1., 0., 0.]).unwrap();
+        line.mesh = Some(patch(-0.005));
+        line.remesh(1., &c, &[]);
+        line.v[1] = [0., 0.05, 0.];
+        line.remesh(0.999, &c, &[]);
+        assert_eq!(line.v[1], [0., 0.05, 0.]);
     }
 }

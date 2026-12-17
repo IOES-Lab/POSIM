@@ -3,6 +3,7 @@
 
 mod cable;
 mod guard;
+mod mesh;
 mod winch;
 
 use cable::{add, scale, sub, unit, Cable};
@@ -230,6 +231,28 @@ pub extern "C" fn tether_create(config: Config, initial: Input) -> *mut System {
         }
         _ => std::ptr::null_mut(),
     }
+}
+
+/// Replace the static collision mesh from world-space triangles. Input
+/// vertices are copied. Invalid input leaves the previous mesh unchanged.
+///
+/// # Safety
+/// Pass a live unique handle and vertex_count readable xyz triples.
+#[no_mangle]
+pub unsafe extern "C" fn tether_set_mesh(
+    system: &mut System,
+    vertices: *const V,
+    vertex_count: usize,
+) -> bool {
+    if vertices.is_null() || vertex_count > isize::MAX as usize / std::mem::size_of::<V>() {
+        return false;
+    }
+    let vertices = std::slice::from_raw_parts(vertices, vertex_count);
+    if let Ok(Some(mesh)) = std::panic::catch_unwind(|| mesh::Mesh::new(vertices)) {
+        system.cable.mesh = Some(mesh);
+        return true;
+    }
+    false
 }
 
 /// # Safety
