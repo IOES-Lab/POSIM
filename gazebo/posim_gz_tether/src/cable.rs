@@ -87,6 +87,25 @@ impl Cylinder {
     }
 }
 
+// A tension-only span can go slack: its chord shrinks even though the
+// material length does not. Extend the unit tangent smoothly to zero
+// with magnitude 2s-s², s = chord/rest. Both the tangent and its derivative
+// match the taut branch at s=1. Return the derivative applied to a vector
+// so the discrete bending energy has a bounded gradient at a folded span.
+fn bending_tangent(d: V, rest: f64) -> (V, impl Fn(V) -> V) {
+    let length = mag(d);
+    let denom = length.max(rest);
+    let s = length / denom;
+    let gain = (2. - s) / denom;
+    let direction = unit(d);
+    (scale(d, gain), move |v| {
+        sub(
+            scale(v, gain),
+            scale(direction, dot(direction, v) * s / denom),
+        )
+    })
+}
+
 impl Cable {
     pub fn new(c: &Config, end: V) -> Result<Self, &'static str> {
         let n = (c.initial_length / c.spacing).ceil() as usize;
@@ -277,11 +296,14 @@ impl Cable {
             for i in 1..n {
                 let left = sub(self.x[i], self.x[i - 1]);
                 let right = sub(self.x[i + 1], self.x[i]);
-                let l = unit(left);
-                let r = unit(right);
-                let k = 2. * dt * c.ei / (self.edges[i - 1].rest + self.edges[i].rest);
-                let a = scale(sub(r, scale(l, dot(l, r))), -k / mag(left).max(1e-6));
-                let b = scale(sub(l, scale(r, dot(r, l))), k / mag(right).max(1e-6));
+                let ds = self.edges[i - 1].rest;
+                let ds_next = self.edges[i].rest;
+                let (l, left_gradient) = bending_tangent(left, ds);
+                let (r, right_gradient) = bending_tangent(right, ds_next);
+                let k = 2. * dt * c.ei / (ds + ds_next);
+                let difference = scale(sub(l, r), k);
+                let a = left_gradient(difference);
+                let b = right_gradient(difference);
                 self.v[i - 1] = add(self.v[i - 1], scale(a, self.weights[i - 1]));
                 self.v[i + 1] = add(self.v[i + 1], scale(b, self.weights[i + 1]));
                 self.v[i] = sub(self.v[i], scale(add(a, b), self.weights[i]));
@@ -661,6 +683,34 @@ mod tests {
         assert!((lift - 0.5 * 9.81 * 0.001075).abs() < 1e-12);
         c.density = 1000.;
         assert!(line.advance(&c, ZERO, end, 1., &[], c.substep).force[2].abs() < 1e-12);
+    }
+
+    #[test]
+    fn slack_at_the_reel_does_not_produce_an_impulse() {
+        let c = Config {
+            initial_length: 0.6,
+            min_length: 0.6,
+            spacing: 0.25,
+            ei: 0.54,
+            mass_per_m: 0.043,
+            diameter: 0.0076,
+            displaced_area: 0.000043,
+            density: 1000.,
+            ..config()
+        };
+        let mut line = Cable::new(&c, [0.6, 0., 0.]).unwrap();
+        // A compressed span can have an arbitrarily short chord after overrun.
+        line.x[1] = [0., 1e-5, 0.];
+        line.x[2] = [0.19, 0., 0.];
+        line.x[3] = [0.38, 0., 0.];
+        line.predict(&c, ZERO, 0.001);
+        for i in 1..3 {
+            assert!(
+                mag(line.v[i]) < 3.,
+                "unbounded bending kick {:?}",
+                line.v[i]
+            );
+        }
     }
 
     #[test]
