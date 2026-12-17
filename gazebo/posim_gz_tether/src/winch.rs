@@ -21,6 +21,7 @@ pub struct WinchConfig {
     pub payout_on: f64,
     pub payout_off: f64,
     pub payout_speed: f64,
+    pub reel_mass: f64,
     pub retrieve_speed: f64,
     pub retrieve_limit: f64,
 }
@@ -34,6 +35,7 @@ impl Default for WinchConfig {
             payout_on: 10.0,
             payout_off: 6.0,
             payout_speed: 1.5,
+            reel_mass: 2.0,
             retrieve_speed: 0.5,
             retrieve_limit: 55.0,
         }
@@ -55,6 +57,7 @@ pub struct Winch {
     config: WinchConfig,
     length: f64,
     state: State,
+    speed: f64,
 }
 
 impl Winch {
@@ -74,15 +77,19 @@ impl Winch {
         }
         for v in [
             config.payout_speed,
+            config.reel_mass,
             config.retrieve_speed,
             config.retrieve_limit,
         ] {
             if !v.is_finite() || v <= 0.0 {
-                return Err("winch speeds and retrieval limit must be positive and finite");
+                return Err(
+                    "winch speeds, inertia and retrieval limit must be positive and finite",
+                );
             }
         }
         Ok(Self {
             length: config.initial_length,
+            speed: 0.0,
             state: if config.initial_length == config.max_length {
                 State::Max
             } else {
@@ -115,6 +122,7 @@ impl Winch {
         if start == self.retrieving() {
             return;
         }
+        self.speed = 0.;
         self.state = match start {
             true if self.length == self.config.min_length => State::Min,
             true => State::Retrieve,
@@ -142,12 +150,21 @@ impl Winch {
             } else {
                 State::Retrieve
             }
-        } else if anchor_tension >= cfg.payout_on
-            || (self.state == State::Payout && anchor_tension > cfg.payout_off)
-        {
-            self.length = (self.length + cfg.payout_speed * dt).min(cfg.max_length);
+        } else if anchor_tension >= cfg.payout_on || self.state == State::Payout {
+            // Once the brake releases, line tension drives the drum against
+            // running friction and a viscous brake. Equivalent mass = I / r².
+            let drag = (cfg.payout_on - cfg.payout_off) / cfg.payout_speed;
+            let speed = (cfg.reel_mass * self.speed + dt * (anchor_tension - cfg.payout_off))
+                / (cfg.reel_mass + dt * drag);
+            let remaining = cfg.max_length - self.length;
+            let braking = (2. * cfg.payout_on * remaining / cfg.reel_mass).sqrt();
+            self.speed = speed.clamp(0., cfg.payout_speed.min(braking));
+            self.length = (self.length + self.speed * dt).min(cfg.max_length);
             if self.length == cfg.max_length {
+                self.speed = 0.;
                 State::Max
+            } else if self.speed == 0. {
+                State::Hold
             } else {
                 State::Payout
             }
@@ -173,14 +190,16 @@ mod tests {
         w.step(1.0, 9.0).unwrap();
         check(&w, "hold", 4.0);
         w.step(1.0, 10.0).unwrap();
-        check(&w, "payout", 5.5);
+        check(&w, "payout", 4. + 4. / (2. + 4. / 1.5));
         w.retrieve(false);
+        let previous = w.length();
         w.step(1.0, 8.0).unwrap();
-        check(&w, "payout", 7.0);
-        w.step(1.0, 6.0).unwrap();
+        assert!(w.length() > previous);
+        w.step(1.0, 0.0).unwrap();
+        let stopped = w.length();
         w.step(1.0, 8.0).unwrap();
-        check(&w, "hold", 7.0);
-        for _ in 0..20_000 {
+        check(&w, "hold", stopped);
+        for _ in 0..21_000 {
             w.step(0.01, 11.0).unwrap();
         }
         check(&w, "max", 300.0);
@@ -194,7 +213,7 @@ mod tests {
     #[test]
     fn retrieval_slows_stalls_resumes_and_holds_until_cancelled() {
         let mut w = Winch::new(WinchConfig::default()).unwrap();
-        w.step(1.0, 12.0).unwrap();
+        w.step(1.0, 15.0).unwrap();
         w.retrieve(true);
         w.step(1.0, 27.5).unwrap();
         check(&w, "retrieve", 5.25);
@@ -209,7 +228,7 @@ mod tests {
         w.step(1.0, 12.0).unwrap();
         check(&w, "min", 1.0);
         w.retrieve(false);
-        w.step(1.0, 12.0).unwrap();
+        w.step(1.0, 15.0).unwrap();
         check(&w, "payout", 2.5);
         w.retrieve(true);
         w.step(1.0, 60.0).unwrap();
