@@ -12,8 +12,12 @@
 #include <string>
 #include <vector>
 
+#include <gz/common/Mesh.hh>
+#include <gz/common/SubMesh.hh>
 #include <gz/msgs/boolean.pb.h>
 #include <gz/msgs/param.pb.h>
+#include <gz/msgs/marker.pb.h>
+#include <gz/msgs/Utility.hh>
 #include <gz/msgs/vector3d.pb.h>
 #include <gz/plugin/Register.hh>
 #include <gz/sim/EventManager.hh>
@@ -30,6 +34,7 @@
 #include <gz/transport/Node.hh>
 #include <sdf/Cylinder.hh>
 #include <sdf/Geometry.hh>
+#include <sdf/Mesh.hh>
 
 namespace posim
 {
@@ -56,7 +61,7 @@ struct Config
   V anchor;
   double initial_length, min_length, max_length;
   double payout_on, payout_off, payout_speed, reel_mass, retrieve_speed, retrieve_limit;
-  double spacing, substep, diameter, mass_per_m, density;
+  double spacing, substep, diameter, mass_per_m, displaced_area, density;
   double cd_normal, cd_tangent, added_mass, ea, end_stiffness, end_damping, ei, gj;
   double friction, max_tension, max_twist, max_wrap;
   std::uint32_t iterations;
@@ -80,13 +85,14 @@ struct Input
 struct Output
 {
   V force, torque;
-  double length, anchorLoad, peak, strain, twist, wrap, gap;
+  double length, anchorLoad, payoutTrigger, peak, strain, twist, wrap, gap;
   std::size_t contacts;
   char mode[12], event[24];
 };
 struct Cable;
 extern "C" {
 Cable * tether_create(Config, Input);
+bool tether_set_mesh(Cable *, const V *, std::size_t);
 void tether_step(Cable *, const Input *, const Cylinder *, std::size_t, Output *);
 const V * tether_nodes(const Cable *, std::size_t *);
 void tether_destroy(Cable *);
@@ -103,16 +109,76 @@ class TetherSystem final : public sim::System,
   sim::EventManager * events{};
   Cable * cable{};
   std::vector<Cylinder> posts;
-  std::vector<std::string> models;
+  std::vector<std::string> models, meshModels;
   Vec offset;
   std::ofstream log, nodes;
   unsigned nodeStride{};
+  double visualDiameter{}, nextVisual{};
+  sim::Entity markerId{sim::kNullEntity};
   bool failed = false;
   std::mutex mutex;
   Vec current;
   std::atomic<bool> retrieve{false};
   gz::transport::Node transport;
   gz::transport::Node::Publisher status;
+
+  // One GUI marker per vehicle. Geometry is display-only, in world coordinates.
+  void Draw(bool clear = false)
+  {
+    if (visualDiameter <= 0.)
+      return;
+    gz::msgs::Marker marker;
+    marker.set_ns("posim_tether");
+    marker.set_id(markerId);
+    if (clear)
+    {
+      marker.set_action(gz::msgs::Marker::DELETE_MARKER);
+      transport.Request("/marker", marker);
+      return;
+    }
+    marker.set_action(gz::msgs::Marker::ADD_MODIFY);
+    marker.set_type(gz::msgs::Marker::TRIANGLE_LIST);
+    gz::msgs::Set(marker.mutable_scale(), Vec::One);
+    auto *material = marker.mutable_material();
+    const gz::math::Color yellow(1.f, 0.70f, 0.01f, 1.f);
+    gz::msgs::Set(material->mutable_ambient(), yellow);
+    gz::msgs::Set(material->mutable_diffuse(), yellow);
+    gz::msgs::Set(material->mutable_emissive(), yellow);
+    material->set_lighting(false);
+    std::size_t count{};
+    const V *xyz = tether_nodes(cable, &count);
+    constexpr int sides = 6;
+    std::array<Vec, sides> previous{}, ring;
+    Vec normal = Vec::UnitZ;
+    for (std::size_t i = 0; i < count; ++i)
+    {
+      const Vec center = Vector(xyz[i]);
+      Vec tangent = Vector(xyz[i + 1 < count ? i + 1 : i]) - Vector(xyz[i ? i - 1 : 0]);
+      tangent.Normalize();
+      Vec side = tangent.Cross(normal);
+      if (side.SquaredLength() < 1e-10)
+        side = tangent.Perpendicular();
+      side.Normalize();
+      normal = side.Cross(tangent);
+      for (int j = 0; j < sides; ++j)
+      {
+        const double angle = 2. * GZ_PI * j / sides;
+        ring[j] = center + (normal * std::cos(angle) + side * std::sin(angle)) *
+                             (0.5 * visualDiameter);
+      }
+      if (i)
+      {
+        for (int j = 0; j < sides; ++j)
+        {
+          const int k = (j + 1) % sides;
+          for (const auto & p : {previous[j], previous[k], ring[k], previous[j], ring[k], ring[j]})
+            gz::msgs::Set(marker.add_point(), p);
+        }
+      }
+      previous = ring;
+    }
+    transport.Request("/marker", marker);
+  }
 
   void Stop(const std::string & reason)
   {
@@ -147,6 +213,7 @@ class TetherSystem final : public sim::System,
     number("time", time);
     number("length", out.length);
     number("anchor_N", out.anchorLoad);
+    number("payout_trigger_N", out.payoutTrigger);
     number("peak_N", out.peak);
     number("twist", out.twist);
     number("wrap", out.wrap);
@@ -156,6 +223,62 @@ class TetherSystem final : public sim::System,
     fields["event"].set_type(gz::msgs::Any::STRING);
     fields["event"].set_string_value(out.event);
     status.Publish(msg);
+  }
+
+  // Copy a collision surface exactly once. Keep Gazebo's mesh cache immutable.
+  static bool ReadTriangles(const sdf::Mesh & shape, const gz::math::Pose3d & pose,
+                            std::vector<V> & vertices)
+  {
+    const auto *mesh = sim::loadMesh(shape);
+    if (!mesh)
+      return false;
+    const auto before = vertices.size();
+    for (unsigned k = 0; k < mesh->SubMeshCount(); ++k)
+    {
+      auto sub = mesh->SubMeshByIndex(k).lock();
+      if (!sub || (!shape.Submesh().empty() && sub->Name() != shape.Submesh()))
+        continue;
+      if (sub->SubMeshPrimitiveType() != gz::common::SubMesh::TRIANGLES ||
+          sub->IndexCount() % 3 != 0)
+        return false;
+      const auto center = shape.CenterSubmesh() && !shape.Submesh().empty() ?
+                            (sub->Max() + sub->Min()) * .5 : Vec::Zero;
+      for (unsigned j = 0; j < sub->IndexCount(); ++j)
+      {
+        const unsigned index = sub->Index(j);
+        if (index >= sub->VertexCount())
+          return false;
+        const auto local = (sub->Vertex(index) - center) * shape.Scale();
+        vertices.push_back(Array(pose.Pos() + pose.Rot() * local));
+      }
+    }
+    return vertices.size() != before;
+  }
+
+  bool ReadMeshes(const sim::EntityComponentManager & ecm)
+  {
+    std::vector<V> vertices;
+    for (const auto & name : meshModels)
+    {
+      auto id = ecm.EntityByComponents(comp::Model(), comp::Name(name));
+      if (id == sim::kNullEntity || !sim::Model(id).Static(ecm))
+        return false;
+      const auto before = vertices.size();
+      bool ok = true;
+      ecm.Each<comp::Collision, comp::Geometry, comp::ParentEntity>(
+        [&](sim::Entity entity, const auto *, const auto * geometry, const auto * parent)
+        {
+          if (ecm.ParentEntity(parent->Data()) == id)
+          {
+            if (const auto *mesh = geometry->Data().MeshShape())
+              ok = ReadTriangles(*mesh, sim::worldPose(entity, ecm), vertices);
+          }
+          return ok;
+        });
+      if (!ok || vertices.size() == before)
+        return false;
+    }
+    return vertices.empty() || tether_set_mesh(cable, vertices.data(), vertices.size());
   }
 
   bool ReadPosts(const sim::EntityComponentManager & ecm)
@@ -191,7 +314,11 @@ class TetherSystem final : public sim::System,
   }
 
  public:
-  ~TetherSystem() override { tether_destroy(cable); }
+  ~TetherSystem() override
+  {
+    Draw(true);
+    tether_destroy(cable);
+  }
 
   void Configure(const sim::Entity & entity, const std::shared_ptr<const sdf::Element> & sdf,
                  sim::EntityComponentManager & ecm, sim::EventManager & manager) override
@@ -208,12 +335,16 @@ class TetherSystem final : public sim::System,
     current = sdf->Get<Vec>("current", Vec::Zero).first;
     auto get = [&](const char * key, double fallback)
     { return sdf->Get<double>(key, fallback).first; };
+    markerId = entity;
+    visualDiameter = get("visual_diameter", 0.);
+    const double diameter = get("diameter", .01);
     config = {
       Array(sdf->Get<Vec>("anchor")), get("initial_length", 4), get("min_length", 1),
       get("max_length", 300), get("payout_on", 10), get("payout_off", 6),
       get("payout_speed", 1.5), get("reel_mass", 2), get("retrieve_speed", .5),
       get("retrieve_limit", 55),
-      get("spacing", 2.5), get("substep", .002), get("diameter", .01), get("mass_per_m", .085),
+      get("spacing", 2.5), get("substep", .002), diameter, get("mass_per_m", .085),
+      get("displaced_area", GZ_PI * diameter * diameter * .25),
       get("density", 1025), get("cd_normal", 1.2), get("cd_tangent", .02),
       get("added_mass", 1), get("ea", 100000), get("end_stiffness", 5000),
       get("end_damping", 70), get("ei", .01), get("gj", .05),
@@ -222,6 +353,10 @@ class TetherSystem final : public sim::System,
     for (auto p = sdf->FindElement("cylinder_model"); p; p = p->GetNextElement("cylinder_model"))
     {
       models.push_back(p->Get<std::string>());
+    }
+    for (auto m = sdf->FindElement("mesh_model"); m; m = m->GetNextElement("mesh_model"))
+    {
+      meshModels.push_back(m->Get<std::string>());
     }
     auto topic = sdf->Get<std::string>("retrieve_topic", "/model/" + model.Name(ecm) +
                                                            "/tether/retrieve").first;
@@ -252,13 +387,15 @@ class TetherSystem final : public sim::System,
       }
       log << std::setprecision(12)
           << "t,x,y,z,length,mode,anchor_N,peak_N,fx,fy,fz,twist,torque,wrap,contacts,gap,"
-             "strain,nodes,solver_us,event\n";
+             "strain,nodes,solver_us,event,payout_trigger_N\n";
     }
   }
 
   void Reset(const sim::UpdateInfo &, sim::EntityComponentManager &) override
   {
     tether_destroy(cable);
+    Draw(true);
+    nextVisual = 0.;
     cable = nullptr;
     posts.clear();
     retrieve = false;
@@ -292,6 +429,11 @@ class TetherSystem final : public sim::System,
         Stop("invalid parameters or initial span");
         return;
       }
+      if (!ReadMeshes(ecm))
+      {
+        Stop("invalid or missing static triangle mesh collision");
+        return;
+      }
     }
     Output out{};
     auto start = std::chrono::steady_clock::now();
@@ -307,7 +449,7 @@ class TetherSystem final : public sim::System,
           << ',' << out.mode << ',' << out.anchorLoad << ',' << out.peak << ',' << out.force[0]
           << ',' << out.force[1] << ',' << out.force[2] << ',' << out.twist << ','
           << Vector(out.torque).Length() << ',' << out.wrap << ',' << out.contacts << ','
-          << out.gap << ',' << out.strain << ',' << count << ',' << us << ',' << out.event << '\n';
+          << out.gap << ',' << out.strain << ',' << count << ',' << us << ',' << out.event << ',' << out.payoutTrigger << '\n';
       if (nodeStride && (info.iterations % nodeStride == 0 || out.event[0]))
       {
         nodes << t;
@@ -317,6 +459,11 @@ class TetherSystem final : public sim::System,
         }
         nodes << '\n';
       }
+    }
+    if (visualDiameter > 0. && (t >= nextVisual || out.event[0]))
+    {
+      Draw();
+      nextVisual = t + 0.05;
     }
     Publish(out, t);
     if (out.event[0])

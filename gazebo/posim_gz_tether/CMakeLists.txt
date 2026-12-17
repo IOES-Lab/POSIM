@@ -5,6 +5,7 @@ project(posim_gz_tether LANGUAGES CXX)
 
 find_package(ament_cmake REQUIRED)
 find_package(gz-sim 10 REQUIRED)
+find_package(gz-common 7 REQUIRED COMPONENTS graphics)
 find_package(gz-transport 15 REQUIRED)
 find_package(gz-plugin 4 REQUIRED COMPONENTS register)
 find_program(CARGO_EXECUTABLE cargo REQUIRED)
@@ -25,7 +26,7 @@ add_dependencies(TetherSystem tether_rust)
 target_compile_features(TetherSystem PRIVATE cxx_std_17)
 target_link_libraries(TetherSystem PRIVATE
   "${archive}" gz-sim::gz-sim gz-plugin::gz-plugin gz-transport::gz-transport
-  ${CMAKE_DL_LIBS})
+  gz-common::gz-common-graphics ${CMAKE_DL_LIBS})
 install(TARGETS TetherSystem LIBRARY DESTINATION lib/${PROJECT_NAME})
 ament_environment_hooks("${CMAKE_CURRENT_SOURCE_DIR}/hooks/${PROJECT_NAME}.dsv.in")
 if(BUILD_TESTING)

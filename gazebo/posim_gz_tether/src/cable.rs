@@ -180,7 +180,7 @@ impl Cable {
             while self.edges.len() > 1 {
                 // A locally refined span must not be merged and re-split
                 // on every reel step. Preserve its position and momentum.
-                let pitch = if self.mesh.is_some() {
+                let pitch = if self.mesh.is_some() || !posts.is_empty() {
                     self.edges[1].rest.min(c.spacing)
                 } else {
                     c.spacing
@@ -213,7 +213,7 @@ impl Cable {
                     .is_some_and(|m| m.nearest(self.x[i], self.x[i + 1], rest * 0.5).is_some());
             if refine
                 || posts.iter().any(|p| {
-                    rest > 0.4 * p.radius
+                    rest > (0.4 * p.radius).max(8. * c.diameter)
                         && p.nearest(self.x[i], self.x[i + 1])
                             .is_some_and(|(_, r)| mag(r) < p.radius + rest * 0.75)
                 })
@@ -238,7 +238,7 @@ impl Cable {
             scale(normal, k * c.cd_normal * mag(normal)),
             scale(axial, k * c.cd_tangent * std::f64::consts::PI * mag(axial)),
         );
-        let displaced = c.density * std::f64::consts::PI * c.diameter.powi(2) * 0.25;
+        let displaced = c.density * c.displaced_area;
         f[2] += (displaced - c.mass_per_m) * 9.81;
         scale(f, self.edges[n - 1].rest * 0.5)
     }
@@ -248,7 +248,7 @@ impl Cable {
         self.previous.clone_from(&self.x);
         self.weights.resize(n + 1, 0.);
         self.weights[n] = 0.;
-        let displaced = c.density * std::f64::consts::PI * c.diameter.powi(2) * 0.25;
+        let displaced = c.density * c.displaced_area;
         let mass = c.mass_per_m + c.added_mass * displaced;
         for i in 1..n {
             let left = sub(self.previous[i], self.previous[i - 1]);
@@ -421,6 +421,7 @@ impl Cable {
         self.predict(c, flow, dt);
         let n = self.edges.len();
         self.x[n] = end;
+        self.v[n] = scale(sub(end, self.previous[n]), 1. / dt);
         for edge in &mut self.edges {
             edge.lambda = 0.;
         }
@@ -467,15 +468,30 @@ impl Cable {
                     return crossing();
                 }
             }
-            for ab in self.x.windows(2) {
+            // On a general surface use the turning of the cable across a
+            // connected patch, including entry and exit. No cylinder axis is assumed.
+            let mut bend = 0.;
+            let mut previous_contact = false;
+            let mut previous_direction = ZERO;
+            for (i, ab) in self.x.windows(2).enumerate() {
                 let limit = radius + out.clearance.max(1e-4);
-                if let Some(hit) = mesh.nearest(ab[0], ab[1], limit) {
+                let contact = mesh.nearest(ab[0], ab[1], limit).is_some_and(|hit| {
                     let gap = mag(hit.offset) - radius;
                     out.clearance = out.clearance.min(gap);
-                    if gap < 1e-4 {
-                        out.contacts += 1;
-                    }
+                    gap < 1e-4
+                });
+                let dir = unit(sub(ab[1], ab[0]));
+                if i > 0 && (contact || previous_contact) {
+                    bend += dot(dir, previous_direction).clamp(-1., 1.).acos();
+                    out.wrap = out.wrap.max(bend);
                 }
+                if contact {
+                    out.contacts += 1;
+                } else {
+                    bend = 0.;
+                }
+                previous_contact = contact;
+                previous_direction = dir;
             }
         }
         for p in posts {
@@ -525,6 +541,7 @@ mod tests {
             substep: 0.002,
             diameter: 0.01,
             mass_per_m: 0.085,
+            displaced_area: std::f64::consts::PI * 0.005_f64.powi(2),
             density: 1025.,
             cd_normal: 1.2,
             cd_tangent: 0.02,
@@ -628,6 +645,45 @@ mod tests {
             slip.push(line.x[2][1]);
         }
         assert!(slip[1] >= 0. && slip[1] < slip[0]);
+    }
+
+    #[test]
+    fn neutral_profile_has_zero_fresh_water_load_and_positive_salt_water_load() {
+        let mut c = Config {
+            diameter: 0.0076,
+            mass_per_m: 0.043,
+            displaced_area: 0.000043,
+            ..config()
+        };
+        let end = [1., 0., 0.];
+        let mut line = Cable::new(&c, end).unwrap();
+        let lift = line.advance(&c, ZERO, end, 1., &[], c.substep).force[2];
+        assert!((lift - 0.5 * 9.81 * 0.001075).abs() < 1e-12);
+        c.density = 1000.;
+        assert!(line.advance(&c, ZERO, end, 1., &[], c.substep).force[2].abs() < 1e-12);
+    }
+
+    #[test]
+    fn thin_post_does_not_trip_a_straight_clear_line() {
+        let c = config();
+        let post = Cylinder {
+            center: [0.5, 0.016, 0.],
+            axis: [0., 0., 1.],
+            radius: 0.01,
+            half_height: 1.,
+        };
+        let mut line = Cable::new(&c, [1., 0., 0.]).unwrap();
+        line.remesh(1., &c, &[post]);
+        assert!(!crate::guard::self_contact(&line.x, c.diameter));
+    }
+
+    #[test]
+    fn splitting_moving_end_keeps_transverse_velocity() {
+        let c = config();
+        let mut line = Cable::new(&c, [1., 0., 0.]).unwrap();
+        line.advance(&c, ZERO, [1., 0.001, 0.], 1., &[], 0.002);
+        line.split(0, 0.5, &c);
+        assert!((line.v[1][1] - 0.25).abs() < 1e-5);
     }
 
     #[test]

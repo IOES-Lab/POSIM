@@ -28,6 +28,7 @@ pub struct Config {
     substep: f64,
     diameter: f64,
     mass_per_m: f64,
+    displaced_area: f64,
     density: f64,
     cd_normal: f64,
     cd_tangent: f64,
@@ -67,6 +68,7 @@ pub struct Output {
     torque: V,
     length: f64,
     anchor_load: f64,
+    payout_trigger: f64,
     peak: f64,
     strain: f64,
     twist: f64,
@@ -105,6 +107,7 @@ impl System {
             c.substep,
             c.diameter,
             c.mass_per_m,
+            c.displaced_area,
             c.density,
             c.ea,
             c.end_stiffness,
@@ -172,9 +175,13 @@ impl System {
         self.winch.retrieve(input.retrieve);
         out.gap = f64::INFINITY;
         for j in 1..=steps {
+            let held = self.winch.mode() == "hold";
             self.winch
                 .step(dt, self.tension)
                 .map_err(|_| "invalid_winch")?;
+            if held && self.winch.mode() != "hold" {
+                out.payout_trigger = self.tension;
+            }
             let end = add(start, scale(sub(input.end, start), j as f64 / steps as f64));
             let load = self
                 .cable
