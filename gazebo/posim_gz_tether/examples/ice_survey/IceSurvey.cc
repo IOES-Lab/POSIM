@@ -21,8 +21,8 @@ namespace posim
 namespace sim = gz::sim;
 using Vec = gz::math::Vector3d;
 
-// Stop, back up and turn onto the second survey leg in the floe frame. Feedback uses simulated pose
-// and velocity, while all actuation goes through the Heavy's eight native thruster systems.
+// Cross the keel, stop, back up and approach the ice on the same heading.
+// Pose and velocity feedback drive the Heavy's eight native thruster systems.
 class IceSurvey final : public sim::System,
                         public sim::ISystemConfigure,
                         public sim::ISystemPreUpdate
@@ -35,8 +35,7 @@ class IceSurvey final : public sim::System,
     Outbound,
     Hold,
     Reverse,
-    Turn,
-    Survey
+    Approach
   };
   Leg leg = Leg::Outbound;
   Vec stop, reverse, goal;
@@ -78,7 +77,6 @@ public:
     const auto & rot = pose.Rot();
     const double dt = std::chrono::duration<double>(info.dt).count();
     const double elapsed = std::chrono::duration<double>(info.simTime).count();
-    const double bearing = std::atan2(goal.Y() - reverse.Y(), goal.X() - reverse.X());
     const auto settled = [&](const Vec & target)
     { return pose.Pos().Distance(target) < .05 && velocity->Length() < .03; };
     if (leg == Leg::Outbound && settled(stop))
@@ -92,17 +90,20 @@ public:
     }
     else if (leg == Leg::Reverse && settled(reverse))
     {
-      leg = Leg::Turn;
-    }
-    else if (leg == Leg::Turn && std::abs(bearing - rot.Yaw()) < .025 && std::abs(rates->Z()) < .04)
-    {
-      leg = Leg::Survey;
+      leg = Leg::Approach;
     }
 
-    const bool turning = leg == Leg::Turn || leg == Leg::Survey;
-    const Vec target = leg == Leg::Survey                        ? goal
-                       : leg == Leg::Reverse || leg == Leg::Turn ? reverse
-                                                                 : stop;
+    Vec target = leg == Leg::Approach ? goal : leg == Leg::Reverse ? reverse : stop;
+    double climb = 0.;
+    const double run = goal.X() - reverse.X();
+    if (leg == Leg::Approach && run > 0.)
+    {
+      // Tie ascent to forward travel. The cubic has zero slope at both ends.
+      const double s = std::clamp((pose.Pos().X() - reverse.X()) / run, 0., 1.);
+      const double rise = goal.Z() - reverse.Z();
+      target.Z(reverse.Z() + rise * s * s * (3. - 2. * s));
+      climb = 6. * s * (1. - s) * rise * velocity->X() / run;
+    }
     const Vec error = target - pose.Pos();
     trim = std::clamp(trim + 8 * error.Z() * dt, -30., 30.);
     // Ramp up on departure. Keep the bow forward while backing into slack.
@@ -113,10 +114,12 @@ public:
       desired = desired.Normalized() * limit;
     }
     Vec worldForce = desired * (58.42 * desired.Length()) + (desired - *velocity) * 52.;
-    worldForce.Z(trim + 60 * error.Z() - 52 * velocity->Z());
+    // Feed forward the Heavy's quadratic heave drag as well as the desired climb rate.
+    worldForce.Z(
+      trim + 60 * error.Z() + 52 * (climb - velocity->Z()) + 124.818 * climb * std::abs(climb));
     const Vec force = rot.RotateVectorReverse(worldForce);
     Vec angles = rot.Euler();
-    angles.Z(std::clamp(angles.Z() - (turning ? bearing : 0.), -.055, .055));
+    angles.Z(std::clamp(angles.Z(), -.055, .055));
     const Vec torque = angles * -14. - rot.RotateVectorReverse(*rates) * 3.8;
 
     // The horizontal motors are at 45 degrees, 5 mm aft and 11 mm below

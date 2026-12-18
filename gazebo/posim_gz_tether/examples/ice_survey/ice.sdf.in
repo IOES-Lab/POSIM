@@ -79,7 +79,7 @@
       <plugin filename="IceSurvey" name="posim::IceSurvey">
         <stop>6 0 -5.45</stop>
         <reverse>4.6 0 -5.45</reverse>
-        <goal>10 6 -5.45</goal>
+        <goal>10.45 0 -3.85</goal>
       </plugin>
       <plugin filename="TetherSystem" name="posim::TetherSystem">
         <anchor>-7 0 -1.87</anchor>
