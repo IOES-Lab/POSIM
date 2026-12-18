@@ -14,7 +14,7 @@ BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，
 
 三个演示的目标速度均为实时 1 倍速。Playground 的前视声呐保持 130° 的水平视场角，将垂直视场角缩小到 2°，并向上倾斜 5°，以免下缘波束掠过池底。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 往返穿越同一条隧道" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/zh/tunnel.mp4"></video><figcaption>Gazebo 根据仿真记录的艇体和缆绳位置回放航行过程。外部视角和艇载相机都能看到同一水池和移动的浮标。标有“半透明隧道”的俯视图还显示了隧道内的缆绳。为便于观察，直径 7.6 mm 的缆绳在画面中按 14 mm 显示。</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 往返穿越同一条隧道" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/zh/tunnel.mp4"></video><figcaption>在同一次 POSIM 仿真中，同步录制了 Gazebo 外部相机、ROV 艇载相机和声呐的画面。外部相机看不到被池壁或隧道壁挡住的那部分缆绳。为便于观察，直径 7.6 mm 的缆绳在画面中按 14 mm 显示。</figcaption></figure>
 
 两个示例都需要完整的 POSIM 环境，包括 ROS 2、`gz-sim10`、POSIM Underwater 和上面构建的 Rust 脐带缆软件包。原生插件在 macOS 上的扩展名为 `.dylib`，在 Linux 上为 `.so`。运行隧道示例前，请确保能通过 `PATH` 找到 `ardusub`，安装 Python 包 `numpy`、`Pillow` 和 `pymavlink`，并留出本地端口 9232 和 14687。
 
@@ -58,7 +58,7 @@ BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，
 
 bluerov2 playground 用 `<spacing>0.05</spacing>` 设置节点的目标间距，单位为米。放缆长度相同时，间距减半，单元数约为原来的两倍。节点数随收放缆自动调整。`cable.csv` 中的 `nodes` 记录实际节点数，`solver_us` 记录每步计算耗时（μs）。 海冰演示使用 `<spacing>0.06</spacing>`。
 
-如需仅稍微调亮系绳，可像演示那样设置 `<visual_brightness>1.25</visual_brightness>`。默认值为 1，范围为 0 到 2。设为 0 时仅隐藏系绳，动力学计算继续运行。系绳仍受场景光照影响。`visual_diameter` 指定绘制的直径（米）。两项设置均不影响阻力、浮力或声呐。
+如需单独调节系绳的亮度，可像 bluerov2 playground 一样设置 `<visual_brightness>1.55</visual_brightness>`。冰下测量和绞车示例均使用 `1.25`。默认值为 1，范围为 0 到 2。设为 0 时仅隐藏系绳，动力学计算继续运行。系绳仍受场景光照影响。`visual_diameter` 指定绘制的直径（米）。两项设置均不影响阻力、浮力或声呐。
 
 {{CODE:tether:6}}
 

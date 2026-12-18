@@ -14,7 +14,7 @@ Dans `control.py`, la table `stage` indique pour chaque phase la position cible 
 
 Les trois démonstrations visent une exécution en temps réel (1×). Dans le Playground, le sonar frontal conserve une ouverture horizontale de 130° et son ouverture verticale passe à 2°. Il est incliné de 5° vers le haut pour que les faisceaux inférieurs ne rasent pas le fond.
 
-<figure><video controls preload="none" playsinline aria-label="Aller-retour du BlueROV2 dans le même tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/fr/tunnel.mp4"></video><figcaption>Gazebo rejoue les positions du véhicule et du câble enregistrées pendant la simulation. La vue extérieure et la caméra embarquée montrent le même bassin et les mêmes bouées en mouvement. La vue « Tunnel semi-transparent » permet de suivre le câble à l’intérieur du tunnel. Le câble de 7,6 mm de diamètre apparaît à l’écran avec un diamètre de 14 mm pour faciliter le suivi.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Aller-retour du BlueROV2 dans le même tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/fr/tunnel.mp4"></video><figcaption>La caméra extérieure de Gazebo, la caméra du ROV et le sonar ont enregistré simultanément le même trajet dans POSIM. En vue extérieure, les parois du bassin et du tunnel masquent certaines parties du câble. Le câble de 7,6 mm de diamètre apparaît à l’écran avec un diamètre de 14 mm pour faciliter le suivi.</figcaption></figure>
 
 Les deux exemples nécessitent une installation complète de POSIM avec ROS 2, `gz-sim10`, POSIM Underwater et le paquet Rust de simulation du câble compilé plus haut. Les plugins natifs portent l’extension `.dylib` sous macOS et `.so` sous Linux. Pour le tunnel, rendez `ardusub` accessible via `PATH`, installez les paquets Python `numpy`, `Pillow` et `pymavlink`, puis vérifiez que les ports locaux 9232 et 14687 sont libres.
 
@@ -58,7 +58,7 @@ Placez ce plugin dans l’élément `<model>` du véhicule. Définissez `anchor`
 
 Réglez l’espacement nominal des nœuds en mètres avec `<spacing>0.05</spacing>`, comme dans bluerov2 playground. À longueur égale, diviser cet espacement par deux double environ le nombre de segments. Le nombre de nœuds varie avec la longueur dévidée. Le fichier `cable.csv` indique le nombre réel de nœuds (`nodes`) et le temps de calcul par pas en microsecondes (`solver_us`). La démonstration sous la glace utilise `<spacing>0.06</spacing>`.
 
-Pour éclaircir uniquement le câble, réglez `<visual_brightness>1.25</visual_brightness>` comme dans les démonstrations. La valeur par défaut est 1 et la plage va de 0 à 2. La valeur 0 masque le câble sans interrompre le calcul. Le câble reste soumis à l’éclairage de la scène. `visual_diameter` règle le diamètre affiché en mètres. Ces réglages ne changent ni la traînée, ni la flottabilité, ni le sonar.
+Pour régler uniquement la luminosité du câble, utilisez `<visual_brightness>1.55</visual_brightness>` comme dans bluerov2 playground. Les démonstrations sous la banquise et avec le treuil utilisent `1.25`. La valeur par défaut est 1 et la plage va de 0 à 2. La valeur 0 masque le câble sans interrompre le calcul. Le câble reste soumis à l’éclairage de la scène. `visual_diameter` règle le diamètre affiché en mètres. Ces réglages ne changent ni la traînée, ni la flottabilité, ni le sonar.
 
 {{CODE:tether:6}}
 

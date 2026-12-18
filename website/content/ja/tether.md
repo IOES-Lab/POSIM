@@ -14,7 +14,7 @@ BlueROV2 は水面から潜って着底した後、水深 2.32 m まで浮上し
 
 3 つのデモはすべて実時間の 1 倍速を目標とします。Playground の前方ソナーは水平視野角を 130° に保ち、垂直視野角を 2° に絞っています。下端のビームが底面をかすめないようにソナーを 5° 上に向けています。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 が同じトンネルを往復する様子" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ja/tunnel.mp4"></video><figcaption>シミュレーションで記録した機体とテザーの位置を Gazebo で再生しています。外部視点と機体カメラには、同じ水槽と動くブイが映ります。「真上から見た半透明のトンネル」の映像では、内部のテザーも確認できます。直径 7.6 mm のテザーを見やすいように 14 mm で表示します。</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 が同じトンネルを往復する様子" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ja/tunnel.mp4"></video><figcaption>POSIM の同じ航行シミュレーションで、Gazebo の外部カメラ、ROV の機体カメラ、ソナーの映像を同時に記録しました。外部カメラには、水槽やトンネルの壁に隠れた部分のテザーは映りません。直径 7.6 mm のテザーを見やすいように 14 mm で表示します。</figcaption></figure>
 
 どちらのデモにも、ROS 2、`gz-sim10`、POSIM Underwater を含む POSIM 一式と、上でビルドした Rust 製テザーパッケージが必要です。ネイティブプラグインの拡張子は macOS では `.dylib`、Linux では `.so` です。トンネルのデモでは `ardusub` に `PATH` を通し、Python パッケージの `numpy`、`Pillow`、`pymavlink` をインストールしてください。ローカルポート 9232 と 14687 も空けておきます。
 
@@ -58,7 +58,7 @@ Gazebo を起動します。機体が沈むにつれて、後端のオレンジ�
 
 bluerov2 playground では `<spacing>0.05</spacing>` で節点間隔の目標値をメートル単位で指定します。同じ長さで間隔を半分にすると、要素数は約 2 倍になります。節点数は繰り出しや巻き取りに応じて変わります。`cable.csv` の `nodes` は実際の節点数、`solver_us` は 1 ステップの計算時間（μs）です。 海氷のデモでは `<spacing>0.06</spacing>` を使います。
 
-テザーだけを少し明るくするには、デモと同じく `<visual_brightness>1.25</visual_brightness>` を指定します。既定値は 1、範囲は 0～2 です。0 にすると線だけが非表示になり、動力学の計算は続きます。テザーにはシーンの照明が反映されます。`visual_diameter` は描画する太さ（m）です。どちらも抗力、浮力、ソナーには影響しません。
+テザーの明るさだけを調整するには、bluerov2 playground と同じく `<visual_brightness>1.55</visual_brightness>` を指定します。海氷下の調査とウインチのデモでは `1.25` を使います。既定値は 1、範囲は 0～2 です。0 にすると線だけが非表示になり、動力学の計算は続きます。テザーにはシーンの照明が反映されます。`visual_diameter` は描画する太さ（m）です。どちらも抗力、浮力、ソナーには影響しません。
 
 {{CODE:tether:6}}
 

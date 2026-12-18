@@ -14,7 +14,7 @@ BlueROV2는 수면에서 출발해 바닥에 안착한 뒤 수심 2.32 m까지 �
 
 세 데모 모두 실시간 1배속을 목표로 합니다. Playground의 전방 소나는 수평 시야각 130°를 유지하고 수직 시야각을 2°로 좁혔습니다. 아래쪽 빔이 바닥을 스치지 않도록 소나를 위로 5° 기울였습니다.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2가 같은 터널을 왕복하는 모습" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>시뮬레이션에서 기록한 기체와 테더의 위치를 Gazebo에서 재생한 영상입니다. 외부 영상과 기체 카메라 영상에는 같은 수조에서 움직이는 부표가 보입니다. ‘반투명 터널’로 표시된 화면은 터널 안의 테더를 위에서 보여 줍니다. 지름 7.6 mm인 테더가 잘 보이도록 화면에서는 14 mm로 표시합니다.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2가 같은 터널을 왕복하는 모습" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>POSIM에서 한 번 주행하면서 Gazebo 외부 카메라, ROV 전방 카메라, 소나 영상을 동시에 녹화했습니다. 외부 화면에서는 수조 벽이나 터널 벽이 테더의 일부를 가립니다. 지름 7.6 mm인 테더가 잘 보이도록 화면에서는 14 mm로 표시합니다.</figcaption></figure>
 
 두 데모 모두 ROS 2와 `gz-sim10`, POSIM Underwater를 포함한 POSIM 전체 환경과 앞에서 빌드한 Rust 테더 패키지가 필요합니다. 네이티브 플러그인의 확장자는 macOS에서 `.dylib`, Linux에서 `.so`입니다. 터널 데모를 실행하려면 `PATH`에서 `ardusub`를 찾을 수 있게 설정하고 Python 패키지 `numpy`, `Pillow`, `pymavlink`를 설치하세요. 로컬 포트 9232와 14687도 비워 두세요.
 
@@ -58,7 +58,7 @@ Gazebo를 실행합니다. 기체가 내려갈 때 꼬리 끝의 주황색 연�
 
 bluerov2 playground처럼 `<spacing>0.05</spacing>`으로 절점 사이의 목표 간격을 m 단위로 설정합니다. 간격을 절반으로 줄이면 같은 길이에서 요소 수가 약 두 배가 됩니다. 사출하거나 회수하면 절점 수가 자동으로 바뀝니다. `cable.csv`의 `nodes`에서 실제 절점 수를, `solver_us`에서 한 단계의 계산 시간(μs)을 확인하세요. 해빙 데모는 `<spacing>0.06</spacing>`을 사용합니다.
 
-테더만 조금 더 밝게 보려면 데모처럼 `<visual_brightness>1.25</visual_brightness>`를 설정하세요. 기본값은 1이고 범위는 0부터 2까지입니다. 0으로 설정하면 화면에서만 줄이 사라지고 동역학 계산은 계속됩니다. 줄에는 수중 조명이 그대로 적용됩니다. `visual_diameter`는 화면에 그릴 굵기(m)를 정합니다. 두 설정 모두 항력, 부력, 소나에 영향을 주지 않습니다.
+테더 밝기만 조절하려면 bluerov2 playground처럼 `<visual_brightness>1.55</visual_brightness>`를 지정하세요. 해빙 데모와 윈치 데모에서는 `1.25`를 사용합니다. 기본값은 1이고 범위는 0부터 2까지입니다. 0으로 설정하면 화면에서만 줄이 사라지고 동역학 계산은 계속됩니다. 줄에는 수중 조명이 그대로 적용됩니다. `visual_diameter`는 화면에 그릴 굵기(m)를 정합니다. 두 설정 모두 항력, 부력, 소나에 영향을 주지 않습니다.
 
 {{CODE:tether:6}}
 

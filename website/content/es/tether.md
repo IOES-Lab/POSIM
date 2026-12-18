@@ -14,7 +14,7 @@ En `control.py`, la tabla `stage` define la posición objetivo (x, y, z) de cada
 
 Las tres demostraciones tienen como objetivo ejecutarse en tiempo real (1×). En el Playground, el sonar frontal conserva un campo horizontal de 130° y reduce el vertical a 2°. Apunta 5° hacia arriba para que los haces inferiores no rocen el fondo.
 
-<figure><video controls preload="none" playsinline aria-label="El BlueROV2 atraviesa el mismo túnel a la ida y a la vuelta" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/es/tunnel.mp4"></video><figcaption>Gazebo reproduce las posiciones del vehículo y del cable registradas durante la simulación. La vista exterior y la cámara de a bordo muestran el mismo tanque y las mismas boyas en movimiento. La vista «Túnel semitransparente» permite seguir el cable dentro del túnel. Para que se vea mejor, el cable de 7,6 mm de diámetro se muestra con un diámetro de 14 mm.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="El BlueROV2 atraviesa el mismo túnel a la ida y a la vuelta" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/es/tunnel.mp4"></video><figcaption>La cámara exterior de Gazebo, la cámara del ROV y el sonar registraron a la vez el mismo recorrido en POSIM. En la vista exterior, las paredes del tanque y del túnel ocultan partes del cable. Para que se vea mejor, el cable de 7,6 mm de diámetro se muestra con un diámetro de 14 mm.</figcaption></figure>
 
 Ambos ejemplos requieren una instalación completa de POSIM con ROS 2, `gz-sim10`, POSIM Underwater y el paquete de Rust para el cable compilado en el paso anterior. Los complementos nativos usan la extensión `.dylib` en macOS y `.so` en Linux. Para el túnel, comprueba que `ardusub` esté en `PATH`, instala los paquetes de Python `numpy`, `Pillow` y `pymavlink` y deja libres los puertos locales 9232 y 14687.
 
@@ -58,7 +58,7 @@ Coloca este plugin dentro del elemento `<model>` del vehículo. Define `anchor` 
 
 Usa `<spacing>0.05</spacing>` para fijar la separación nominal entre nodos en metros, como en bluerov2 playground. Con la misma longitud de cable, reducir la separación a la mitad casi duplica el número de segmentos. La cantidad de nodos cambia al soltar o recoger cable. Consulta en `cable.csv` el número real de nodos (`nodes`) y el tiempo de cálculo por paso en microsegundos (`solver_us`). La demostración bajo el hielo usa `<spacing>0.06</spacing>`.
 
-Para aclarar solo el cable, usa `<visual_brightness>1.25</visual_brightness>` como en las demostraciones. El valor predeterminado es 1 y el intervalo va de 0 a 2. El valor 0 oculta el cable sin detener el cálculo. El cable sigue recibiendo la luz de la escena. `visual_diameter` ajusta el diámetro visible en metros. Ninguno de estos ajustes modifica el arrastre, la flotabilidad ni el sonar.
+Para ajustar solo el brillo del cable, usa `<visual_brightness>1.55</visual_brightness>` como en bluerov2 playground. Las demostraciones bajo el hielo y con el cabrestante usan `1.25`. El valor predeterminado es 1 y el intervalo va de 0 a 2. El valor 0 oculta el cable sin detener el cálculo. El cable sigue recibiendo la luz de la escena. `visual_diameter` ajusta el diámetro visible en metros. Ninguno de estos ajustes modifica el arrastre, la flotabilidad ni el sonar.
 
 {{CODE:tether:6}}
 

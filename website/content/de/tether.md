@@ -14,7 +14,7 @@ Die Tabelle `stage` in `control.py` legt für jede Phase die Zielposition (x, y,
 
 Alle drei Demos streben Echtzeit an (1×). Im Playground behält das Frontsonar seinen horizontalen Öffnungswinkel von 130°. Der vertikale Öffnungswinkel beträgt 2°. Das Sonar ist um 5° nach oben geneigt, damit die unteren Strahlen nicht über den Beckenboden streifen.
 
-<figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch denselben Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Gazebo gibt die in der Simulation aufgezeichneten Positionen von Fahrzeug und Kabel wieder. Die Außenansicht und die Bordkamera zeigen dasselbe Becken und die Bewegungen der Bojen. In der Draufsicht „Halbtransparenter Tunnel“ lässt sich das Kabel im Tunnel verfolgen. Damit das Kabel besser sichtbar ist, erscheint es mit 14 mm Durchmesser. Für die Berechnung gelten 7,6 mm.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch denselben Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Die Außenkamera in Gazebo, die Bordkamera des ROV und das Sonar zeichneten dieselbe Fahrt in POSIM gleichzeitig auf. In der Außenansicht verdecken die Wände des Beckens und des Tunnels Teile des Kabels. Damit das Kabel besser sichtbar ist, erscheint es mit 14 mm Durchmesser. Für die Berechnung gelten 7,6 mm.</figcaption></figure>
 
 Beide Beispiele setzen eine vollständige POSIM-Installation mit ROS 2, `gz-sim10` und POSIM Underwater sowie das oben erstellte Rust-Paket für die Kabelsimulation voraus. Native Plugins haben unter macOS die Endung `.dylib` und unter Linux `.so`. Für die Tunnelfahrt muss `ardusub` über `PATH` erreichbar sein. Installieren Sie die Python-Pakete `numpy`, `Pillow` und `pymavlink` und halten Sie die lokalen Ports 9232 und 14687 frei.
 
@@ -58,7 +58,7 @@ Fügen Sie dieses Plugin in das Element `<model>` des Fahrzeugs ein. Geben Sie `
 
 Mit `<spacing>0.05</spacing>` legen Sie wie in bluerov2 playground den angestrebten Knotenabstand in Metern fest. Bei gleicher Kabellänge verdoppelt sich die Anzahl der Segmente ungefähr, wenn Sie den Abstand halbieren. Die Knotenzahl ändert sich beim Abrollen und Einholen. In `cable.csv` stehen die aktuelle Knotenzahl (`nodes`) und die Rechenzeit pro Schritt in Mikrosekunden (`solver_us`). Die Meereis-Demo verwendet `<spacing>0.06</spacing>`.
 
-Mit `<visual_brightness>1.25</visual_brightness>` erscheint nur das Kabel etwas heller, wie in den Demos. Der Standardwert ist 1, der Bereich reicht von 0 bis 2. Bei 0 wird das Kabel ausgeblendet, die Berechnung läuft weiter. Die Szenenbeleuchtung wirkt weiterhin auf das Kabel. `visual_diameter` legt den dargestellten Durchmesser in Metern fest. Beide Werte lassen Wasserwiderstand, Auftrieb und Sonar unverändert.
+Mit `<visual_brightness>1.55</visual_brightness>` stellen Sie wie in bluerov2 playground nur die Helligkeit des Kabels ein. Die Demos unter dem Meereis und mit der Winde verwenden `1.25`. Der Standardwert ist 1, der Bereich reicht von 0 bis 2. Bei 0 wird das Kabel ausgeblendet, die Berechnung läuft weiter. Die Szenenbeleuchtung wirkt weiterhin auf das Kabel. `visual_diameter` legt den dargestellten Durchmesser in Metern fest. Beide Werte lassen Wasserwiderstand, Auftrieb und Sonar unverändert.
 
 {{CODE:tether:6}}
 

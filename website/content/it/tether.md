@@ -14,7 +14,7 @@ In `control.py`, la tabella `stage` definisce per ogni fase la posizione di dest
 
 Le tre dimostrazioni puntano a funzionare in tempo reale (1×). Nel Playground il sonar frontale mantiene un’apertura orizzontale di 130° e riduce quella verticale a 2°. È inclinato di 5° verso l’alto per evitare che i fasci inferiori sfiorino il fondo.
 
-<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 attraversa lo stesso tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>Gazebo riproduce le posizioni del veicolo e del cavo registrate durante la simulazione. La vista esterna e la telecamera di bordo mostrano la stessa vasca e le stesse boe in movimento. La vista «Tunnel semitrasparente» permette di seguire il cavo anche dentro il tunnel. Per renderlo più visibile, il cavo da 7,6 mm appare sullo schermo con un diametro di 14 mm.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 attraversa lo stesso tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>La telecamera esterna di Gazebo, la telecamera del ROV e il sonar hanno registrato contemporaneamente lo stesso percorso in POSIM. Nella vista esterna, le pareti della vasca e del tunnel nascondono alcuni tratti del cavo. Per renderlo più visibile, il cavo da 7,6 mm appare sullo schermo con un diametro di 14 mm.</figcaption></figure>
 
 Per entrambi gli esempi servono un’installazione completa di POSIM con ROS 2, `gz-sim10` e POSIM Underwater e il pacchetto Rust per il cavo compilato in precedenza. I plugin nativi hanno estensione `.dylib` su macOS e `.so` su Linux. Per il tunnel, verifica che `ardusub` sia nel `PATH`, installa i pacchetti Python `numpy`, `Pillow` e `pymavlink` e lascia libere le porte locali 9232 e 14687.
 
@@ -58,7 +58,7 @@ Inserisci questo plugin nell’elemento `<model>` del veicolo. Imposta `anchor` 
 
 Imposta la distanza nominale tra i nodi in metri con `<spacing>0.05</spacing>`, come in bluerov2 playground. A parità di lunghezza, dimezzando la distanza si ottiene circa il doppio dei segmenti. Il numero di nodi varia quando il verricello svolge o recupera il cavo. In `cable.csv` trovi il numero effettivo di nodi (`nodes`) e il tempo di calcolo per passo in microsecondi (`solver_us`). La dimostrazione sotto il ghiaccio usa `<spacing>0.06</spacing>`.
 
-Per schiarire solo il cavo, imposta `<visual_brightness>1.25</visual_brightness>` come nelle demo. Il valore predefinito è 1 e l’intervallo va da 0 a 2. Con 0 il cavo scompare dalla vista e il calcolo prosegue. Il cavo risente ancora della luce della scena. `visual_diameter` regola il diametro visibile in metri. Queste impostazioni non modificano la resistenza, la spinta di galleggiamento o il sonar.
+Per regolare solo la luminosità del cavo, imposta `<visual_brightness>1.55</visual_brightness>` come in bluerov2 playground. Le demo sotto il ghiaccio e con il verricello usano `1.25`. Il valore predefinito è 1 e l’intervallo va da 0 a 2. Con 0 il cavo scompare dalla vista e il calcolo prosegue. Il cavo risente ancora della luce della scena. `visual_diameter` regola il diametro visibile in metri. Queste impostazioni non modificano la resistenza, la spinta di galleggiamento o il sonar.
 
 {{CODE:tether:6}}
 

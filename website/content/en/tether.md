@@ -19,7 +19,7 @@ The `stage` table in `control.py` gives each phase a target position (x, y, z) i
 
 All three demos target real time (1×). The playground keeps a 130° horizontal field of view and narrows the vertical fan to 2°. The forward sonar points 5° up to keep the lower beams off the floor.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 passing through the same tunnel in both directions" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/en/tunnel.mp4"></video><figcaption>Gazebo replays the vehicle and tether positions recorded during the simulation. The external view shows the same tank and moving buoys as the onboard camera. The overhead view marked “Transparent tunnel” reveals the tether inside. The 7.6 mm tether appears 14 mm thick for visibility.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 passing through the same tunnel in both directions" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/en/tunnel.mp4"></video><figcaption>The video combines simultaneous recordings from the external Gazebo camera, the onboard ROV camera and the sonar during a single POSIM run. In the external view, the tank and tunnel walls hide parts of the tether. The 7.6 mm tether appears 14 mm thick for visibility.</figcaption></figure>
 
 Both demos require a full POSIM setup with ROS 2, `gz-sim10`, POSIM Underwater and the Rust tether package built above. Native plugins use `.dylib` on macOS and `.so` on Linux. For the playground, put `ardusub` on `PATH`, install `numpy`, `Pillow` and `pymavlink` for Python, and leave local ports 9232 and 14687 free.
 
@@ -92,7 +92,7 @@ Place this plugin inside the vehicle's `<model>`. Set `anchor` in world coordina
 
 Set the target segment length in metres with `<spacing>0.05</spacing>` as in bluerov2 playground. Halving the spacing roughly doubles the number of segments at the same deployed length. The solver adds or removes nodes as the reel moves. Check the actual node count (`nodes`) and step time in microseconds (`solver_us`) in `cable.csv`. The under-ice example uses `<spacing>0.06</spacing>`.
 
-To adjust only the tether, set `<visual_brightness>1.25</visual_brightness>` as in the demos. The default is 1. The range is 0 to 2. Zero hides the line while the solver keeps running. The line still responds to scene lighting. `visual_diameter` controls its drawn width in metres. Neither setting affects drag, buoyancy or the sonar.
+To adjust only the tether brightness, set `<visual_brightness>1.55</visual_brightness>` as in bluerov2 playground. The under-ice and winch demos use `1.25`. The default is 1. The range is 0 to 2. Zero hides the line while the solver keeps running. The line still responds to scene lighting. `visual_diameter` controls its drawn width in metres. Neither setting affects drag, buoyancy or the sonar.
 
 ```xml
 <plugin filename="TetherSystem" name="posim::TetherSystem">
