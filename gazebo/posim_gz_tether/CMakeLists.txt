@@ -32,7 +32,19 @@ target_link_libraries(TetherSystem PRIVATE
   "${RUST_LIB}" gz-sim::gz-sim gz-plugin::gz-plugin gz-transport::gz-transport
   gz-common::gz-common-graphics ${CMAKE_DL_LIBS})
 install(TARGETS TetherSystem LIBRARY DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY examples DESTINATION share/${PROJECT_NAME})
+
+add_executable(tunnel_server examples/bluerov2_playground/server.cc)
+target_compile_features(tunnel_server PRIVATE cxx_std_17)
+target_link_libraries(tunnel_server PRIVATE gz-sim::gz-sim)
+install(TARGETS tunnel_server RUNTIME DESTINATION lib/${PROJECT_NAME})
+
+add_library(IceSurvey SHARED examples/ice_survey/IceSurvey.cc)
+target_compile_features(IceSurvey PRIVATE cxx_std_17)
+target_link_libraries(IceSurvey PRIVATE
+  gz-sim::gz-sim gz-transport::gz-transport gz-plugin::gz-plugin)
+install(TARGETS IceSurvey LIBRARY DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY examples DESTINATION share/${PROJECT_NAME}
+  PATTERN "*.cc" EXCLUDE PATTERN "__pycache__" EXCLUDE)
 ament_environment_hooks(
   "${CMAKE_CURRENT_SOURCE_DIR}/hooks/${PROJECT_NAME}.dsv.in")
 if(BUILD_TESTING)
