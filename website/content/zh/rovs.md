@@ -2,6 +2,8 @@
 
 通过 `namespace` 参数选择已安装模型的目录。ROS 话题由该模型的配置决定。
 
+在 Gazebo 中试用 [BlueROV2 脐带缆与绞车](tether.md)。
+
 ## 可用模型
 
 | 模型 | 用途 |

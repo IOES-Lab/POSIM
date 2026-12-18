@@ -2,6 +2,8 @@
 
 Select a packaged robot description with the `namespace` argument. This argument chooses a model directory, rather than merely renaming ROS topics.
 
+Try the [BlueROV2 tether and winch](tether.md) in Gazebo.
+
 ## Available descriptions
 
 | Description | Use |
