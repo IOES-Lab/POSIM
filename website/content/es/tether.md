@@ -14,7 +14,7 @@ En `control.py`, la tabla `stage` define la posición objetivo (x, y, z) de cada
 
 Las tres demostraciones tienen como objetivo ejecutarse en tiempo real (1×). En el Playground, el sonar frontal conserva un campo horizontal de 130° y reduce el vertical a 2°. Apunta 5° hacia arriba para que los haces inferiores no rocen el fondo.
 
-<figure><video controls preload="none" playsinline aria-label="El BlueROV2 atraviesa el mismo túnel a la ida y a la vuelta" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/es/tunnel.mp4"></video><figcaption>Gazebo reproduce las posiciones del vehículo y del cable registradas durante la simulación. Para que se vea mejor, el cable de 7,6 mm de diámetro se muestra con un diámetro de 14 mm.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="El BlueROV2 atraviesa el mismo túnel a la ida y a la vuelta" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/es/tunnel.mp4"></video><figcaption>Gazebo reproduce las posiciones del vehículo y del cable registradas durante la simulación. La vista exterior y la cámara de a bordo muestran el mismo tanque y las mismas boyas en movimiento. La vista «Túnel semitransparente» permite seguir el cable dentro del túnel. Para que se vea mejor, el cable de 7,6 mm de diámetro se muestra con un diámetro de 14 mm.</figcaption></figure>
 
 Ambos ejemplos requieren una instalación completa de POSIM con ROS 2, `gz-sim10`, POSIM Underwater y el paquete de Rust para el cable compilado en el paso anterior. Los complementos nativos usan la extensión `.dylib` en macOS y `.so` en Linux. Para el túnel, comprueba que `ardusub` esté en `PATH`, instala los paquetes de Python `numpy`, `Pillow` y `pymavlink` y deja libres los puertos locales 9232 y 14687.
 
@@ -26,9 +26,9 @@ La misión inicia un servidor local de Gazebo sin interfaz gráfica. Para verla 
 
 ## Exploración bajo la banquisa de MOSAiC
 
-La geometría del hielo procede de las [observaciones de hielo marino de MOSAiC](https://doi.org/10.1594/PANGAEA.971872) del 5 de mayo de 2020 (Anhaus et al., 2024, CC BY 4.0). El recorte de 53 × 43 puntos conserva el calado medido del hielo y la separación original entre muestras. La textura del hielo es ilustrativa.
+La geometría del hielo procede de las [observaciones de hielo marino de MOSAiC](https://doi.org/10.1594/PANGAEA.971872) del 5 de mayo de 2020 (Anhaus et al., 2024, CC BY 4.0). El recorte de 99 × 99 puntos conserva el calado medido del hielo y la separación original entre los puntos, que varía ligeramente en torno a 0,5 m. La textura del hielo es ilustrativa. La demostración en directo y el vídeo usan los mismos materiales de renderizado físico para el vehículo y la carcasa del sonar.
 
-<figure><video controls preload="none" playsinline aria-label="El BlueROV2 Heavy explora la cara inferior de la banquisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>A 5,45 m de profundidad, el BlueROV2 Heavy se detiene, retrocede 1,4 m, gira unos 48° a la izquierda y vuelve a avanzar. El sonar multihaz apunta hacia arriba.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="El BlueROV2 Heavy explora la cara inferior de la banquisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>A 5,45 m de profundidad, el BlueROV2 Heavy pasa bajo una cresta de hielo, se detiene durante 4 s y retrocede 1,4 m. Después vuelve a avanzar sin cambiar de rumbo y asciende hasta los 3,85 m de profundidad. El sonar multihaz apunta hacia arriba.</figcaption></figure>
 
 {{CODE:tether:2}}
 

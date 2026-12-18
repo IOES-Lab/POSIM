@@ -14,7 +14,7 @@ BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，
 
 三个演示的目标速度均为实时 1 倍速。Playground 的前视声呐保持 130° 的水平视场角，将垂直视场角缩小到 2°，并向上倾斜 5°，以免下缘波束掠过池底。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 往返穿越同一条隧道" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/zh/tunnel.mp4"></video><figcaption>Gazebo 根据仿真记录的艇体和缆绳位置回放航行过程。为便于观察，直径 7.6 mm 的缆绳在画面中按 14 mm 显示。</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 往返穿越同一条隧道" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/zh/tunnel.mp4"></video><figcaption>Gazebo 根据仿真记录的艇体和缆绳位置回放航行过程。外部视角和艇载相机都能看到同一水池和移动的浮标。标有“半透明隧道”的俯视图还显示了隧道内的缆绳。为便于观察，直径 7.6 mm 的缆绳在画面中按 14 mm 显示。</figcaption></figure>
 
 两个示例都需要完整的 POSIM 环境，包括 ROS 2、`gz-sim10`、POSIM Underwater 和上面构建的 Rust 脐带缆软件包。原生插件在 macOS 上的扩展名为 `.dylib`，在 Linux 上为 `.so`。运行隧道示例前，请确保能通过 `PATH` 找到 `ardusub`，安装 Python 包 `numpy`、`Pillow` 和 `pymavlink`，并留出本地端口 9232 和 14687。
 
@@ -26,9 +26,9 @@ BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，
 
 ## 在 MOSAiC 海冰下方开展测量
 
-海冰底面的几何形状取自 2020 年 5 月 5 日的 [MOSAiC 海冰观测数据](https://doi.org/10.1594/PANGAEA.971872)（Anhaus 等，2024，CC BY 4.0）。截取的 53 × 43 个网格点保留了原始测点间距和实测海冰吃水深度。冰面的颜色和材质仅用于示意。
+海冰底面的几何形状取自 2020 年 5 月 5 日的 [MOSAiC 海冰观测数据](https://doi.org/10.1594/PANGAEA.971872)（Anhaus 等，2024，CC BY 4.0）。这片区域共有 99 × 99 个测点。网格保留了海冰吃水深度的实测值和原始测点间距。间距约为 0.5 m，各处略有不同。冰面的颜色和纹理仅用于示意。实时演示和视频中的艇体和声呐外壳采用相同的物理渲染材质。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy 在海冰下方测量冰层底面" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>BlueROV2 Heavy 在水深 5.45 m 处停下，后退 1.4 m，向左转约 48° 后再次前进。多波束声呐朝向海冰。</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy 在海冰下方测量冰层底面" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>BlueROV2 Heavy 在水深 5.45 m 处从冰脊下方通过，停留 4 秒，再后退 1.4 m。随后保持艏向，再次前进并上浮至水深 3.85 m。多波束声呐朝向海冰。</figcaption></figure>
 
 {{CODE:tether:2}}
 

@@ -14,7 +14,7 @@ Die Tabelle `stage` in `control.py` legt für jede Phase die Zielposition (x, y,
 
 Alle drei Demos streben Echtzeit an (1×). Im Playground behält das Frontsonar seinen horizontalen Öffnungswinkel von 130°. Der vertikale Öffnungswinkel beträgt 2°. Das Sonar ist um 5° nach oben geneigt, damit die unteren Strahlen nicht über den Beckenboden streifen.
 
-<figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch denselben Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Gazebo gibt die in der Simulation aufgezeichneten Positionen von Fahrzeug und Kabel wieder. Damit das Kabel besser sichtbar ist, erscheint es mit 14 mm Durchmesser. Für die Berechnung gelten 7,6 mm.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch denselben Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Gazebo gibt die in der Simulation aufgezeichneten Positionen von Fahrzeug und Kabel wieder. Die Außenansicht und die Bordkamera zeigen dasselbe Becken und die Bewegungen der Bojen. In der Draufsicht „Halbtransparenter Tunnel“ lässt sich das Kabel im Tunnel verfolgen. Damit das Kabel besser sichtbar ist, erscheint es mit 14 mm Durchmesser. Für die Berechnung gelten 7,6 mm.</figcaption></figure>
 
 Beide Beispiele setzen eine vollständige POSIM-Installation mit ROS 2, `gz-sim10` und POSIM Underwater sowie das oben erstellte Rust-Paket für die Kabelsimulation voraus. Native Plugins haben unter macOS die Endung `.dylib` und unter Linux `.so`. Für die Tunnelfahrt muss `ardusub` über `PATH` erreichbar sein. Installieren Sie die Python-Pakete `numpy`, `Pillow` und `pymavlink` und halten Sie die lokalen Ports 9232 und 14687 frei.
 
@@ -26,9 +26,9 @@ Die Mission startet einen lokalen Gazebo-Server ohne grafische Oberfläche. Um d
 
 ## Messfahrt unter dem Meereis der MOSAiC-Expedition
 
-Die Eisgeometrie stammt aus den [MOSAiC-Meereismessungen](https://doi.org/10.1594/PANGAEA.971872) vom 5. Mai 2020 (Anhaus et al., 2024, CC BY 4.0). Der Ausschnitt mit 53 × 43 Messpunkten behält den gemessenen Eistiefgang und die ursprünglichen Punktabstände bei. Farbe und Textur des Eises dienen der Veranschaulichung.
+Die Eisgeometrie stammt aus den [MOSAiC-Meereismessungen](https://doi.org/10.1594/PANGAEA.971872) vom 5. Mai 2020 (Anhaus et al., 2024, CC BY 4.0). Der Ausschnitt mit 99 × 99 Messpunkten bewahrt den gemessenen Eistiefgang und die ursprünglichen, leicht unterschiedlichen Abstände von etwa 0,5 m zwischen den Messpunkten. Farbe und Textur des Eises dienen der Veranschaulichung. Für das Fahrzeug und das Sonargehäuse verwenden die Live-Demo und das Video dieselben physikalisch basierten Materialien.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy vermisst die Unterseite des Meereises" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>In 5,45 m Tiefe hält das BlueROV2 Heavy an, fährt 1,4 m rückwärts, dreht sich um etwa 48° nach links und fährt wieder vorwärts. Das Mehrstrahlsonar zeigt nach oben.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy vermisst die Unterseite des Meereises" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>Das BlueROV2 Heavy unterquert in 5,45 m Tiefe einen Presseisrücken, hält 4 s lang an und fährt 1,4 m rückwärts. Dann fährt es auf demselben Kurs wieder vorwärts und steigt dabei auf 3,85 m Tiefe. Das Mehrstrahlsonar zeigt nach oben.</figcaption></figure>
 
 {{CODE:tether:2}}
 

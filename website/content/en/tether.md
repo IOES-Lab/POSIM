@@ -19,7 +19,7 @@ The `stage` table in `control.py` gives each phase a target position (x, y, z) i
 
 All three demos target real time (1×). The playground keeps a 130° horizontal field of view and narrows the vertical fan to 2°. The forward sonar points 5° up to keep the lower beams off the floor.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 passing through the same tunnel in both directions" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/en/tunnel.mp4"></video><figcaption>Gazebo replays the vehicle and tether positions recorded during the simulation. The 7.6 mm tether appears 14 mm thick for visibility.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 passing through the same tunnel in both directions" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/en/tunnel.mp4"></video><figcaption>Gazebo replays the vehicle and tether positions recorded during the simulation. The external view shows the same tank and moving buoys as the onboard camera. The overhead view marked “Transparent tunnel” reveals the tether inside. The 7.6 mm tether appears 14 mm thick for visibility.</figcaption></figure>
 
 Both demos require a full POSIM setup with ROS 2, `gz-sim10`, POSIM Underwater and the Rust tether package built above. Native plugins use `.dylib` on macOS and `.so` on Linux. For the playground, put `ardusub` on `PATH`, install `numpy`, `Pillow` and `pymavlink` for Python, and leave local ports 9232 and 14687 free.
 
@@ -40,9 +40,9 @@ The mission starts a local Gazebo server without a GUI. To watch live, source th
 
 ## Surveying beneath MOSAiC sea ice
 
-The ice geometry comes from a 53 × 43 crop of the original [MOSAiC sea ice observations](https://doi.org/10.1594/PANGAEA.971872) from 5 May 2020 (Anhaus et al., 2024, CC BY 4.0). The grid preserves the measured draft and sample spacing. The ice material is illustrative.
+The ice geometry comes from a 99 × 99 crop of the original [MOSAiC sea ice observations](https://doi.org/10.1594/PANGAEA.971872) from 5 May 2020 (Anhaus et al., 2024, CC BY 4.0). The grid preserves the measured draft and the original, uneven spacing of about 0.5 m. The ice texture is illustrative. The live demo and the video use the same physically based materials for the ROV and its sonar housing.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy surveying the underside of sea ice" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>At 5.45 m depth, the BlueROV2 Heavy stops, backs up 1.4 m, turns left about 48° and moves forward again. The multibeam sonar faces up.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy surveying the underside of sea ice" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>The BlueROV2 Heavy passes beneath an ice ridge at a depth of 5.45 m, holds for 4 s and backs up 1.4 m. It then moves forward on the same heading, rising to a depth of 3.85 m. The multibeam sonar faces up.</figcaption></figure>
 
 ```bash
 export BLUE="$(ros2 pkg prefix --share posim_robot_models)"

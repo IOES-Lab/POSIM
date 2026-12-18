@@ -14,7 +14,7 @@ In `control.py`, la tabella `stage` definisce per ogni fase la posizione di dest
 
 Le tre dimostrazioni puntano a funzionare in tempo reale (1×). Nel Playground il sonar frontale mantiene un’apertura orizzontale di 130° e riduce quella verticale a 2°. È inclinato di 5° verso l’alto per evitare che i fasci inferiori sfiorino il fondo.
 
-<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 attraversa lo stesso tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>Gazebo riproduce le posizioni del veicolo e del cavo registrate durante la simulazione. Per renderlo più visibile, il cavo da 7,6 mm appare sullo schermo con un diametro di 14 mm.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 attraversa lo stesso tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>Gazebo riproduce le posizioni del veicolo e del cavo registrate durante la simulazione. La vista esterna e la telecamera di bordo mostrano la stessa vasca e le stesse boe in movimento. La vista «Tunnel semitrasparente» permette di seguire il cavo anche dentro il tunnel. Per renderlo più visibile, il cavo da 7,6 mm appare sullo schermo con un diametro di 14 mm.</figcaption></figure>
 
 Per entrambi gli esempi servono un’installazione completa di POSIM con ROS 2, `gz-sim10` e POSIM Underwater e il pacchetto Rust per il cavo compilato in precedenza. I plugin nativi hanno estensione `.dylib` su macOS e `.so` su Linux. Per il tunnel, verifica che `ardusub` sia nel `PATH`, installa i pacchetti Python `numpy`, `Pillow` e `pymavlink` e lascia libere le porte locali 9232 e 14687.
 
@@ -26,9 +26,9 @@ La missione avvia un server Gazebo locale senza interfaccia grafica. Per seguirl
 
 ## Rilievo sotto la banchisa di MOSAiC
 
-La geometria del ghiaccio deriva dalle [osservazioni del ghiaccio marino della spedizione MOSAiC](https://doi.org/10.1594/PANGAEA.971872) del 5 maggio 2020 (Anhaus et al., 2024, CC BY 4.0). La porzione di griglia di 53 × 43 punti conserva la profondità misurata della faccia inferiore del ghiaccio e la spaziatura originale dei punti. La resa del materiale è illustrativa.
+La geometria del ghiaccio deriva dalle [osservazioni del ghiaccio marino della spedizione MOSAiC](https://doi.org/10.1594/PANGAEA.971872) del 5 maggio 2020 (Anhaus et al., 2024, CC BY 4.0). La porzione di griglia di 99 × 99 punti conserva la profondità misurata della faccia inferiore del ghiaccio e la distanza originale tra i punti, che varia leggermente intorno a 0,5 m. La trama del ghiaccio è illustrativa. La demo in tempo reale e il video usano gli stessi materiali per il rendering fisico del veicolo e della custodia del sonar.
 
-<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 Heavy rileva la superficie inferiore della banchisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>A 5,45 m di profondità il BlueROV2 Heavy si ferma, arretra di 1,4 m, vira a sinistra di circa 48° e riprende la marcia avanti. Il sonar multifascio è rivolto verso l’alto.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 Heavy rileva la superficie inferiore della banchisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>A 5,45 m di profondità il BlueROV2 Heavy passa sotto una cresta di ghiaccio, si ferma per 4 s e arretra di 1,4 m. Poi riprende la marcia avanti senza cambiare rotta e risale fino a 3,85 m di profondità. Il sonar multifascio è rivolto verso l’alto.</figcaption></figure>
 
 {{CODE:tether:2}}
 

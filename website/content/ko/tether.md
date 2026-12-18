@@ -14,7 +14,7 @@ BlueROV2는 수면에서 출발해 바닥에 안착한 뒤 수심 2.32 m까지 �
 
 세 데모 모두 실시간 1배속을 목표로 합니다. Playground의 전방 소나는 수평 시야각 130°를 유지하고 수직 시야각을 2°로 좁혔습니다. 아래쪽 빔이 바닥을 스치지 않도록 소나를 위로 5° 기울였습니다.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2가 같은 터널을 왕복하는 모습" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>시뮬레이션에서 기록한 기체와 테더의 위치를 Gazebo에서 재생한 영상입니다. 지름 7.6 mm인 테더가 잘 보이도록 화면에서는 14 mm로 표시합니다.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2가 같은 터널을 왕복하는 모습" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>시뮬레이션에서 기록한 기체와 테더의 위치를 Gazebo에서 재생한 영상입니다. 외부 영상과 기체 카메라 영상에는 같은 수조에서 움직이는 부표가 보입니다. ‘반투명 터널’로 표시된 화면은 터널 안의 테더를 위에서 보여 줍니다. 지름 7.6 mm인 테더가 잘 보이도록 화면에서는 14 mm로 표시합니다.</figcaption></figure>
 
 두 데모 모두 ROS 2와 `gz-sim10`, POSIM Underwater를 포함한 POSIM 전체 환경과 앞에서 빌드한 Rust 테더 패키지가 필요합니다. 네이티브 플러그인의 확장자는 macOS에서 `.dylib`, Linux에서 `.so`입니다. 터널 데모를 실행하려면 `PATH`에서 `ardusub`를 찾을 수 있게 설정하고 Python 패키지 `numpy`, `Pillow`, `pymavlink`를 설치하세요. 로컬 포트 9232와 14687도 비워 두세요.
 
@@ -26,9 +26,9 @@ BlueROV2는 수면에서 출발해 바닥에 안착한 뒤 수심 2.32 m까지 �
 
 ## MOSAiC 해빙 아래 탐사
 
-해빙의 아랫면은 2020년 5월 5일 [MOSAiC 해빙 관측 자료](https://doi.org/10.1594/PANGAEA.971872)(Anhaus 외, 2024, CC BY 4.0)에서 53 × 43개 격자점을 골라 만들었습니다. 수면에서 얼음 아랫면까지의 깊이와 관측점 간격은 원자료를 그대로 사용했습니다. 얼음의 색과 질감은 시각화를 위해 설정했습니다.
+해빙의 아랫면은 2020년 5월 5일 [MOSAiC 해빙 관측 자료](https://doi.org/10.1594/PANGAEA.971872)(Anhaus 외, 2024, CC BY 4.0)에서 99 × 99개 격자점을 골라 만들었습니다. 수면에서 얼음 아랫면까지의 깊이와 관측점 간격은 원자료 그대로입니다. 관측점 간격은 약 0.5 m이며 위치에 따라 조금씩 다릅니다. 얼음의 색과 질감은 시각화를 위해 설정했습니다. 데모와 영상 모두 기체와 소나 하우징에 같은 물리 기반 재질을 적용했습니다.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy의 해빙 아랫면 탐사" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>수심 5.45 m에서 BlueROV2 Heavy가 멈췄다가 1.4 m 후진한 뒤 왼쪽으로 약 48° 돌아 다시 전진합니다. 멀티빔 소나는 해빙을 향합니다.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy의 해빙 아랫면 탐사" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>BlueROV2 Heavy가 수심 5.45 m에서 해빙 능선 아래를 지난 뒤 4초간 멈췄다가 1.4 m 후진합니다. 기수 방향을 유지한 채 다시 전진하면서 수심 3.85 m까지 올라갑니다. 멀티빔 소나는 해빙을 향합니다.</figcaption></figure>
 
 {{CODE:tether:2}}
 

@@ -14,7 +14,7 @@ BlueROV2 は水面から潜って着底した後、水深 2.32 m まで浮上し
 
 3 つのデモはすべて実時間の 1 倍速を目標とします。Playground の前方ソナーは水平視野角を 130° に保ち、垂直視野角を 2° に絞っています。下端のビームが底面をかすめないようにソナーを 5° 上に向けています。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 が同じトンネルを往復する様子" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ja/tunnel.mp4"></video><figcaption>シミュレーションで記録した機体とテザーの位置を Gazebo で再生しています。直径 7.6 mm のテザーを見やすいように 14 mm で表示します。</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 が同じトンネルを往復する様子" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ja/tunnel.mp4"></video><figcaption>シミュレーションで記録した機体とテザーの位置を Gazebo で再生しています。外部視点と機体カメラには、同じ水槽と動くブイが映ります。「真上から見た半透明のトンネル」の映像では、内部のテザーも確認できます。直径 7.6 mm のテザーを見やすいように 14 mm で表示します。</figcaption></figure>
 
 どちらのデモにも、ROS 2、`gz-sim10`、POSIM Underwater を含む POSIM 一式と、上でビルドした Rust 製テザーパッケージが必要です。ネイティブプラグインの拡張子は macOS では `.dylib`、Linux では `.so` です。トンネルのデモでは `ardusub` に `PATH` を通し、Python パッケージの `numpy`、`Pillow`、`pymavlink` をインストールしてください。ローカルポート 9232 と 14687 も空けておきます。
 
@@ -26,9 +26,9 @@ BlueROV2 は水面から潜って着底した後、水深 2.32 m まで浮上し
 
 ## MOSAiC の海氷下を調査する
 
-海氷の下面には、2020 年 5 月 5 日の [MOSAiC の海氷観測データ](https://doi.org/10.1594/PANGAEA.971872)（Anhaus ほか、2024 年、CC BY 4.0）から 53 × 43 点を切り出して使っています。水面から氷の下面までの深さと観測点の間隔は原データのままです。氷の色や質感は表示用に設定しています。
+海氷の下面には、2020 年 5 月 5 日の [MOSAiC の海氷観測データ](https://doi.org/10.1594/PANGAEA.971872)（Anhaus ほか、2024 年、CC BY 4.0）から 99 × 99 点を切り出して使っています。水面から氷の下面までの深さと観測点の間隔は原データのままです。観測点の間隔は約 0.5 m で、場所によって少しずつ異なります。氷の色や質感は表示用に設定しています。デモと動画では、機体とソナーの筐体に同じ物理ベースのマテリアルを使っています。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy による海氷下面の調査" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>水深 5.45 m で BlueROV2 Heavy が停止し、1.4 m 後退します。左に約 48° 旋回し、再び前進します。マルチビームソナーは上向きです。</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy による海氷下面の調査" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>BlueROV2 Heavy は水深 5.45 m で氷の隆起部の下を通過し、4 秒間停止してから 1.4 m 後退します。機首の向きを変えずに再び前進しながら、水深 3.85 m まで浮上します。マルチビームソナーは上向きです。</figcaption></figure>
 
 {{CODE:tether:2}}
 

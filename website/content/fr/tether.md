@@ -14,7 +14,7 @@ Dans `control.py`, la table `stage` indique pour chaque phase la position cible 
 
 Les trois démonstrations visent une exécution en temps réel (1×). Dans le Playground, le sonar frontal conserve une ouverture horizontale de 130° et son ouverture verticale passe à 2°. Il est incliné de 5° vers le haut pour que les faisceaux inférieurs ne rasent pas le fond.
 
-<figure><video controls preload="none" playsinline aria-label="Aller-retour du BlueROV2 dans le même tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/fr/tunnel.mp4"></video><figcaption>Gazebo rejoue les positions du véhicule et du câble enregistrées pendant la simulation. Le câble de 7,6 mm de diamètre apparaît à l’écran avec un diamètre de 14 mm pour faciliter le suivi.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Aller-retour du BlueROV2 dans le même tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/fr/tunnel.mp4"></video><figcaption>Gazebo rejoue les positions du véhicule et du câble enregistrées pendant la simulation. La vue extérieure et la caméra embarquée montrent le même bassin et les mêmes bouées en mouvement. La vue « Tunnel semi-transparent » permet de suivre le câble à l’intérieur du tunnel. Le câble de 7,6 mm de diamètre apparaît à l’écran avec un diamètre de 14 mm pour faciliter le suivi.</figcaption></figure>
 
 Les deux exemples nécessitent une installation complète de POSIM avec ROS 2, `gz-sim10`, POSIM Underwater et le paquet Rust de simulation du câble compilé plus haut. Les plugins natifs portent l’extension `.dylib` sous macOS et `.so` sous Linux. Pour le tunnel, rendez `ardusub` accessible via `PATH`, installez les paquets Python `numpy`, `Pillow` et `pymavlink`, puis vérifiez que les ports locaux 9232 et 14687 sont libres.
 
@@ -26,9 +26,9 @@ La mission lance un serveur Gazebo local sans interface graphique. Pour suivre l
 
 ## Relevé sous la banquise de MOSAiC
 
-La géométrie de la glace provient des [observations de la banquise de MOSAiC](https://doi.org/10.1594/PANGAEA.971872) du 5 mai 2020 (Anhaus et al., 2024, CC BY 4.0). L’extrait de 53 × 43 points conserve le tirant d’eau mesuré et l’espacement des points d’origine. La texture de la glace est illustrative.
+La géométrie de la glace provient des [observations de la banquise de MOSAiC](https://doi.org/10.1594/PANGAEA.971872) du 5 mai 2020 (Anhaus et al., 2024, CC BY 4.0). L’extrait de 99 × 99 points conserve le tirant d’eau mesuré et l’espacement d’origine entre les points, qui varie légèrement autour de 0,5 m. La texture de la glace est illustrative. La démo en direct et la vidéo utilisent les mêmes matériaux de rendu physique pour le véhicule et le boîtier du sonar.
 
-<figure><video controls preload="none" playsinline aria-label="Relevé de la face inférieure de la banquise par le BlueROV2 Heavy" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>À 5,45 m de profondeur, le BlueROV2 Heavy s’arrête, recule de 1,4 m, tourne d’environ 48° vers la gauche et repart en marche avant. Le sonar multifaisceau reste orienté vers le haut.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Relevé de la face inférieure de la banquise par le BlueROV2 Heavy" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>À 5,45 m de profondeur, le BlueROV2 Heavy passe sous une crête de pression, s’arrête pendant 4 s et recule de 1,4 m. Il repart ensuite en marche avant sans changer de cap et remonte à 3,85 m de profondeur. Le sonar multifaisceau reste orienté vers le haut.</figcaption></figure>
 
 {{CODE:tether:2}}
 
