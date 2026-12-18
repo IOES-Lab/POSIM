@@ -2,6 +2,8 @@
 
 L'argomento `namespace` seleziona la directory di un modello installato. I topic ROS dipendono dalla configurazione del modello.
 
+Prova il [cavo ombelicale e il verricello del BlueROV2](tether.md) in Gazebo.
+
 ## Modelli disponibili
 
 | Modello | Uso |

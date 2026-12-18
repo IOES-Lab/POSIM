@@ -438,6 +438,25 @@ test('invalid and unmapped bookmarks leave documentation controls usable', async
   expect(errors).toEqual([]);
 });
 
+test('each BlueROV2 guide opens the winch demo with its localized tunnel replay', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  for (const { code, directory } of languages) {
+    await page.goto(`/${directory}rovs.html`);
+    await page.locator('main a[href="tether.html"]').first().click();
+    const video = page.locator('main video');
+    await expect(video).toHaveAttribute('src', `${directory ? '../' : ''}assets/media/tether/${code}/tunnel.mp4`);
+    await video.evaluate(element => {
+      element.muted = true;
+      return element.play();
+    });
+    await expect.poll(() => video.evaluate(element => element.currentTime)).toBeGreaterThan(0);
+    const template = page.locator('main code.language-xml');
+    await expect(template).toContainText('posim::TetherSystem');
+    await page.locator('.docs-code-block').filter({ has: page.locator('code.language-xml') }).locator('.docs-code-copy').click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await template.textContent());
+  }
+});
+
 for (const lang of ['en', 'ko']) {
   test(`${lang} video delayed load, playback, pause, seek and retry`, async ({ page }, info) => {
     if (lang === 'ko') await page.setViewportSize({ width: 390, height: 844 });

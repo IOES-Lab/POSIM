@@ -1,0 +1,59 @@
+# Cavo ombelicale e verricello del BlueROV2
+
+Quando la tensione sul guidacavo sblocca il freno, il verricello in superficie fila il cavo. Se il ROV inverte la rotta, il cavo in eccesso rimane in acqua finché non dai il comando di recupero.
+
+<figure><video controls preload="none" playsinline aria-label="Passaggio del BlueROV2 nel tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>Replay in Gazebo con ArduSub SITL e sonar multifascio. Una volta che la poppa è uscita dal tunnel, il ROV vira di 180° e ripercorre lo stesso tunnel in marcia avanti. Osserva come si ripiega il cavo giallo nella corrente trasversale con il recupero disattivato.</figcaption></figure>
+
+## Prova il verricello
+
+Il [mondo di esempio](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf) permette di provare il verricello separatamente. Un BlueROV2 zavorrato scende per effetto del proprio peso e tira il cavo attraverso la guida. L’esempio usa un solo corpo e funziona senza tunnel, pilota automatico o sonar.
+
+Prepara [due terminali](terminals.md). Per compilare nell’area di lavoro di POSIM servono Cargo e Rust. Carica l’ambiente dell’area di lavoro in ogni terminale.
+
+{{CODE:tether:0}}
+
+Avvia Gazebo. Osserva come si estende il cavo a partire dalla guida arancione a poppa mentre il ROV scende.
+
+{{CODE:tether:1}}
+
+<figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="Cavo giallo tra il guidacavo in superficie e la poppa del BlueROV2 in discesa"></figure>
+
+Attendi che il ROV si posi sul fondo. In un secondo terminale, leggi lo stato, avvia il recupero e leggi di nuovo lo stato mentre il ROV risale.
+
+{{CODE:tether:2}}
+
+Attendi che `mode` passi a `min`. Sblocca il verricello per far scendere di nuovo il veicolo.
+
+{{CODE:tether:3}}
+
+## Modello SDF
+
+Inserisci questo plugin nell’elemento `<model>` del veicolo. Imposta `anchor` nelle coordinate del mondo. Per `attachment` e `hull_center` usa il sistema di riferimento di `link_name`. Esprimi tutte e tre le posizioni in metri. Scegli punti distinti per le due estremità e un valore di `initial_length` sufficiente a coprire la distanza che le separa. In questo esempio il verricello può filare fino a 300 m di cavo. Posiziona il punto di attacco all’esterno del volume di collisione dello scafo, a una distanza dalla superficie superiore al raggio del cavo.
+
+{{CODE:tether:4}}
+
+Con questi valori il cavo affonda. Calibra i parametri in base al tuo cavo. Usa `diameter` per i calcoli fisici. Se `visual_diameter` è positivo, Gazebo disegna il cavo tramite `MarkerManager`. Mantieni questo plugin dell’interfaccia grafica anche nei mondi personalizzati.
+
+## Come il cavo trasmette le forze al ROV
+
+- **Peso e spinta idrostatica.** Il carico per metro diretto verso il basso è `(mass_per_m − density × displaced_area) × 9.81` N/m. Se il valore è negativo, il cavo risale. Misura separatamente la massa a secco e il volume d’acqua spostato per metro di cavo. La massa aggiunta aumenta l’inerzia di `added_mass × density × displaced_area` kg/m.
+- **Corrente.** Il codice in Rust scompone la velocità dell’acqua rispetto al cavo in movimento nelle componenti normale e tangenziale. La resistenza quadratica nelle due direzioni dipende rispettivamente da `cd_normal` e `cd_tangent`. Imposta `current` lungo gli assi del mondo (m/s) oppure pubblica un messaggio `gz.msgs.Vector3d` su `/ocean_current` per sostituire il valore impostato.
+- **Allungamento e flessione.** Il solutore aggiunge o rimuove segmenti in corrispondenza del guidacavo. Risolve un sistema tridiagonale per i vincoli assiali con rigidezza `ea` (N) e tiene conto della rigidezza flessionale `ei` (N·m²). Riducendo `spacing` (m) si rappresentano curve più strette a un costo di calcolo maggiore. Prima di usare un cavo più lungo, riduci la distanza tra i nodi e il passo temporale `substep` (s) e ricontrolla la tensione massima e i contatti.
+- **Torsione.** Il solutore trasporta un sistema di riferimento lungo il cavo e misura la rotazione della guida di poppa rispetto a tale sistema. Il momento di richiamo lungo l’asse dell’ultimo segmento è `−gj × twist / length` (N·m). Una variazione di rotta di 180° non comporta necessariamente mezzo giro di torsione.
+
+Prima di ogni aggiornamento della fisica, l’[adattatore di Gazebo](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) trasmette posizione e orientamento della guida di poppa al [solutore in Rust](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src). Applica la forza e il momento risultanti nel punto di attacco tramite `AddWorldWrench`.
+
+## Leggi i segnali del verricello e dei contatti
+
+Il topic `status` trasmette messaggi `gz.msgs.Param`. Se cambi il nome del modello, sostituisci `bluerov2` nei comandi.
+
+| Segnale | Interpretazione |
+| --- | --- |
+| `mode`, `length` | Alla soglia `payout_on` (N) il tamburo inizia a filare il cavo. Al di sotto di `payout_off` rallenta fino a fermarsi. `max` indica che tutto il cavo disponibile è in acqua. La lunghezza è espressa in metri. |
+| `anchor_N`, `peak_N` | Carico medio sul guidacavo e tensione massima tra i segmenti durante il passo di simulazione. Il recupero rallenta sotto carico, si interrompe alla soglia `retrieve_limit` e riprende quando il carico diminuisce. Termina a `min_length`. |
+| `floor_drag_N`, `self_N`, `hull_N` | Forze dovute all’attrito sul fondo, all’autocontatto del cavo e al contatto con lo scafo. Imposta `floor_z` alla quota del fondale e usa `hull_size` per dimensionare il parallelepipedo che si muove con lo scafo. |
+| `twist`, `wrap` | Torsione assiale con segno e misura locale della flessione attorno agli ostacoli, entrambe in radianti. Questi angoli non permettono di identificare un nodo. |
+
+Per un tunnel, aggiungi `<mesh_model>tunnel</mesh_model>` nel plugin e fornisci un modello statico chiamato `tunnel` con una mesh triangolare di collisione. Per una geometria di collisione cilindrica statica, usa `<cylinder_model>post</cylinder_model>`. Elenca esplicitamente ogni ostacolo. La sola geometria visiva non blocca il cavo.
+
+Per impostazione predefinita, l’autocontatto arresta la simulazione. Il modello SDF attiva `resolve_self_contact` per consentire al cavo allentato di piegarsi, toccare sé stesso e scorrere con attrito. Una compenetrazione profonda che il solutore non riesce a correggere può comunque arrestare la simulazione. Consulta `event` per conoscere la causa. Il plugin arresta Gazebo anche al raggiungimento di `max_tension` (N), `max_twist` (valore assoluto in radianti) o `max_wrap` (radianti).

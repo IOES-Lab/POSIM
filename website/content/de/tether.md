@@ -1,0 +1,59 @@
+# Kabel und Winde des BlueROV2
+
+Sobald die Zugkraft an der Kabelführung die Bremse löst, gibt die Winde an der Oberfläche Kabel frei. Wendet das ROV, bleibt das überschüssige Kabel im Wasser, bis Sie den Befehl zum Einholen geben.
+
+<figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch den Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Gazebo-Wiedergabe mit ArduSub SITL und Mehrstrahlsonar. Sobald das Heck den Tunnel verlassen hat, dreht sich das ROV um 180° und fährt vorwärts durch denselben Tunnel zurück. Beobachten Sie, wie sich das gelbe Kabel in der Querströmung zusammenlegt, wenn das Einholen deaktiviert ist.</figcaption></figure>
+
+## Winde ausprobieren
+
+In der [Beispielwelt](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf) können Sie die Winde separat testen. Ein mit Ballast versehenes BlueROV2 sinkt durch sein Eigengewicht und zieht Kabel durch die Führung. Das Beispiel modelliert das Fahrzeug als einen einzigen Körper und kommt ohne Tunnel, Autopilot und Sonar aus.
+
+Bereiten Sie [zwei Terminals](terminals.md) vor. Zum Kompilieren im POSIM-Arbeitsbereich benötigen Sie Cargo und Rust. Laden Sie die Umgebung des Arbeitsbereichs in jedem Terminal.
+
+{{CODE:tether:0}}
+
+Starten Sie Gazebo. Beobachten Sie, wie sich das Kabel von der orangefarbenen Heckführung aus verlängert, während das ROV absinkt.
+
+{{CODE:tether:1}}
+
+<figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="Gelbes Kabel zwischen der Führung an der Oberfläche und dem Heck des abtauchenden BlueROV2"></figure>
+
+Warten Sie, bis das ROV auf dem Boden aufsetzt. Fragen Sie in einem zweiten Terminal den Status ab. Starten Sie das Einholen und fragen Sie den Status erneut ab, während das ROV aufsteigt.
+
+{{CODE:tether:2}}
+
+Warten Sie, bis `mode` den Wert `min` erreicht. Geben Sie die Winde frei, damit das Fahrzeug wieder absinken kann.
+
+{{CODE:tether:3}}
+
+## SDF-Vorlage
+
+Fügen Sie dieses Plugin in das Element `<model>` des Fahrzeugs ein. Geben Sie `anchor` in Weltkoordinaten an. Für `attachment` und `hull_center` gilt das Koordinatensystem des mit `link_name` angegebenen Links. Alle drei Positionen sind in Metern angegeben. Wählen Sie zwei verschiedene Endpunkte und einen Wert für `initial_length`, der ausreicht, um sie zu verbinden. Die Winde kann in diesem Beispiel bis zu 300 m Kabel abgeben. Der Befestigungspunkt muss außerhalb des Kollisionsquaders des Rumpfs liegen. Sein Abstand zur Oberfläche muss größer sein als der Kabelradius.
+
+{{CODE:tether:4}}
+
+Die Beispielwerte gelten für ein sinkendes Kabel. Kalibrieren Sie die Parameter für Ihr Kabel. Für die physikalischen Berechnungen gilt `diameter`. Bei einem positiven Wert für `visual_diameter` zeichnet Gazebo das Kabel über den `MarkerManager`. Behalten Sie dieses GUI-Plugin bei, wenn Sie eine eigene Welt erstellen.
+
+## Welche Kräfte das Kabel auf das ROV ausübt
+
+- **Gewicht und Auftrieb.** Die nach unten gerichtete Last pro Meter beträgt `(mass_per_m − density × displaced_area) × 9.81` N/m. Ist der Wert negativ, steigt das Kabel auf. Messen Sie Trockenmasse und verdrängtes Wasservolumen pro Meter getrennt. Die Zusatzmasse erhöht die Trägheit um `added_mass × density × displaced_area` kg/m.
+- **Strömung.** Der Rust-Code zerlegt die Geschwindigkeit des Wassers relativ zum bewegten Kabel in eine Normal- und eine Tangentialkomponente. Der quadratische Strömungswiderstand hängt in Normalrichtung von `cd_normal` und in Tangentialrichtung von `cd_tangent` ab. Geben Sie `current` im Weltkoordinatensystem an (m/s). Eine Nachricht vom Typ `gz.msgs.Vector3d` auf `/ocean_current` ersetzt diesen Wert.
+- **Dehnung und Biegung.** Der Löser fügt an der Führung Segmente hinzu oder entfernt sie. Für die axialen Zwangsbedingungen mit der Dehnsteifigkeit `ea` (N) löst er ein tridiagonales Gleichungssystem. Er berücksichtigt auch die Biegesteifigkeit `ei` (N·m²). Ein kleinerer Wert für `spacing` (m) ermöglicht engere Biegungen und erhöht den Rechenaufwand. Bevor Sie ein längeres Kabel einsetzen, prüfen Sie die maximale Zugkraft und die Kontakte erneut mit kleinerem Knotenabstand und kürzerem Zeitschritt `substep` (s).
+- **Verdrillung.** Der Löser führt ein Bezugssystem entlang des Kabels und erfasst die Drehung der Heckführung relativ zu diesem System. Das Rückstellmoment um die Achse des letzten Segments beträgt `−gj × twist / length` (N·m). Eine Kursänderung um 180° muss das Kabel dabei nicht um eine halbe Umdrehung verdrillen.
+
+Vor jedem Physikschritt übergibt der [Gazebo-Adapter](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) die Position und Orientierung der Heckführung an den [Rust-Löser](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src). Mit `AddWorldWrench` lässt er die berechnete Kraft und das Drehmoment am Befestigungspunkt wirken.
+
+## Signale der Winde und der Kontakte auswerten
+
+Das Topic `status` überträgt Nachrichten vom Typ `gz.msgs.Param`. Wenn Sie den Modellnamen ändern, ersetzen Sie `bluerov2` in den Befehlen.
+
+| Signal | Bedeutung |
+| --- | --- |
+| `mode`, `length` | Ab `payout_on` (N) beginnt die Trommel, Kabel abzurollen. Unterhalb von `payout_off` wird sie bis zum Stillstand abgebremst. Bei `max` ist das gesamte verfügbare Kabel abgerollt. Die Länge ist in Metern angegeben. |
+| `anchor_N`, `peak_N` | Mittlere Zugkraft an der Führung und höchste Zugkraft in den Segmenten während des Physikschritts. Unter Last holt die Winde das Kabel langsamer ein. Bei `retrieve_limit` hält sie an und läuft bei nachlassender Last wieder an. Bei `min_length` endet das Einholen. |
+| `floor_drag_N`, `self_N`, `hull_N` | Reibungskraft am Meeresboden und Kontaktkräfte bei Berührung des Kabels mit sich selbst oder mit dem Rumpf. Stellen Sie `floor_z` auf die Höhe des Meeresbodens ein und legen Sie mit `hull_size` die Abmessungen des Quaders fest, der sich mit dem Rumpf bewegt. |
+| `twist`, `wrap` | Axiale Verdrillung mit Vorzeichen und lokales Maß für die Biegung um Hindernisse, jeweils im Bogenmaß. An diesen Winkeln lässt sich kein Knoten erkennen. |
+
+Fügen Sie für einen Tunnel `<mesh_model>tunnel</mesh_model>` in das Plugin ein und stellen Sie ein statisches Modell namens `tunnel` mit einem Dreiecksnetz als Kollisionsgeometrie bereit. Verwenden Sie für eine statische zylindrische Kollisionsgeometrie `<cylinder_model>post</cylinder_model>`. Geben Sie jedes Hindernis einzeln an. Die sichtbare Geometrie allein hält das Kabel nicht auf.
+
+Standardmäßig stoppt die Simulation, wenn das Kabel sich selbst berührt. In der Vorlage ist `resolve_self_contact` aktiviert. Dadurch können sich lose Kabelabschnitte biegen, berühren und unter Reibung aneinander entlanggleiten. Bleibt eine starke Überlappung bestehen, kann die Simulation dennoch stoppen. Die Ursache finden Sie in `event`. Das Plugin stoppt Gazebo auch beim Erreichen von `max_tension` (N), `max_twist` (Betrag im Bogenmaß) oder `max_wrap` (Bogenmaß).

@@ -2,6 +2,8 @@
 
 `namespace` selecciona el directorio de un modelo instalado. Sus tópicos ROS siguen la configuración de ese modelo.
 
+Prueba el [cable umbilical y el cabrestante del BlueROV2](tether.md) en Gazebo.
+
 ## Modelos disponibles
 
 | Modelo | Uso |

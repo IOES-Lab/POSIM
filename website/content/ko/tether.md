@@ -1,0 +1,59 @@
+# BlueROV2 테더와 윈치
+
+수면에 고정된 가이드에 걸리는 장력이 설정값에 이르면 윈치의 브레이크가 풀리고 테더가 사출됩니다. ROV가 출발점으로 돌아와도 회수를 명령하기 전까지 여분의 줄은 물속에 남습니다.
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2의 터널 통과와 복귀" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>ArduSub SITL과 멀티빔 소나를 켜고 주행한 기록을 Gazebo에서 재생한 영상입니다. 기체 꼬리까지 터널을 빠져나온 뒤 180° 선회해 같은 터널을 전진으로 통과합니다. 회수를 끈 상태에서 옆으로 흐르는 해류에 노란 테더가 밀려 접히는 모습을 확인하세요.</figcaption></figure>
+
+## 윈치 데모 실행
+
+[예제 월드](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf)에서는 무게추를 단 BlueROV2가 자중으로 가라앉으며 줄을 당깁니다. 윈치 동작을 따로 살펴볼 수 있도록 기체를 하나의 강체로 구성했습니다. 터널과 자동조종장치, 소나는 포함하지 않습니다.
+
+[터미널 두 개](terminals.md)를 준비하세요. Cargo와 Rust를 사용할 수 있는 POSIM 작업 공간에서 빌드합니다. 터미널마다 작업 공간의 환경 설정을 불러오세요.
+
+{{CODE:tether:0}}
+
+Gazebo를 실행합니다. 기체가 내려갈 때 꼬리 끝의 주황색 연결부에서 수면까지 이어진 줄이 길어지는지 확인합니다.
+
+{{CODE:tether:1}}
+
+<figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="하강하는 BlueROV2의 꼬리 끝과 수면 가이드를 잇는 노란 테더"></figure>
+
+기체가 바닥에 닿을 때까지 기다립니다. 두 번째 터미널에서 상태를 한 번 읽고 회수를 시작합니다. 기체가 올라오는 동안 상태를 다시 확인합니다.
+
+{{CODE:tether:2}}
+
+`mode`가 `min`이 될 때까지 기다립니다. 회수를 해제하면 기체가 다시 가라앉습니다.
+
+{{CODE:tether:3}}
+
+## SDF 템플릿
+
+기체의 `<model>` 안에 다음 플러그인을 넣습니다. `anchor`는 월드 좌표계에서, `attachment`와 `hull_center`는 `link_name`으로 지정한 링크의 좌표계에서 정합니다. 위치 단위는 모두 m입니다. 두 끝점은 서로 떨어져 있어야 하며 `initial_length`는 그 거리를 잇기에 충분해야 합니다. 300 m는 사출할 수 있는 최대 길이입니다. 연결점은 선체 충돌 상자 바깥에 두고 상자 표면에서 테더 반지름보다 멀리 떨어뜨리세요.
+
+{{CODE:tether:4}}
+
+예제는 물에 가라앉는 줄을 가정합니다. 실제로 쓸 테더에 맞춰 물성값을 교정하세요. 물리 계산에는 `diameter`를 사용합니다. `visual_diameter`를 양수로 설정하면 Gazebo의 `MarkerManager`가 테더를 그립니다. 직접 만든 월드에도 이 GUI 플러그인을 넣으세요.
+
+## 테더가 기체에 가하는 힘과 토크
+
+- **무게와 부력** — 단위 길이당 아래로 작용하는 힘은 `(mass_per_m − density × displaced_area) × 9.81` N/m입니다. 값이 음수이면 줄이 뜹니다. 줄 1 m의 건조 질량과 물에 잠겼을 때 밀어낸 물의 부피를 따로 측정하세요. 유체 부가 질량은 단위 길이당 `added_mass × density × displaced_area` kg/m입니다.
+- **해류** — Rust 해석기는 움직이는 줄을 기준으로 물의 상대 속도를 줄에 수직인 성분과 나란한 성분으로 나눕니다. 각 성분의 속력 제곱에 비례하는 항력에 `cd_normal`과 `cd_tangent`를 각각 적용합니다. 월드 좌표계의 유속(m/s)을 `current`에 지정합니다. 실행 중에는 `/ocean_current`에 `gz.msgs.Vector3d`를 발행해 유속을 바꿀 수 있습니다.
+- **신장과 굽힘** — 가이드 쪽에서 줄 요소를 추가하거나 제거합니다. 축 강성 `ea`(N)을 반영한 삼중대각 연립방정식으로 길이 변화를 풀고 굽힘 강성 `ei`(N·m²)도 고려합니다. `spacing`(m)을 줄이면 급한 굽힘을 더 세밀하게 표현할 수 있지만 계산량이 늘어납니다. 긴 줄을 사용하기 전에 간격과 `substep`(초)을 줄여 최대 장력과 접촉 결과가 얼마나 달라지는지 확인하세요.
+- **비틀림** — 줄을 따라 기준 좌표계를 옮기면서 끝단 연결부가 이 좌표계에 대해 얼마나 회전했는지 추적합니다. 마지막 요소의 축 방향으로 작용하는 복원 토크는 `−gj × twist / length`(N·m)입니다. 기체가 180° 선회해도 줄이 정확히 반 바퀴 비틀린다고 볼 수는 없습니다.
+
+[Gazebo 어댑터](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc)는 물리 상태를 갱신하기 전에 연결부의 위치와 자세를 [Rust 해석기](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src)에 전달합니다. 해석기가 돌려준 힘과 토크를 `AddWorldWrench`로 기체 연결점에 적용합니다.
+
+## 윈치와 접촉 상태 읽기
+
+`status` 토픽의 메시지 형식은 `gz.msgs.Param`입니다. 모델 이름을 바꿨다면 명령의 `bluerov2`도 같은 이름으로 바꾸세요.
+
+| 신호 | 의미 |
+| --- | --- |
+| `mode`, `length` | 장력이 `payout_on`(N)에 이르면 사출을 시작합니다. `payout_off` 아래로 떨어지면 드럼이 감속하다 멈춥니다. `max`는 줄이 전부 풀린 상태입니다. 길이 단위는 m입니다. |
+| `anchor_N`, `peak_N` | 물리 계산 한 스텝 동안의 가이드 평균 장력과 전체 요소 중 최대 장력입니다. 장력이 클수록 회수가 느려지고 `retrieve_limit`에 이르면 멈춥니다. 장력이 낮아지면 회수를 재개해 `min_length`에서 끝냅니다. |
+| `floor_drag_N`, `self_N`, `hull_N` | 각각 해저면 마찰력, 줄의 자기접촉력, 선체 접촉력입니다. `floor_z`에 해저면 높이를 지정하고 `hull_size`로 기체를 따라 움직이는 충돌 상자의 크기를 정합니다. |
+| `twist`, `wrap` | 각각 방향을 구분하는 축 비틀림각과 장애물에 닿은 구간의 굽힘 정도입니다. 두 값 모두 라디안이며 이 값만으로 매듭이 생겼는지 판별할 수 없습니다. |
+
+터널은 삼각형 메시 충돌 형상을 가진 `tunnel`이라는 정적 모델로 만들고 플러그인에 `<mesh_model>tunnel</mesh_model>`을 추가합니다. 정적 원기둥은 `<cylinder_model>post</cylinder_model>`처럼 지정합니다. 장애물마다 모델 이름을 명시해야 합니다. 화면에 보이는 형상만으로는 테더가 벽을 통과하는 것을 막을 수 없습니다.
+
+기본 설정에서는 줄이 자기 자신과 접촉하면 시뮬레이션을 중지합니다. 템플릿에서는 `resolve_self_contact`를 켜서 여분의 줄이 접히고 서로 닿아 마찰을 받으며 미끄러질 수 있습니다. 접촉을 계산한 뒤에도 깊게 겹치면 중지될 수 있습니다. `event`에서 원인을 확인하세요. `max_tension`(N), `max_twist`(라디안 절댓값), `max_wrap`(라디안) 중 하나에 도달해도 Gazebo가 멈춥니다.
