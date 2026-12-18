@@ -19,31 +19,30 @@ def ice_mesh():
         rows = csv.reader(source)
         x = [float(v) - (-22.45) for v in next(rows)[1:]]
         points = [list(map(float, row)) for row in rows]
-    if len(x) != 53 or len(points) != 43 or any(len(row) != 54 for row in points):
-        raise ValueError("Expected the complete 53 by 43 MOSAiC crop")
+    if len(x) != 99 or len(points) != 99 or any(len(row) != 100 for row in points):
+        raise ValueError("Expected the complete 99 by 99 MOSAiC crop")
     with Path("ice.obj").open("w", encoding="utf-8") as out:
-        vertices = []
         for y, *draft in points:
             for east, depth in zip(x, draft):
                 if not math.isfinite(depth):
                     raise ValueError("Missing ice draft")
-                vertices.append((east, y, -depth))
                 out.write(f"v {east:.2f} {y - 214.60:.2f} {-depth:.2f}\n")
-        # OBJ indices start at 1. Wind both triangles toward the water (-Z).
+        # Smooth only the lighting. Each vertex still has its measured draft.
         n = len(x)
+        for j, row in enumerate(points):
+            for i in range(n):
+                lo, hi = max(i - 1, 0), min(i + 1, n - 1)
+                a, b = points[max(j - 1, 0)], points[min(j + 1, len(points) - 1)]
+                dx = (row[lo + 1] - row[hi + 1]) / (x[hi] - x[lo])
+                dy = (a[i + 1] - b[i + 1]) / (b[0] - a[0])
+                length = math.hypot(dx, dy, 1)
+                print("vn", dx / length, dy / length, -1 / length, file=out)
+                print("vt", (i + 0.5) / n, (j + 0.5) / len(points), file=out)
         for j in range(len(points) - 1):
             for i in range(n - 1):
                 k = 1 + i + n * j
-                # DART requires a normal for every vertex of a collision mesh.
-                for side, face in enumerate(((k, k + n, k + 1), (k + n, k + n + 1, k + 1))):
-                    a, b, c = (vertices[v - 1] for v in face)
-                    u = [b[m] - a[m] for m in range(3)]
-                    v = [c[m] - a[m] for m in range(3)]
-                    normal = [u[m - 2] * v[m - 1] - u[m - 1] * v[m - 2] for m in range(3)]
-                    length = math.hypot(*normal)
-                    print("vn", *(value / length for value in normal), file=out)
-                    index = 2 * (j * (n - 1) + i) + side + 1
-                    print("f", *(f"{idx}//{index}" for idx in face), file=out)
+                for face in ((k, k + n, k + 1), (k + n, k + n + 1, k + 1)):
+                    print("f", *(f"{v}/{v}/{v}" for v in face), file=out)
 
 
 def heavy(robots, sensors):
@@ -132,6 +131,7 @@ def main():
     water = world.find('plugin[@name="posim::Underwater"]')
     water.set("filename", os.environ.get("POSIM_UNDERWATER_PLUGIN", "posim_underwater"))
     ice_mesh()
+    world.find(".//albedo_map").text = str(HERE / "underside.png")
     for uri in world.findall(".//mesh/uri"):
         uri.text = str(Path("ice.obj").resolve())
     systems = world.find("model[@name='survey_systems']")

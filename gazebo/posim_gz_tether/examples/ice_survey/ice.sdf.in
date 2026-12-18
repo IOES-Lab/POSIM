@@ -25,7 +25,7 @@
     <scene>
       <grid>false</grid>
       <shadows>false</shadows>
-      <ambient>.33 .44 .56 1</ambient>
+      <ambient>.56 .66 .74 1</ambient>
       <background>.015 .085 .135 1</background>
     </scene>
     <!-- Grazing light from below brings out the underside of the ice. -->
@@ -41,12 +41,27 @@
       <diffuse>.72 .84 .93 1</diffuse>
       <cast_shadows>false</cast_shadows>
     </light>
+    <light name="daylight" type="directional">
+      <direction>-.07 .953 -.295</direction>
+      <diffuse>1 .90 .72 1</diffuse>
+      <specular>.23 .21 .17 1</specular>
+      <intensity>2.5</intensity>
+      <cast_shadows>false</cast_shadows>
+    </light>
     <model name="floe">
       <static>true</static>
       <link name="ice">
         <visual name="underside">
           <geometry><mesh><uri>ice.obj</uri></mesh></geometry>
-          <material><ambient>.7 .88 .95 1</ambient><diffuse>.72 .93 1 1</diffuse></material>
+          <material>
+            <ambient>.72 .93 1 1</ambient>
+            <diffuse>.72 .93 1 1</diffuse>
+            <pbr><metal>
+              <albedo_map>underside.png</albedo_map>
+              <metalness>0</metalness>
+              <roughness>.54</roughness>
+            </metal></pbr>
+          </material>
         </visual>
         <collision name="draft">
           <geometry><mesh><uri>ice.obj</uri></mesh></geometry>
