@@ -2,35 +2,57 @@
 
 水面导缆器上的张力达到设定值时，绞车松开制动器，开始放缆。即使 ROV 掉头返回，多余的缆绳也会留在水中，直到你发出收缆指令。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 往返穿越隧道" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/zh/tunnel.mp4"></video><figcaption>这段 Gazebo 回放记录了启用 ArduSub SITL 和多波束声呐的航行过程。艇尾完全驶出隧道后，ROV 转向 180°，再向前驶过同一条隧道。观察绞车停止收缆时，黄色缆绳如何在横流作用下弯折回绕。</figcaption></figure>
+准备[两个终端](terminals.md)。在装有 Cargo 和 Rust 的 POSIM 工作空间中构建，并在每个终端加载工作空间的环境设置。
+
+{{CODE:tether:0}}
+
+## bluerov2 playground
+
+BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，再次下潜并对准隧道入口。等艇尾完全驶出隧道后，ROV 才转向 180°，再向前驶过同一条隧道返回。返程时绞车不收缆，松弛的缆绳在横流作用下弯折。
+
+ArduSub SITL 驱动推进器。控制器对艇体坐标系下的速度进行积分来推算位置，并用前视声呐测量前方障碍物的距离。摄像机记录穿越过程。
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 往返穿越同一条隧道" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/zh/tunnel.mp4"></video><figcaption>Gazebo 根据仿真记录的艇体和缆绳位置回放航行过程。为便于观察，直径 7.6 mm 的缆绳在画面中按 14 mm 显示。</figcaption></figure>
+
+两个示例都需要完整的 POSIM 环境，包括 ROS 2、`gz-sim10`、POSIM Underwater 和上面构建的 Rust 脐带缆软件包。原生插件在 macOS 上的扩展名为 `.dylib`，在 Linux 上为 `.so`。运行隧道示例前，请确保能通过 `PATH` 找到 `ardusub`，安装 Python 包 `numpy`、`Pillow` 和 `pymavlink`，并留出本地端口 9232 和 14687。
+
+{{CODE:tether:1}}
+
+任务会自动在本机启动不带图形界面的 Gazebo 服务器。要实时观看，请在第二个终端加载同一工作空间的环境，将 `GZ_PARTITION` 设为第一个终端输出的值，将 `GZ_IP` 设为 `127.0.0.1`，然后运行 `gz sim -g`。运行目录中的 `nav.csv` 记录导航估计值，`cable.csv` 记录缆绳状态。缆绳触发安全保护时，任务会停止。
+
+## 在 MOSAiC 海冰下方开展测量
+
+海冰底面的几何形状取自 2020 年 5 月 5 日的 [MOSAiC 海冰观测数据](https://doi.org/10.1594/PANGAEA.971872)（Anhaus 等，2024，CC BY 4.0）。截取的 53 × 43 个网格点保留了原始测点间距和实测海冰吃水深度。冰面的颜色和材质仅用于示意。
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy 在海冰下方测量冰层底面" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>仿真中的 BlueROV2 Heavy 将多波束声呐朝上，在水深 5.45 m 处前进 12 m。</figcaption></figure>
+
+{{CODE:tether:2}}
+
+ROV 前进时，缆绳从固定在 Z = −3.8 m 处的导缆器放出。画面中的缆绳直径为 16 mm。通过 `/ice/tether` 可查看放缆长度和张力。
 
 ## 运行绞车示例
 
 在[示例场景](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf)中，装有压载物的 BlueROV2 靠自重下沉，从导缆器拉出缆绳。这个示例用单个刚体演示绞车的工作过程，无需隧道、自动驾驶仪或声呐。
 
-准备[两个终端](terminals.md)。在装有 Cargo 和 Rust 的 POSIM 工作空间中构建，并在每个终端加载工作空间的环境设置。
-
-{{CODE:tether:0}}
-
 启动 Gazebo。随着 ROV 下沉，艇尾橙色连接件与水面之间的缆绳逐渐伸长。
 
-{{CODE:tether:1}}
+{{CODE:tether:3}}
 
 <figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="黄色脐带缆连接水面导缆器和正在下潜的 BlueROV2 艇尾"></figure>
 
 等待 ROV 着底。在第二个终端读取状态，启动收缆，在 ROV 上升时再次读取状态。
 
-{{CODE:tether:2}}
+{{CODE:tether:4}}
 
 等待 `mode` 变为 `min`。解除收缆指令后，ROV 会再次下沉。
 
-{{CODE:tether:3}}
+{{CODE:tether:5}}
 
 ## SDF 模板
 
 将以下插件放在 ROV 的 `<model>` 内。用世界坐标系指定 `anchor`，用 `link_name` 所指连杆的坐标系指定 `attachment` 和 `hull_center`。三个位置都以米为单位。初始时两端不能重合，`initial_length` 要足以连接两端。300 m 是放缆长度上限。连接点应位于艇体碰撞盒外，与盒面的距离须大于缆绳半径。
 
-{{CODE:tether:4}}
+{{CODE:tether:6}}
 
 示例参数对应会下沉的缆绳。请根据实际使用的缆绳标定参数。物理计算采用 `diameter`。将 `visual_diameter` 设为正值后，Gazebo 的 `MarkerManager` 会绘制缆绳。请在自定义场景中保留这个 GUI 插件。
 

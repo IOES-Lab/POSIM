@@ -2,35 +2,57 @@
 
 Lorsque la tension au niveau du guide libère le frein, le treuil de surface dévide le câble. Si le ROV fait demi-tour, le surplus de câble reste dans l’eau jusqu’à ce que vous commandiez l’enroulement.
 
-<figure><video controls preload="none" playsinline aria-label="Traversée du tunnel par le BlueROV2 à l’aller et au retour" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/fr/tunnel.mp4"></video><figcaption>Relecture dans Gazebo avec ArduSub SITL et un sonar multifaisceau. Dès que la poupe est sortie du tunnel, le ROV pivote de 180° et retraverse le même tunnel en marche avant. Observez comment le câble jaune se replie sous l’effet du courant traversier lorsque l’enroulement est désactivé.</figcaption></figure>
+Préparez [deux terminaux](terminals.md). Pour compiler dans l’espace de travail POSIM, vous devez disposer de Cargo et de Rust. Chargez l’environnement de cet espace de travail dans chaque terminal.
+
+{{CODE:tether:0}}
+
+## bluerov2 playground
+
+Le BlueROV2 quitte la surface, se pose sur le fond, puis remonte à 2,32 m de profondeur. Il maintient cette profondeur pendant 4 s avant de redescendre pour s’aligner sur l’entrée du tunnel. Il attend que la poupe soit entièrement sortie du tunnel pour pivoter de 180° et le retraverser en marche avant. Au retour, le treuil ne rembobine pas le câble. La partie détendue se replie sous l’effet du courant traversier.
+
+ArduSub SITL commande les propulseurs. Le contrôleur estime la position en intégrant les vitesses dans le repère du véhicule. Il mesure la distance aux obstacles avec le sonar frontal. La caméra filme la traversée.
+
+<figure><video controls preload="none" playsinline aria-label="Aller-retour du BlueROV2 dans le même tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/fr/tunnel.mp4"></video><figcaption>Gazebo rejoue les positions du véhicule et du câble enregistrées pendant la simulation. Le câble de 7,6 mm de diamètre apparaît à l’écran avec un diamètre de 14 mm pour faciliter le suivi.</figcaption></figure>
+
+Les deux exemples nécessitent une installation complète de POSIM avec ROS 2, `gz-sim10`, POSIM Underwater et le paquet Rust de simulation du câble compilé plus haut. Les plugins natifs portent l’extension `.dylib` sous macOS et `.so` sous Linux. Pour le tunnel, rendez `ardusub` accessible via `PATH`, installez les paquets Python `numpy`, `Pillow` et `pymavlink`, puis vérifiez que les ports locaux 9232 et 14687 sont libres.
+
+{{CODE:tether:1}}
+
+La mission lance un serveur Gazebo local sans interface graphique. Pour suivre la simulation, chargez le même espace de travail dans un second terminal. Affectez à `GZ_PARTITION` la valeur affichée dans le premier terminal et à `GZ_IP` la valeur `127.0.0.1`, puis lancez `gz sim -g`. Le répertoire d’exécution contient les estimations de navigation dans `nav.csv` et l’état du câble dans `cable.csv`. La mission s’arrête si la protection du câble se déclenche.
+
+## Relevé sous la banquise de MOSAiC
+
+La géométrie de la glace provient des [observations de la banquise de MOSAiC](https://doi.org/10.1594/PANGAEA.971872) du 5 mai 2020 (Anhaus et al., 2024, CC BY 4.0). L’extrait de 53 × 43 points conserve le tirant d’eau mesuré et l’espacement des points d’origine. La texture de la glace est illustrative.
+
+<figure><video controls preload="none" playsinline aria-label="Relevé de la face inférieure de la banquise par le BlueROV2 Heavy" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>Dans la simulation, le BlueROV2 Heavy parcourt 12 m à 5,45 m de profondeur, son sonar multifaisceau orienté vers le haut.</figcaption></figure>
+
+{{CODE:tether:2}}
+
+Le câble se dévide à mesure que le ROV avance. Le guide est fixé à Z = −3,8 m et le diamètre affiché est de 16 mm. Suivez la longueur dévidée et la tension sur `/ice/tether`.
 
 ## Essayer le treuil
 
 Le [monde d’exemple](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf) permet de tester le treuil séparément. Un BlueROV2 lesté descend sous son propre poids et tire le câble à travers le guide. Cet exemple à un seul corps fonctionne sans tunnel, sans pilote automatique et sans sonar.
 
-Préparez [deux terminaux](terminals.md). Pour compiler dans l’espace de travail POSIM, vous devez disposer de Cargo et de Rust. Chargez l’environnement de cet espace de travail dans chaque terminal.
-
-{{CODE:tether:0}}
-
 Démarrez Gazebo. Observez le câble qui s’étend depuis le guide orange à la poupe pendant la descente du ROV.
 
-{{CODE:tether:1}}
+{{CODE:tether:3}}
 
 <figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="Câble jaune reliant le guide en surface à la poupe du BlueROV2 pendant la descente"></figure>
 
 Attendez que le ROV se pose sur le fond. Dans un deuxième terminal, consultez l’état du treuil, lancez l’enroulement et consultez de nouveau l’état pendant la remontée du ROV.
 
-{{CODE:tether:2}}
+{{CODE:tether:4}}
 
 Attendez que `mode` passe à `min`. Relâchez le treuil pour laisser le véhicule redescendre.
 
-{{CODE:tether:3}}
+{{CODE:tether:5}}
 
 ## Modèle SDF
 
 Placez ce plugin dans l’élément `<model>` du véhicule. Définissez `anchor` dans le repère du monde et les deux paramètres `attachment` et `hull_center` dans le repère de `link_name`. Les trois positions s’expriment en mètres. Placez les extrémités en deux points distincts et choisissez une valeur de `initial_length` suffisante pour les relier. La longueur maximale de câble que le treuil peut dévider est de 300 m. Placez le point de fixation à l’extérieur de la boîte de collision de la coque, à une distance de la surface supérieure au rayon du câble.
 
-{{CODE:tether:4}}
+{{CODE:tether:6}}
 
 Dans cet exemple, le câble coule. Étalonnez les paramètres en fonction de votre câble. Utilisez `diameter` pour les calculs physiques. Si `visual_diameter` est positif, Gazebo affiche le câble à l’aide de `MarkerManager`. Conservez ce plugin de l’interface graphique si vous créez votre propre monde.
 

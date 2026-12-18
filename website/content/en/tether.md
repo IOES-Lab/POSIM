@@ -2,12 +2,6 @@
 
 The surface winch pays out line when the load at the guide releases the brake. If the ROV turns back, the excess line stays in the water until you command retrieval.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 tunnel transit and return" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/en/tunnel.mp4"></video><figcaption>Gazebo replay with ArduSub SITL and multibeam sonar. Once the stern clears the tunnel, the ROV turns 180° and drives forward through the same tunnel. Watch the yellow line fold in the crosscurrent with retrieval off.</figcaption></figure>
-
-## Run the winch demo
-
-The [example world](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf) isolates the winch. A ballasted BlueROV2 sinks under its own weight and pulls line from the guide. This single-body example runs without the tunnel, autopilot or sonar.
-
 Set up [two terminals](terminals.md). Build with Cargo and Rust available in a POSIM workspace. Source the workspace in each terminal.
 
 ```bash
@@ -16,6 +10,54 @@ source /opt/ros/lyrical/setup.bash
 colcon build --merge-install --packages-select posim_robot_models posim_gz_tether
 source install/setup.bash
 ```
+
+## bluerov2 playground
+
+The BlueROV2 leaves the surface, touches down, then rises to a depth of 2.32 m. It holds there for 4 s before descending to line up with the tunnel. Once the stern clears the far end, it turns 180° and drives forward through the same tunnel. The winch leaves the line out on the return leg, so the slack folds in the crosscurrent.
+
+ArduSub SITL drives the thrusters. The controller integrates body-frame velocities to estimate position and uses forward-looking sonar to measure clearance. The camera records the passage.
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 passing through the same tunnel in both directions" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/en/tunnel.mp4"></video><figcaption>Gazebo replays the vehicle and tether positions recorded during the simulation. The 7.6 mm tether appears 14 mm thick for visibility.</figcaption></figure>
+
+Both demos require a full POSIM setup with ROS 2, `gz-sim10`, POSIM Underwater and the Rust tether package built above. Native plugins use `.dylib` on macOS and `.so` on Linux. For the playground, put `ardusub` on `PATH`, install `numpy`, `Pillow` and `pymavlink` for Python, and leave local ports 9232 and 14687 free.
+
+```bash
+export BLUE="$(ros2 pkg prefix --share posim_robot_models)"
+examples="$(ros2 pkg prefix --share posim_gz_tether)/examples"
+ext=so
+if [ "$(uname -s)" = Darwin ]; then ext=dylib; fi
+export POSIM_UNDERWATER_PLUGIN="$(ros2 pkg prefix posim_gz_rendering)/lib/posim_underwater.$ext"
+export GZ_IP=127.0.0.1
+cd "$(mktemp -d)" || exit 1
+python3 -u "$examples/bluerov2_playground/mission.py"
+```
+
+The mission starts a local Gazebo server without a GUI. To watch live, source the same workspace in a second terminal, set `GZ_PARTITION` to the printed value and `GZ_IP` to `127.0.0.1`, then run `gz sim -g`. The run directory contains navigation estimates in `nav.csv` and tether data in `cable.csv`. A tether safety event stops the mission.
+
+## Surveying beneath MOSAiC sea ice
+
+The ice geometry comes from a 53 × 43 crop of the original [MOSAiC sea ice observations](https://doi.org/10.1594/PANGAEA.971872) from 5 May 2020 (Anhaus et al., 2024, CC BY 4.0). The grid preserves the measured draft and sample spacing. The ice material is illustrative.
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy surveying the underside of sea ice" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>The simulated BlueROV2 Heavy travels 12 m at a depth of 5.45 m with its multibeam sonar pointing up.</figcaption></figure>
+
+```bash
+export BLUE="$(ros2 pkg prefix --share posim_robot_models)"
+examples="$(ros2 pkg prefix --share posim_gz_tether)/examples"
+ext=so
+if [ "$(uname -s)" = Darwin ]; then ext=dylib; fi
+export POSIM_UNDERWATER_PLUGIN="$(ros2 pkg prefix posim_gz_rendering)/lib/posim_underwater.$ext"
+export GZ_IP=127.0.0.1
+export SENSORS="$(ros2 pkg prefix --share posim_sensor_models)"
+export GZ_PARTITION="ice_$$"
+cd "$(mktemp -d)" || exit 1
+python3 "$examples/ice_survey/scene.py" && gz sim -r world.sdf
+```
+
+The fixed guide at Z = −3.8 m feeds the tether as the ROV advances. The display shows a 16 mm line. Monitor length and tension on `/ice/tether`.
+
+## Run the winch demo
+
+The [example world](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf) isolates the winch. A ballasted BlueROV2 sinks under its own weight and pulls line from the guide. This single-body example runs without the tunnel, autopilot or sonar.
 
 Start Gazebo. Watch the line extend from the orange stern fitting as the ROV descends.
 

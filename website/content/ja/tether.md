@@ -2,35 +2,57 @@
 
 水面のガイドにかかる張力が設定値に達すると、ウインチのブレーキが外れてテザーが繰り出されます。ROV が引き返しても、巻き取りを指示するまで余ったテザーは水中に残ります。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 によるトンネルの往復" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ja/tunnel.mp4"></video><figcaption>ArduSub SITL とマルチビームソナーを使った航行の Gazebo リプレイです。機体後端がトンネルを抜けてから 180° 旋回し、再び前進して同じトンネルを通ります。巻き取りを止めた状態で、黄色いテザーが横流れを受けて折り返す様子に注目してください。</figcaption></figure>
+[端末を 2 つ](terminals.md)用意します。Cargo と Rust が使える POSIM ワークスペースでビルドし、各端末でワークスペースの環境設定を読み込みます。
+
+{{CODE:tether:0}}
+
+## bluerov2 playground
+
+BlueROV2 は水面から潜って着底した後、水深 2.32 m まで浮上します。その深さで 4 秒間待機し、再び潜ってトンネルの入口に機体を合わせます。機体の後端がトンネルを完全に抜けてから 180° 旋回し、前進して同じトンネルを通って戻ります。ウインチはテザーを巻き取らないため、たるんだ部分が横流れを受けて折り返します。
+
+スラスターは ArduSub SITL が駆動します。制御器は機体座標系の速度を積分して位置を推定し、前方監視ソナーで障害物までの距離を確認します。カメラは通過の様子を記録します。
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 が同じトンネルを往復する様子" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ja/tunnel.mp4"></video><figcaption>シミュレーションで記録した機体とテザーの位置を Gazebo で再生しています。直径 7.6 mm のテザーを見やすいように 14 mm で表示します。</figcaption></figure>
+
+どちらのデモにも、ROS 2、`gz-sim10`、POSIM Underwater を含む POSIM 一式と、上でビルドした Rust 製テザーパッケージが必要です。ネイティブプラグインの拡張子は macOS では `.dylib`、Linux では `.so` です。トンネルのデモでは `ardusub` に `PATH` を通し、Python パッケージの `numpy`、`Pillow`、`pymavlink` をインストールしてください。ローカルポート 9232 と 14687 も空けておきます。
+
+{{CODE:tether:1}}
+
+ミッションを開始すると、ローカルの Gazebo サーバーが GUI なしで起動します。映像を見るには、別の端末で同じワークスペースの環境設定を読み込みます。最初の端末に表示された値を `GZ_PARTITION` に設定し、`GZ_IP` を `127.0.0.1` にして `gz sim -g` を実行します。実行ディレクトリの `nav.csv` に航法の推定値、`cable.csv` にテザーの状態が記録されます。テザーの安全限界を超えるとミッションは停止します。
+
+## MOSAiC の海氷下を調査する
+
+海氷の下面には、2020 年 5 月 5 日の [MOSAiC の海氷観測データ](https://doi.org/10.1594/PANGAEA.971872)（Anhaus ほか、2024 年、CC BY 4.0）から 53 × 43 点を切り出して使っています。水面から氷の下面までの深さと観測点の間隔は原データのままです。氷の色や質感は表示用に設定しています。
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy による海氷下面の調査" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>シミュレーションでは、BlueROV2 Heavy がマルチビームソナーを上に向け、水深 5.45 m で 12 m 航行します。</figcaption></figure>
+
+{{CODE:tether:2}}
+
+機体が進むと、Z = −3.8 m に固定したガイドからテザーが繰り出されます。画面上の直径は 16 mm です。`/ice/tether` で繰り出し長と張力を確認できます。
 
 ## ウインチのデモを実行する
 
 [サンプルワールド](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf)では、バラストを載せた BlueROV2 が自重で沈みながらテザーを引き出します。ウインチの動作を確認するための単一剛体モデルです。トンネル、オートパイロット、ソナーは使いません。
 
-[端末を 2 つ](terminals.md)用意します。Cargo と Rust が使える POSIM ワークスペースでビルドし、各端末でワークスペースの環境設定を読み込みます。
-
-{{CODE:tether:0}}
-
 Gazebo を起動します。機体が沈むにつれて、後端のオレンジ色の取付部から水面に向かってテザーが伸びていきます。
 
-{{CODE:tether:1}}
+{{CODE:tether:3}}
 
 <figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="下降中の BlueROV2 の後端と水面のガイドを結ぶ黄色のテザー"></figure>
 
 機体が着底するまで待ちます。別の端末で状態を読み取り、巻き取りを開始します。機体が上昇している間に、もう一度状態を確認します。
 
-{{CODE:tether:2}}
+{{CODE:tether:4}}
 
 `mode` が `min` になるまで待ちます。巻き取りを解除すると機体が再び沈みます。
 
-{{CODE:tether:3}}
+{{CODE:tether:5}}
 
 ## SDF テンプレート
 
 機体の `<model>` 内にこのプラグインを配置します。`anchor` はワールド座標系で、`attachment` と `hull_center` は `link_name` で指定したリンクの座標系で設定します。位置の単位はすべて m です。両端は別々の位置に置き、`initial_length` は両端を結べる長さにします。300 m は繰り出せる長さの上限です。取付点を船体の衝突判定用の箱の外側に置き、箱の表面からテザーの半径を超える距離を確保します。
 
-{{CODE:tether:4}}
+{{CODE:tether:6}}
 
 この設定ではテザーが水中で沈みます。使用するテザーに合わせて物性値を校正してください。物理計算には `diameter` を使います。`visual_diameter` を正の値にすると、Gazebo の `MarkerManager` がテザーを描画します。独自のワールドにもこの GUI プラグインを組み込んでください。
 

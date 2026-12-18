@@ -2,35 +2,57 @@
 
 Quando la tensione sul guidacavo sblocca il freno, il verricello in superficie fila il cavo. Se il ROV inverte la rotta, il cavo in eccesso rimane in acqua finché non dai il comando di recupero.
 
-<figure><video controls preload="none" playsinline aria-label="Passaggio del BlueROV2 nel tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>Replay in Gazebo con ArduSub SITL e sonar multifascio. Una volta che la poppa è uscita dal tunnel, il ROV vira di 180° e ripercorre lo stesso tunnel in marcia avanti. Osserva come si ripiega il cavo giallo nella corrente trasversale con il recupero disattivato.</figcaption></figure>
+Prepara [due terminali](terminals.md). Per compilare nell’area di lavoro di POSIM servono Cargo e Rust. Carica l’ambiente dell’area di lavoro in ogni terminale.
+
+{{CODE:tether:0}}
+
+## bluerov2 playground
+
+Il BlueROV2 parte dalla superficie, si posa sul fondo e risale fino a 2,32 m di profondità. Rimane a quella quota per 4 s, poi ridiscende e si allinea all’ingresso del tunnel. Solo quando anche la poppa è uscita dal tunnel, il ROV vira di 180° e lo ripercorre in marcia avanti. Al ritorno il verricello non recupera il cavo, che si allenta e si ripiega per effetto della corrente trasversale.
+
+ArduSub SITL aziona i propulsori. Il sistema di controllo stima la posizione integrando le velocità nel sistema di riferimento del veicolo e misura la distanza dagli ostacoli con il sonar frontale. La telecamera registra il passaggio.
+
+<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 attraversa lo stesso tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>Gazebo riproduce le posizioni del veicolo e del cavo registrate durante la simulazione. Per renderlo più visibile, il cavo da 7,6 mm appare sullo schermo con un diametro di 14 mm.</figcaption></figure>
+
+Per entrambi gli esempi servono un’installazione completa di POSIM con ROS 2, `gz-sim10` e POSIM Underwater e il pacchetto Rust per il cavo compilato in precedenza. I plugin nativi hanno estensione `.dylib` su macOS e `.so` su Linux. Per il tunnel, verifica che `ardusub` sia nel `PATH`, installa i pacchetti Python `numpy`, `Pillow` e `pymavlink` e lascia libere le porte locali 9232 e 14687.
+
+{{CODE:tether:1}}
+
+La missione avvia un server Gazebo locale senza interfaccia grafica. Per seguirla in diretta, carica lo stesso ambiente di lavoro in un secondo terminale. Imposta `GZ_PARTITION` sul valore visualizzato nel primo terminale e `GZ_IP` su `127.0.0.1`, poi esegui `gz sim -g`. Nella directory di esecuzione trovi le stime di navigazione in `nav.csv` e lo stato del cavo in `cable.csv`. La missione si arresta se interviene la protezione del cavo.
+
+## Rilievo sotto la banchisa di MOSAiC
+
+La geometria del ghiaccio deriva dalle [osservazioni del ghiaccio marino della spedizione MOSAiC](https://doi.org/10.1594/PANGAEA.971872) del 5 maggio 2020 (Anhaus et al., 2024, CC BY 4.0). La porzione di griglia di 53 × 43 punti conserva la profondità misurata della faccia inferiore del ghiaccio e la spaziatura originale dei punti. La resa del materiale è illustrativa.
+
+<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 Heavy rileva la superficie inferiore della banchisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>Nella simulazione il BlueROV2 Heavy percorre 12 m a 5,45 m di profondità con il sonar multifascio rivolto verso l’alto.</figcaption></figure>
+
+{{CODE:tether:2}}
+
+Mentre il ROV avanza, il cavo si svolge attraverso la guida fissa a Z = −3,8 m. Sullo schermo il cavo ha un diametro di 16 mm. Puoi controllare la lunghezza del cavo svolto e la tensione su `/ice/tether`.
 
 ## Prova il verricello
 
 Il [mondo di esempio](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf) permette di provare il verricello separatamente. Un BlueROV2 zavorrato scende per effetto del proprio peso e tira il cavo attraverso la guida. L’esempio usa un solo corpo e funziona senza tunnel, pilota automatico o sonar.
 
-Prepara [due terminali](terminals.md). Per compilare nell’area di lavoro di POSIM servono Cargo e Rust. Carica l’ambiente dell’area di lavoro in ogni terminale.
-
-{{CODE:tether:0}}
-
 Avvia Gazebo. Osserva come si estende il cavo a partire dalla guida arancione a poppa mentre il ROV scende.
 
-{{CODE:tether:1}}
+{{CODE:tether:3}}
 
 <figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="Cavo giallo tra il guidacavo in superficie e la poppa del BlueROV2 in discesa"></figure>
 
 Attendi che il ROV si posi sul fondo. In un secondo terminale, leggi lo stato, avvia il recupero e leggi di nuovo lo stato mentre il ROV risale.
 
-{{CODE:tether:2}}
+{{CODE:tether:4}}
 
 Attendi che `mode` passi a `min`. Sblocca il verricello per far scendere di nuovo il veicolo.
 
-{{CODE:tether:3}}
+{{CODE:tether:5}}
 
 ## Modello SDF
 
 Inserisci questo plugin nell’elemento `<model>` del veicolo. Imposta `anchor` nelle coordinate del mondo. Per `attachment` e `hull_center` usa il sistema di riferimento di `link_name`. Esprimi tutte e tre le posizioni in metri. Scegli punti distinti per le due estremità e un valore di `initial_length` sufficiente a coprire la distanza che le separa. In questo esempio il verricello può filare fino a 300 m di cavo. Posiziona il punto di attacco all’esterno del volume di collisione dello scafo, a una distanza dalla superficie superiore al raggio del cavo.
 
-{{CODE:tether:4}}
+{{CODE:tether:6}}
 
 Con questi valori il cavo affonda. Calibra i parametri in base al tuo cavo. Usa `diameter` per i calcoli fisici. Se `visual_diameter` è positivo, Gazebo disegna il cavo tramite `MarkerManager`. Mantieni questo plugin dell’interfaccia grafica anche nei mondi personalizzati.
 

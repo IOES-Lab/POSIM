@@ -2,35 +2,57 @@
 
 Sobald die Zugkraft an der Kabelführung die Bremse löst, gibt die Winde an der Oberfläche Kabel frei. Wendet das ROV, bleibt das überschüssige Kabel im Wasser, bis Sie den Befehl zum Einholen geben.
 
-<figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch den Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Gazebo-Wiedergabe mit ArduSub SITL und Mehrstrahlsonar. Sobald das Heck den Tunnel verlassen hat, dreht sich das ROV um 180° und fährt vorwärts durch denselben Tunnel zurück. Beobachten Sie, wie sich das gelbe Kabel in der Querströmung zusammenlegt, wenn das Einholen deaktiviert ist.</figcaption></figure>
+Bereiten Sie [zwei Terminals](terminals.md) vor. Zum Kompilieren im POSIM-Arbeitsbereich benötigen Sie Cargo und Rust. Laden Sie die Umgebung des Arbeitsbereichs in jedem Terminal.
+
+{{CODE:tether:0}}
+
+## bluerov2 playground
+
+Das BlueROV2 taucht von der Oberfläche bis zum Boden ab, setzt auf und steigt dann auf 2,32 m Wassertiefe. Nach 4 s auf dieser Tiefe taucht es wieder ab und richtet sich auf den Tunneleingang aus. Erst wenn auch das Heck den Tunnel verlassen hat, dreht sich das ROV um 180° und fährt vorwärts durch denselben Tunnel zurück. Die Winde holt auf dem Rückweg kein Kabel ein. Die Querströmung legt das lose Kabel in Schlaufen.
+
+ArduSub SITL steuert die Antriebe. Die Steuerung schätzt die Position durch Integration der Geschwindigkeiten im fahrzeugfesten Koordinatensystem. Das nach vorn gerichtete Sonar misst den Abstand zu Hindernissen. Die Kamera zeichnet die Durchfahrt auf.
+
+<figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch denselben Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Gazebo gibt die in der Simulation aufgezeichneten Positionen von Fahrzeug und Kabel wieder. Damit das Kabel besser sichtbar ist, erscheint es mit 14 mm Durchmesser. Für die Berechnung gelten 7,6 mm.</figcaption></figure>
+
+Beide Beispiele setzen eine vollständige POSIM-Installation mit ROS 2, `gz-sim10` und POSIM Underwater sowie das oben erstellte Rust-Paket für die Kabelsimulation voraus. Native Plugins haben unter macOS die Endung `.dylib` und unter Linux `.so`. Für die Tunnelfahrt muss `ardusub` über `PATH` erreichbar sein. Installieren Sie die Python-Pakete `numpy`, `Pillow` und `pymavlink` und halten Sie die lokalen Ports 9232 und 14687 frei.
+
+{{CODE:tether:1}}
+
+Die Mission startet einen lokalen Gazebo-Server ohne grafische Oberfläche. Um die Fahrt live zu verfolgen, laden Sie die Umgebung desselben Arbeitsbereichs in einem zweiten Terminal. Setzen Sie `GZ_PARTITION` auf den im ersten Terminal ausgegebenen Wert und `GZ_IP` auf `127.0.0.1`. Starten Sie dann `gz sim -g`. Im Ausführungsverzeichnis finden Sie die Navigationsschätzungen in `nav.csv` und den Kabelzustand in `cable.csv`. Wird ein Sicherheitsgrenzwert für das Kabel überschritten, stoppt die Mission.
+
+## Messfahrt unter dem Meereis der MOSAiC-Expedition
+
+Die Eisgeometrie stammt aus den [MOSAiC-Meereismessungen](https://doi.org/10.1594/PANGAEA.971872) vom 5. Mai 2020 (Anhaus et al., 2024, CC BY 4.0). Der Ausschnitt mit 53 × 43 Messpunkten behält den gemessenen Eistiefgang und die ursprünglichen Punktabstände bei. Farbe und Textur des Eises dienen der Veranschaulichung.
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy vermisst die Unterseite des Meereises" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>In der Simulation fährt das BlueROV2 Heavy 12 m weit in 5,45 m Tiefe. Das Mehrstrahlsonar ist nach oben gerichtet.</figcaption></figure>
+
+{{CODE:tether:2}}
+
+Während der Fahrt läuft das Kabel durch die feste Führung bei Z = −3,8 m. Der angezeigte Kabeldurchmesser beträgt 16 mm. Über `/ice/tether` können Sie die ausgegebene Kabellänge und die Zugkraft ablesen.
 
 ## Winde ausprobieren
 
 In der [Beispielwelt](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf) können Sie die Winde separat testen. Ein mit Ballast versehenes BlueROV2 sinkt durch sein Eigengewicht und zieht Kabel durch die Führung. Das Beispiel modelliert das Fahrzeug als einen einzigen Körper und kommt ohne Tunnel, Autopilot und Sonar aus.
 
-Bereiten Sie [zwei Terminals](terminals.md) vor. Zum Kompilieren im POSIM-Arbeitsbereich benötigen Sie Cargo und Rust. Laden Sie die Umgebung des Arbeitsbereichs in jedem Terminal.
-
-{{CODE:tether:0}}
-
 Starten Sie Gazebo. Beobachten Sie, wie sich das Kabel von der orangefarbenen Heckführung aus verlängert, während das ROV absinkt.
 
-{{CODE:tether:1}}
+{{CODE:tether:3}}
 
 <figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="Gelbes Kabel zwischen der Führung an der Oberfläche und dem Heck des abtauchenden BlueROV2"></figure>
 
 Warten Sie, bis das ROV auf dem Boden aufsetzt. Fragen Sie in einem zweiten Terminal den Status ab. Starten Sie das Einholen und fragen Sie den Status erneut ab, während das ROV aufsteigt.
 
-{{CODE:tether:2}}
+{{CODE:tether:4}}
 
 Warten Sie, bis `mode` den Wert `min` erreicht. Geben Sie die Winde frei, damit das Fahrzeug wieder absinken kann.
 
-{{CODE:tether:3}}
+{{CODE:tether:5}}
 
 ## SDF-Vorlage
 
 Fügen Sie dieses Plugin in das Element `<model>` des Fahrzeugs ein. Geben Sie `anchor` in Weltkoordinaten an. Für `attachment` und `hull_center` gilt das Koordinatensystem des mit `link_name` angegebenen Links. Alle drei Positionen sind in Metern angegeben. Wählen Sie zwei verschiedene Endpunkte und einen Wert für `initial_length`, der ausreicht, um sie zu verbinden. Die Winde kann in diesem Beispiel bis zu 300 m Kabel abgeben. Der Befestigungspunkt muss außerhalb des Kollisionsquaders des Rumpfs liegen. Sein Abstand zur Oberfläche muss größer sein als der Kabelradius.
 
-{{CODE:tether:4}}
+{{CODE:tether:6}}
 
 Die Beispielwerte gelten für ein sinkendes Kabel. Kalibrieren Sie die Parameter für Ihr Kabel. Für die physikalischen Berechnungen gilt `diameter`. Bei einem positiven Wert für `visual_diameter` zeichnet Gazebo das Kabel über den `MarkerManager`. Behalten Sie dieses GUI-Plugin bei, wenn Sie eine eigene Welt erstellen.
 

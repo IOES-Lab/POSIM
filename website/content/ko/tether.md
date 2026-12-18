@@ -2,35 +2,57 @@
 
 수면에 고정된 가이드에 걸리는 장력이 설정값에 이르면 윈치의 브레이크가 풀리고 테더가 사출됩니다. ROV가 출발점으로 돌아와도 회수를 명령하기 전까지 여분의 줄은 물속에 남습니다.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2의 터널 통과와 복귀" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>ArduSub SITL과 멀티빔 소나를 켜고 주행한 기록을 Gazebo에서 재생한 영상입니다. 기체 꼬리까지 터널을 빠져나온 뒤 180° 선회해 같은 터널을 전진으로 통과합니다. 회수를 끈 상태에서 옆으로 흐르는 해류에 노란 테더가 밀려 접히는 모습을 확인하세요.</figcaption></figure>
+[터미널 두 개](terminals.md)를 준비하세요. Cargo와 Rust를 사용할 수 있는 POSIM 작업 공간에서 빌드합니다. 터미널마다 작업 공간의 환경 설정을 불러오세요.
+
+{{CODE:tether:0}}
+
+## bluerov2 playground
+
+BlueROV2는 수면에서 출발해 바닥에 안착한 뒤 수심 2.32 m까지 올라옵니다. 이 수심에서 4초간 머문 다음 다시 내려가 터널 입구에 정렬합니다. 기체 꼬리까지 터널을 완전히 빠져나오면 180° 선회한 뒤 전진으로 같은 터널을 통과해 돌아옵니다. 이때 윈치가 테더를 회수하지 않아 느슨해진 줄이 옆으로 흐르는 해류에 밀려 접힙니다.
+
+ArduSub SITL이 추진기를 구동합니다. 제어기는 기체 좌표계의 속도를 적분해 위치를 추정하고 전방 소나로 장애물까지의 거리를 확인합니다. 카메라는 통과 과정을 기록합니다.
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2가 같은 터널을 왕복하는 모습" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>시뮬레이션에서 기록한 기체와 테더의 위치를 Gazebo에서 재생한 영상입니다. 지름 7.6 mm인 테더가 잘 보이도록 화면에서는 14 mm로 표시합니다.</figcaption></figure>
+
+두 데모 모두 ROS 2와 `gz-sim10`, POSIM Underwater를 포함한 POSIM 전체 환경과 앞에서 빌드한 Rust 테더 패키지가 필요합니다. 네이티브 플러그인의 확장자는 macOS에서 `.dylib`, Linux에서 `.so`입니다. 터널 데모를 실행하려면 `PATH`에서 `ardusub`를 찾을 수 있게 설정하고 Python 패키지 `numpy`, `Pillow`, `pymavlink`를 설치하세요. 로컬 포트 9232와 14687도 비워 두세요.
+
+{{CODE:tether:1}}
+
+미션을 시작하면 로컬에서 Gazebo 서버가 화면 없이 실행됩니다. 실시간으로 보려면 두 번째 터미널에서 같은 작업 공간의 환경 설정을 불러오세요. 첫 번째 터미널에 출력된 값을 `GZ_PARTITION`에 설정하고 `GZ_IP`를 `127.0.0.1`로 지정한 뒤 `gz sim -g`를 실행합니다. 실행 폴더의 `nav.csv`에는 항법 추정값이, `cable.csv`에는 테더 상태가 기록됩니다. 테더 안전 한계를 넘으면 미션이 중단됩니다.
+
+## MOSAiC 해빙 아래 탐사
+
+해빙의 아랫면은 2020년 5월 5일 [MOSAiC 해빙 관측 자료](https://doi.org/10.1594/PANGAEA.971872)(Anhaus 외, 2024, CC BY 4.0)에서 53 × 43개 격자점을 골라 만들었습니다. 수면에서 얼음 아랫면까지의 깊이와 관측점 간격은 원자료를 그대로 사용했습니다. 얼음의 색과 질감은 시각화를 위해 설정했습니다.
+
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy의 해빙 아랫면 탐사" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>시뮬레이션에서 BlueROV2 Heavy가 멀티빔 소나를 위로 향한 채 수심 5.45 m에서 12 m를 전진합니다.</figcaption></figure>
+
+{{CODE:tether:2}}
+
+기체가 전진하면 Z = −3.8 m에 고정된 가이드에서 테더가 사출됩니다. 화면에 표시되는 줄의 지름은 16 mm입니다. `/ice/tether`에서 사출 길이와 장력을 확인하세요.
 
 ## 윈치 데모 실행
 
 [예제 월드](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/examples/bluerov2_tether.sdf)에서는 무게추를 단 BlueROV2가 자중으로 가라앉으며 줄을 당깁니다. 윈치 동작을 따로 살펴볼 수 있도록 기체를 하나의 강체로 구성했습니다. 터널과 자동조종장치, 소나는 포함하지 않습니다.
 
-[터미널 두 개](terminals.md)를 준비하세요. Cargo와 Rust를 사용할 수 있는 POSIM 작업 공간에서 빌드합니다. 터미널마다 작업 공간의 환경 설정을 불러오세요.
-
-{{CODE:tether:0}}
-
 Gazebo를 실행합니다. 기체가 내려갈 때 꼬리 끝의 주황색 연결부에서 수면까지 이어진 줄이 길어지는지 확인합니다.
 
-{{CODE:tether:1}}
+{{CODE:tether:3}}
 
 <figure><img src="{{ASSET_PREFIX}}media/tether/bluerov2.png" width="420" loading="lazy" alt="하강하는 BlueROV2의 꼬리 끝과 수면 가이드를 잇는 노란 테더"></figure>
 
 기체가 바닥에 닿을 때까지 기다립니다. 두 번째 터미널에서 상태를 한 번 읽고 회수를 시작합니다. 기체가 올라오는 동안 상태를 다시 확인합니다.
 
-{{CODE:tether:2}}
+{{CODE:tether:4}}
 
 `mode`가 `min`이 될 때까지 기다립니다. 회수를 해제하면 기체가 다시 가라앉습니다.
 
-{{CODE:tether:3}}
+{{CODE:tether:5}}
 
 ## SDF 템플릿
 
 기체의 `<model>` 안에 다음 플러그인을 넣습니다. `anchor`는 월드 좌표계에서, `attachment`와 `hull_center`는 `link_name`으로 지정한 링크의 좌표계에서 정합니다. 위치 단위는 모두 m입니다. 두 끝점은 서로 떨어져 있어야 하며 `initial_length`는 그 거리를 잇기에 충분해야 합니다. 300 m는 사출할 수 있는 최대 길이입니다. 연결점은 선체 충돌 상자 바깥에 두고 상자 표면에서 테더 반지름보다 멀리 떨어뜨리세요.
 
-{{CODE:tether:4}}
+{{CODE:tether:6}}
 
 예제는 물에 가라앉는 줄을 가정합니다. 실제로 쓸 테더에 맞춰 물성값을 교정하세요. 물리 계산에는 `diameter`를 사용합니다. `visual_diameter`를 양수로 설정하면 Gazebo의 `MarkerManager`가 테더를 그립니다. 직접 만든 월드에도 이 GUI 플러그인을 넣으세요.
 
