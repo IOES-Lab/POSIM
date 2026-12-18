@@ -108,7 +108,14 @@ def vehicle(root):
         ET.fromstring(
             """
         <visual name="bridle"><pose>-.21 0 .132 0 .64 0</pose>
-        <geometry><box><size>.082 .019 .019</size></box></geometry></visual>"""
+          <geometry><box><size>.082 .019 .019</size></box></geometry>
+          <material>
+            <ambient>.046 .058 .064 1</ambient>
+            <diffuse>.083 .105 .115 1</diffuse>
+            <specular>.045 .049 .055 1</specular>
+            <pbr><metal><metalness>0</metalness><roughness>.82</roughness></metal></pbr>
+          </material>
+        </visual>"""
         )
     )
     base.append(
@@ -145,7 +152,7 @@ def vehicle(root):
         substep=0.001,
         diameter=0.0076,
         visual_diameter=0.014,
-        visual_brightness=1.25,
+        visual_brightness=1.55,
         mass_per_m=0.055,
         displaced_area=0.000043,
         ea=43000,
