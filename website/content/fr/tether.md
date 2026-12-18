@@ -8,9 +8,9 @@ Préparez [deux terminaux](terminals.md). Pour compiler dans l’espace de trava
 
 ## bluerov2 playground
 
-Le BlueROV2 quitte la surface, se pose sur le fond, puis remonte à 2,32 m de profondeur. Il maintient cette profondeur pendant 4 s avant de redescendre pour s’aligner sur l’entrée du tunnel. Il attend que la poupe soit entièrement sortie du tunnel pour pivoter de 180° et le retraverser en marche avant. Au retour, le treuil ne rembobine pas le câble. La partie détendue se replie sous l’effet du courant traversier.
+Le BlueROV2 quitte la surface, se pose sur le fond, puis remonte à 2,32 m de profondeur. Il maintient cette profondeur pendant 4 s avant de redescendre pour s’aligner sur l’entrée du tunnel. Il attend que la poupe soit entièrement sortie du tunnel pour pivoter de 180° et le retraverser en marche avant. Au retour, le treuil ne rembobine pas le câble. La partie détendue se replie sous l’effet du courant traversier de 0,17 m/s.
 
-ArduSub SITL commande les propulseurs. Le contrôleur estime la position en intégrant les vitesses dans le repère du véhicule. Il mesure la distance aux obstacles avec le sonar frontal. La caméra filme la traversée.
+Dans `control.py`, la table `stage` indique pour chaque phase la position cible (x, y, z) en mètres dans le repère du monde Gazebo. Le contrôleur externe estime la position en intégrant les vitesses dans le repère du véhicule. Il vérifie la distance mesurée par le sonar frontal et l’état du câble avant de changer de phase. Il envoie des commandes MAVLink `MANUAL_CONTROL` à ArduSub SITL sans transférer de points de passage. ArduSub commande les propulseurs. La caméra filme la traversée.
 
 Les trois démonstrations visent une exécution en temps réel (1×). Dans le Playground, le sonar frontal conserve une ouverture horizontale de 130° et son ouverture verticale passe à 2°. Il est incliné de 5° vers le haut pour que les faisceaux inférieurs ne rasent pas le fond.
 
@@ -19,6 +19,8 @@ Les trois démonstrations visent une exécution en temps réel (1×). Dans le Pl
 Les deux exemples nécessitent une installation complète de POSIM avec ROS 2, `gz-sim10`, POSIM Underwater et le paquet Rust de simulation du câble compilé plus haut. Les plugins natifs portent l’extension `.dylib` sous macOS et `.so` sous Linux. Pour le tunnel, rendez `ardusub` accessible via `PATH`, installez les paquets Python `numpy`, `Pillow` et `pymavlink`, puis vérifiez que les ports locaux 9232 et 14687 sont libres.
 
 {{CODE:tether:1}}
+
+À la première alerte après la seconde traversée du tunnel, le contrôleur corrige le cap de consigne dans le sens opposé à la torsion. Il conserve cette correction pendant le maintien en position. Pour comparer, lancez `mission.py` avec `--no-twist-avoidance`. L’alerte et l’arrêt automatique restent actifs.
 
 La mission lance un serveur Gazebo local sans interface graphique. Pour suivre la simulation, chargez le même espace de travail dans un second terminal. Affectez à `GZ_PARTITION` la valeur affichée dans le premier terminal et à `GZ_IP` la valeur `127.0.0.1`, puis lancez `gz sim -g`. Le répertoire d’exécution contient les estimations de navigation dans `nav.csv` et l’état du câble dans `cable.csv`. La mission s’arrête si la protection du câble se déclenche.
 
@@ -81,9 +83,10 @@ Le topic `status` transmet des messages `gz.msgs.Param`. Si vous changez le nom 
 | `anchor_N`, `peak_N` | Charge moyenne au guide et tension maximale parmi les segments au cours du pas de simulation. L’enroulement ralentit sous charge, s’interrompt au seuil `retrieve_limit` et reprend lorsque la charge diminue. Il s’arrête à `min_length`. |
 | `floor_drag_N`, `self_N`, `hull_N` | Forces dues au frottement sur le fond, au contact du câble avec lui-même et au contact avec la coque. Réglez `floor_z` à la hauteur du fond et utilisez `hull_size` pour dimensionner la boîte qui se déplace avec la coque. |
 | `twist`, `wrap` | Angle de torsion axiale signé et mesure locale de la flexion autour des obstacles, tous deux en radians. Ces angles ne permettent pas de détecter un nœud. |
+| `twist_ratio`, `twist_warning` | Le rapport vaut `abs(twist) / max_twist`. Dès qu’il atteint ou dépasse le seuil, le signal d’alerte vaut `true`. Le Playground enregistre les deux valeurs dans `cable.csv`. |
 
 Pour un tunnel, ajoutez `<mesh_model>tunnel</mesh_model>` dans le plugin et fournissez un modèle statique nommé `tunnel` dont la géométrie de collision est un maillage triangulaire. Utilisez `<cylinder_model>post</cylinder_model>` pour une géométrie de collision cylindrique statique. Indiquez chaque obstacle explicitement. La géométrie visuelle seule ne bloque pas le câble.
 
 Par défaut, le contact du câble avec lui-même arrête la simulation. Le modèle SDF active `resolve_self_contact` pour permettre aux brins détendus de se plier, de se toucher et de glisser avec frottement. Une interpénétration importante que le solveur ne parvient pas à corriger peut encore arrêter la simulation. Consultez `event` pour en connaître la cause. Le plugin arrête également Gazebo lorsque la valeur de `max_tension` (N), de `max_twist` (valeur absolue en radians) ou de `max_wrap` (radians) est atteinte.
 
-`max_twist` définit l’angle de torsion qui arrête la simulation. La valeur par défaut est de 4π rad (deux tours). Dans Playground, elle est de 3,14 rad (environ un demi-tour). Pour déclencher une alerte précoce, le contrôleur peut diviser la valeur absolue de `twist` par la limite. Le treuil ne supprime pas automatiquement la torsion.
+`max_twist` définit l’angle de torsion qui arrête la simulation. La valeur par défaut est de 4π rad (deux tours). Dans Playground, elle est de 3,14 rad (environ un demi-tour). Réglez le seuil d’alerte dans le fichier SDF du plugin avec `<twist_warning_ratio>0.8</twist_warning_ratio>` (valeur par défaut). Choisissez une valeur strictement comprise entre 0 et 1. Le treuil ne supprime pas automatiquement la torsion.

@@ -13,9 +13,9 @@ source install/setup.bash
 
 ## bluerov2 playground
 
-The BlueROV2 leaves the surface, touches down, then rises to a depth of 2.32 m. It holds there for 4 s before descending to line up with the tunnel. Once the stern clears the far end, it turns 180° and drives forward through the same tunnel. The winch leaves the line out on the return leg, so the slack folds in the crosscurrent.
+The BlueROV2 leaves the surface, touches down, then rises to a depth of 2.32 m. It holds there for 4 s before descending to line up with the tunnel. Once the stern clears the far end, it turns 180° and drives forward through the same tunnel. The winch leaves the line out on the return leg, so the slack folds in the 0.17 m/s crosscurrent.
 
-ArduSub SITL drives the thrusters. The controller integrates body-frame velocities to estimate position and uses forward-looking sonar to measure clearance. The camera records the passage.
+The `stage` table in `control.py` gives each phase a target position (x, y, z) in the Gazebo world frame, in metres. The companion controller integrates body-frame velocities to estimate position and uses sonar range and tether status to decide when to change phases. It sends MAVLink `MANUAL_CONTROL` commands to ArduSub SITL without uploading waypoints. ArduSub drives the thrusters. The camera records the passage.
 
 All three demos target real time (1×). The playground keeps a 130° horizontal field of view and narrows the vertical fan to 2°. The forward sonar points 5° up to keep the lower beams off the floor.
 
@@ -33,6 +33,8 @@ export GZ_IP=127.0.0.1
 cd "$(mktemp -d)" || exit 1
 python3 -u "$examples/bluerov2_playground/mission.py"
 ```
+
+At the first warning after the return transit, the controller adjusts the target heading against the twist and keeps that correction while holding position. For comparison, run `mission.py` with `--no-twist-avoidance`. Warnings and the automatic stop stay active.
 
 The mission starts a local Gazebo server without a GUI. To watch live, source the same workspace in a second terminal, set `GZ_PARTITION` to the printed value and `GZ_IP` to `127.0.0.1`, then run `gz sim -g`. The run directory contains navigation estimates in `nav.csv` and tether data in `cable.csv`. A tether safety event stops the mission.
 
@@ -144,9 +146,10 @@ The `status` topic carries `gz.msgs.Param`. Replace `bluerov2` in the commands i
 | `anchor_N`, `peak_N` | Mean guide load and highest segment tension over the physics step. Retrieval slows under load, stalls at `retrieve_limit` and resumes when the load drops. It stops at `min_length`. |
 | `floor_drag_N`, `self_N`, `hull_N` | Seabed friction, line self-contact and hull contact loads. Set `floor_z` to the seabed height and fit the moving box with `hull_size`. |
 | `twist`, `wrap` | Signed axial twist and a local measure of bending around obstacles, both in radians. These angles cannot identify a knot. |
+| `twist_ratio`, `twist_warning` | The ratio is `abs(twist) / max_twist`. The warning is `true` when the ratio reaches or exceeds the threshold. The playground logs both values in `cable.csv`. |
 
 For a tunnel, add `<mesh_model>tunnel</mesh_model>` inside the plugin and supply a static model named `tunnel` with a triangle mesh collision. Use `<cylinder_model>post</cylinder_model>` for a static cylindrical collision. List each obstacle explicitly. Visual geometry alone cannot block the line.
 
 By default, self-contact stops the simulation. The template enables `resolve_self_contact` so slack can buckle, touch and slide with friction. Deep unresolved overlap can still stop the run. Check `event` for the cause. The plugin also stops Gazebo at `max_tension` (N), `max_twist` (absolute radians) or `max_wrap` (radians).
 
-Use `max_twist` to set the stop angle. Its default is 4π rad (two turns). The playground sets 3.14 rad (about half a turn). For an early warning in your controller, compare the absolute value of `twist` with a fraction of that limit. The reel does not unwind the cable automatically.
+Use `max_twist` to set the stop angle. Its default is 4π rad (two turns). The playground sets 3.14 rad (about half a turn). Set the warning threshold in the plugin SDF with `<twist_warning_ratio>0.8</twist_warning_ratio>` (default). Choose a value strictly between 0 and 1. The reel does not unwind the cable automatically.

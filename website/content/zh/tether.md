@@ -8,9 +8,9 @@
 
 ## bluerov2 playground
 
-BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，再次下潜并对准隧道入口。等艇尾完全驶出隧道后，ROV 才转向 180°，再向前驶过同一条隧道返回。返程时绞车不收缆，松弛的缆绳在横流作用下弯折。
+BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，再次下潜并对准隧道入口。等艇尾完全驶出隧道后，ROV 才转向 180°，再向前驶过同一条隧道返回。返程时绞车不收缆，松弛的缆绳在 0.17 m/s 的横流作用下弯折。
 
-ArduSub SITL 驱动推进器。控制器对艇体坐标系下的速度进行积分来推算位置，并用前视声呐测量前方障碍物的距离。摄像机记录穿越过程。
+`control.py` 中的 `stage` 表按阶段列出目标位置 (x, y, z)，采用 Gazebo 世界坐标系，单位为米。外部控制器对艇体坐标系下的速度进行积分来推算位置，并根据前视声呐的测距结果和缆绳状态判断何时进入下一阶段。控制器向 ArduSub SITL 发送 MAVLink `MANUAL_CONTROL` 指令，无需上传航点。ArduSub 驱动推进器，摄像机记录穿越过程。
 
 三个演示的目标速度均为实时 1 倍速。Playground 的前视声呐保持 130° 的水平视场角，将垂直视场角缩小到 2°，并向上倾斜 5°，以免下缘波束掠过池底。
 
@@ -19,6 +19,8 @@ ArduSub SITL 驱动推进器。控制器对艇体坐标系下的速度进行积�
 两个示例都需要完整的 POSIM 环境，包括 ROS 2、`gz-sim10`、POSIM Underwater 和上面构建的 Rust 脐带缆软件包。原生插件在 macOS 上的扩展名为 `.dylib`，在 Linux 上为 `.so`。运行隧道示例前，请确保能通过 `PATH` 找到 `ardusub`，安装 Python 包 `numpy`、`Pillow` 和 `pymavlink`，并留出本地端口 9232 和 14687。
 
 {{CODE:tether:1}}
+
+返程驶出隧道后，控制器首次检测到预警时会沿扭转的反方向修正目标航向，并在定点悬停期间保留该修正量。对比测试时，可在运行 `mission.py` 时加上 `--no-twist-avoidance`。预警和仿真自动停止功能仍然有效。
 
 任务会自动在本机启动不带图形界面的 Gazebo 服务器。要实时观看，请在第二个终端加载同一工作空间的环境，将 `GZ_PARTITION` 设为第一个终端输出的值，将 `GZ_IP` 设为 `127.0.0.1`，然后运行 `gz sim -g`。运行目录中的 `nav.csv` 记录导航估计值，`cable.csv` 记录缆绳状态。缆绳触发安全保护时，任务会停止。
 
@@ -81,9 +83,10 @@ bluerov2 playground 用 `<spacing>0.05</spacing>` 设置节点的目标间距，
 | `anchor_N`、`peak_N` | 一个物理步长内导缆器的平均载荷和所有缆段中的最大张力。负载越大，收缆越慢。负载达到 `retrieve_limit` 时绞车停转，负载降低后继续收缆，缆长达到 `min_length` 时停止。 |
 | `floor_drag_N`、`self_N`、`hull_N` | 分别表示海底摩擦力、缆绳自接触力和艇体接触力。用 `floor_z` 指定海底高度，用 `hull_size` 设置随艇体移动的碰撞盒尺寸。 |
 | `twist`、`wrap` | 分别表示有正负之分的轴向扭转角和障碍物接触区域的局部弯曲程度，单位均为弧度。仅凭这两个角度无法判断缆绳是否打结。 |
+| `twist_ratio`、`twist_warning` | 扭转比例为 `abs(twist) / max_twist`。当比例达到或超过阈值时，预警标志为 `true`。Playground 将这两个值写入 `cable.csv`。 |
 
 要模拟隧道，请创建名为 `tunnel` 的静态模型，为它配置三角网格碰撞几何体，并在插件内添加 `<mesh_model>tunnel</mesh_model>`。静态圆柱体可以用 `<cylinder_model>post</cylinder_model>` 指定。需要逐一列出障碍物。仅用于显示的几何体无法阻挡缆绳。
 
 默认情况下，缆绳接触自身时仿真会停止。模板启用了 `resolve_self_contact`，松弛的缆绳可以弯折、相互接触并在摩擦作用下滑动。如果求解后仍有较深的重叠，仿真可能停止。可通过 `event` 查看原因。达到 `max_tension`（N）、`max_twist`（弧度的绝对值）或 `max_wrap`（弧度）中的任一阈值时，插件也会停止 Gazebo。
 
-用 `max_twist` 设置扭转停止角。默认值为 4π rad（两圈），Playground 设为 3.14 rad（约半圈）。要提前预警，可在控制器中计算 `twist` 的绝对值占停止角的比例。卷筒不会自动消除扭转。
+用 `max_twist` 设置扭转停止角。默认值为 4π rad（两圈），Playground 设为 3.14 rad（约半圈）。在插件的 SDF 中用 `<twist_warning_ratio>0.8</twist_warning_ratio>`（默认值）设置预警阈值。该值必须大于 0 且小于 1。卷筒不会自动消除扭转。

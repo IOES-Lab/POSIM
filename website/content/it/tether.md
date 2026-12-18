@@ -8,9 +8,9 @@ Prepara [due terminali](terminals.md). Per compilare nell’area di lavoro di PO
 
 ## bluerov2 playground
 
-Il BlueROV2 parte dalla superficie, si posa sul fondo e risale fino a 2,32 m di profondità. Rimane a quella quota per 4 s, poi ridiscende e si allinea all’ingresso del tunnel. Solo quando anche la poppa è uscita dal tunnel, il ROV vira di 180° e lo ripercorre in marcia avanti. Al ritorno il verricello non recupera il cavo, che si allenta e si ripiega per effetto della corrente trasversale.
+Il BlueROV2 parte dalla superficie, si posa sul fondo e risale fino a 2,32 m di profondità. Rimane a quella quota per 4 s, poi ridiscende e si allinea all’ingresso del tunnel. Solo quando anche la poppa è uscita dal tunnel, il ROV vira di 180° e lo ripercorre in marcia avanti. Al ritorno il verricello non recupera il cavo, che si allenta e si ripiega per effetto della corrente trasversale di 0,17 m/s.
 
-ArduSub SITL aziona i propulsori. Il sistema di controllo stima la posizione integrando le velocità nel sistema di riferimento del veicolo e misura la distanza dagli ostacoli con il sonar frontale. La telecamera registra il passaggio.
+In `control.py`, la tabella `stage` definisce per ogni fase la posizione di destinazione (x, y, z) in metri nel sistema di riferimento globale di Gazebo. Il controllore esterno stima la posizione integrando le velocità nel sistema di riferimento del veicolo. Prima di cambiare fase verifica la distanza misurata dal sonar frontale e lo stato del cavo. Invia comandi MAVLink `MANUAL_CONTROL` ad ArduSub SITL senza caricare punti di passaggio. ArduSub aziona i propulsori. La telecamera registra il passaggio.
 
 Le tre dimostrazioni puntano a funzionare in tempo reale (1×). Nel Playground il sonar frontale mantiene un’apertura orizzontale di 130° e riduce quella verticale a 2°. È inclinato di 5° verso l’alto per evitare che i fasci inferiori sfiorino il fondo.
 
@@ -19,6 +19,8 @@ Le tre dimostrazioni puntano a funzionare in tempo reale (1×). Nel Playground i
 Per entrambi gli esempi servono un’installazione completa di POSIM con ROS 2, `gz-sim10` e POSIM Underwater e il pacchetto Rust per il cavo compilato in precedenza. I plugin nativi hanno estensione `.dylib` su macOS e `.so` su Linux. Per il tunnel, verifica che `ardusub` sia nel `PATH`, installa i pacchetti Python `numpy`, `Pillow` e `pymavlink` e lascia libere le porte locali 9232 e 14687.
 
 {{CODE:tether:1}}
+
+Al primo preavviso dopo il secondo passaggio nel tunnel, il controllore corregge la prua desiderata in senso opposto alla torsione. Mantiene la correzione anche durante lo stazionamento. Per un confronto, esegui `mission.py` con `--no-twist-avoidance`. Il preavviso e l’arresto automatico restano attivi.
 
 La missione avvia un server Gazebo locale senza interfaccia grafica. Per seguirla in diretta, carica lo stesso ambiente di lavoro in un secondo terminale. Imposta `GZ_PARTITION` sul valore visualizzato nel primo terminale e `GZ_IP` su `127.0.0.1`, poi esegui `gz sim -g`. Nella directory di esecuzione trovi le stime di navigazione in `nav.csv` e lo stato del cavo in `cable.csv`. La missione si arresta se interviene la protezione del cavo.
 
@@ -81,9 +83,10 @@ Il topic `status` trasmette messaggi `gz.msgs.Param`. Se cambi il nome del model
 | `anchor_N`, `peak_N` | Carico medio sul guidacavo e tensione massima tra i segmenti durante il passo di simulazione. Il recupero rallenta sotto carico, si interrompe alla soglia `retrieve_limit` e riprende quando il carico diminuisce. Termina a `min_length`. |
 | `floor_drag_N`, `self_N`, `hull_N` | Forze dovute all’attrito sul fondo, all’autocontatto del cavo e al contatto con lo scafo. Imposta `floor_z` alla quota del fondale e usa `hull_size` per dimensionare il parallelepipedo che si muove con lo scafo. |
 | `twist`, `wrap` | Torsione assiale con segno e misura locale della flessione attorno agli ostacoli, entrambe in radianti. Questi angoli non permettono di identificare un nodo. |
+| `twist_ratio`, `twist_warning` | Il rapporto si calcola con `abs(twist) / max_twist`. Quando il rapporto raggiunge o supera la soglia, il segnale di preavviso assume il valore `true`. Il Playground registra entrambi i valori in `cable.csv`. |
 
 Per un tunnel, aggiungi `<mesh_model>tunnel</mesh_model>` nel plugin e fornisci un modello statico chiamato `tunnel` con una mesh triangolare di collisione. Per una geometria di collisione cilindrica statica, usa `<cylinder_model>post</cylinder_model>`. Elenca esplicitamente ogni ostacolo. La sola geometria visiva non blocca il cavo.
 
 Per impostazione predefinita, l’autocontatto arresta la simulazione. Il modello SDF attiva `resolve_self_contact` per consentire al cavo allentato di piegarsi, toccare sé stesso e scorrere con attrito. Una compenetrazione profonda che il solutore non riesce a correggere può comunque arrestare la simulazione. Consulta `event` per conoscere la causa. Il plugin arresta Gazebo anche al raggiungimento di `max_tension` (N), `max_twist` (valore assoluto in radianti) o `max_wrap` (radianti).
 
-`max_twist` imposta l’angolo di torsione che arresta la simulazione. Il valore predefinito è 4π rad (due giri). In Playground è 3,14 rad (circa mezzo giro). Per un preavviso, il controllore può dividere il valore assoluto di `twist` per il limite. Il verricello non elimina la torsione automaticamente.
+`max_twist` imposta l’angolo di torsione che arresta la simulazione. Il valore predefinito è 4π rad (due giri). In Playground è 3,14 rad (circa mezzo giro). Nel file SDF del plugin, `<twist_warning_ratio>0.8</twist_warning_ratio>` imposta la soglia di preavviso predefinita. Il valore deve essere maggiore di 0 e minore di 1. Il verricello non elimina la torsione automaticamente.

@@ -8,9 +8,9 @@ Bereiten Sie [zwei Terminals](terminals.md) vor. Zum Kompilieren im POSIM-Arbeit
 
 ## bluerov2 playground
 
-Das BlueROV2 taucht von der Oberfläche bis zum Boden ab, setzt auf und steigt dann auf 2,32 m Wassertiefe. Nach 4 s auf dieser Tiefe taucht es wieder ab und richtet sich auf den Tunneleingang aus. Erst wenn auch das Heck den Tunnel verlassen hat, dreht sich das ROV um 180° und fährt vorwärts durch denselben Tunnel zurück. Die Winde holt auf dem Rückweg kein Kabel ein. Die Querströmung legt das lose Kabel in Schlaufen.
+Das BlueROV2 taucht von der Oberfläche bis zum Boden ab, setzt auf und steigt dann auf 2,32 m Wassertiefe. Nach 4 s auf dieser Tiefe taucht es wieder ab und richtet sich auf den Tunneleingang aus. Erst wenn auch das Heck den Tunnel verlassen hat, dreht sich das ROV um 180° und fährt vorwärts durch denselben Tunnel zurück. Die Winde holt auf dem Rückweg kein Kabel ein. Die Querströmung von 0,17 m/s legt das lose Kabel in Schlaufen.
 
-ArduSub SITL steuert die Antriebe. Die Steuerung schätzt die Position durch Integration der Geschwindigkeiten im fahrzeugfesten Koordinatensystem. Das nach vorn gerichtete Sonar misst den Abstand zu Hindernissen. Die Kamera zeichnet die Durchfahrt auf.
+Die Tabelle `stage` in `control.py` legt für jede Phase die Zielposition (x, y, z) in Metern im Weltkoordinatensystem von Gazebo fest. Die externe Steuerung schätzt die Position durch Integration der Geschwindigkeiten im fahrzeugfesten Koordinatensystem. Vor dem Phasenwechsel prüft sie die Abstandsmessung des Frontsonars und den Kabelstatus. Sie sendet MAVLink-Befehle vom Typ `MANUAL_CONTROL` an ArduSub SITL, ohne Wegpunkte hochzuladen. ArduSub steuert die Antriebe. Die Kamera zeichnet die Durchfahrt auf.
 
 Alle drei Demos streben Echtzeit an (1×). Im Playground behält das Frontsonar seinen horizontalen Öffnungswinkel von 130°. Der vertikale Öffnungswinkel beträgt 2°. Das Sonar ist um 5° nach oben geneigt, damit die unteren Strahlen nicht über den Beckenboden streifen.
 
@@ -19,6 +19,8 @@ Alle drei Demos streben Echtzeit an (1×). Im Playground behält das Frontsonar 
 Beide Beispiele setzen eine vollständige POSIM-Installation mit ROS 2, `gz-sim10` und POSIM Underwater sowie das oben erstellte Rust-Paket für die Kabelsimulation voraus. Native Plugins haben unter macOS die Endung `.dylib` und unter Linux `.so`. Für die Tunnelfahrt muss `ardusub` über `PATH` erreichbar sein. Installieren Sie die Python-Pakete `numpy`, `Pillow` und `pymavlink` und halten Sie die lokalen Ports 9232 und 14687 frei.
 
 {{CODE:tether:1}}
+
+Bei der ersten Warnung nach der zweiten Tunneldurchfahrt korrigiert die Steuerung den Sollkurs entgegen der Verdrillung. Sie behält die Korrektur auch beim Halten der Position bei. Starten Sie `mission.py` zum Vergleich mit `--no-twist-avoidance`. Warnung und automatische Abschaltung bleiben aktiv.
 
 Die Mission startet einen lokalen Gazebo-Server ohne grafische Oberfläche. Um die Fahrt live zu verfolgen, laden Sie die Umgebung desselben Arbeitsbereichs in einem zweiten Terminal. Setzen Sie `GZ_PARTITION` auf den im ersten Terminal ausgegebenen Wert und `GZ_IP` auf `127.0.0.1`. Starten Sie dann `gz sim -g`. Im Ausführungsverzeichnis finden Sie die Navigationsschätzungen in `nav.csv` und den Kabelzustand in `cable.csv`. Wird ein Sicherheitsgrenzwert für das Kabel überschritten, stoppt die Mission.
 
@@ -81,9 +83,10 @@ Das Topic `status` überträgt Nachrichten vom Typ `gz.msgs.Param`. Wenn Sie den
 | `anchor_N`, `peak_N` | Mittlere Zugkraft an der Führung und höchste Zugkraft in den Segmenten während des Physikschritts. Unter Last holt die Winde das Kabel langsamer ein. Bei `retrieve_limit` hält sie an und läuft bei nachlassender Last wieder an. Bei `min_length` endet das Einholen. |
 | `floor_drag_N`, `self_N`, `hull_N` | Reibungskraft am Meeresboden und Kontaktkräfte bei Berührung des Kabels mit sich selbst oder mit dem Rumpf. Stellen Sie `floor_z` auf die Höhe des Meeresbodens ein und legen Sie mit `hull_size` die Abmessungen des Quaders fest, der sich mit dem Rumpf bewegt. |
 | `twist`, `wrap` | Axiale Verdrillung mit Vorzeichen und lokales Maß für die Biegung um Hindernisse, jeweils im Bogenmaß. An diesen Winkeln lässt sich kein Knoten erkennen. |
+| `twist_ratio`, `twist_warning` | Der Anteil am Grenzwert beträgt `abs(twist) / max_twist`. Erreicht oder überschreitet er die Warnschwelle, steht das Warnsignal auf `true`. Der Playground protokolliert beide Werte in `cable.csv`. |
 
 Fügen Sie für einen Tunnel `<mesh_model>tunnel</mesh_model>` in das Plugin ein und stellen Sie ein statisches Modell namens `tunnel` mit einem Dreiecksnetz als Kollisionsgeometrie bereit. Verwenden Sie für eine statische zylindrische Kollisionsgeometrie `<cylinder_model>post</cylinder_model>`. Geben Sie jedes Hindernis einzeln an. Die sichtbare Geometrie allein hält das Kabel nicht auf.
 
 Standardmäßig stoppt die Simulation, wenn das Kabel sich selbst berührt. In der Vorlage ist `resolve_self_contact` aktiviert. Dadurch können sich lose Kabelabschnitte biegen, berühren und unter Reibung aneinander entlanggleiten. Bleibt eine starke Überlappung bestehen, kann die Simulation dennoch stoppen. Die Ursache finden Sie in `event`. Das Plugin stoppt Gazebo auch beim Erreichen von `max_tension` (N), `max_twist` (Betrag im Bogenmaß) oder `max_wrap` (Bogenmaß).
 
-`max_twist` legt den Abschaltwinkel fest. Der Standardwert ist 4π rad (zwei Umdrehungen), im Playground sind es 3,14 rad (etwa eine halbe Umdrehung). Für eine Vorwarnung kann die Steuerung den Betrag von `twist` durch den Grenzwert teilen. Die Winde löst die Verdrehung nicht automatisch.
+`max_twist` legt den Abschaltwinkel fest. Der Standardwert ist 4π rad (zwei Umdrehungen), im Playground sind es 3,14 rad (etwa eine halbe Umdrehung). Mit `<twist_warning_ratio>0.8</twist_warning_ratio>` (Standardwert) legen Sie die Warnschwelle in der SDF-Datei des Plugins fest. Der Wert muss größer als 0 und kleiner als 1 sein. Die Winde löst die Verdrehung nicht automatisch.
