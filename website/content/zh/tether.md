@@ -12,6 +12,8 @@ BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，
 
 ArduSub SITL 驱动推进器。控制器对艇体坐标系下的速度进行积分来推算位置，并用前视声呐测量前方障碍物的距离。摄像机记录穿越过程。
 
+三个演示的目标速度均为实时 1 倍速。Playground 的前视声呐保持 130° 的水平视场角，将垂直视场角缩小到 2°，并向上倾斜 5°，以免下缘波束掠过池底。
+
 <figure><video controls preload="none" playsinline aria-label="BlueROV2 往返穿越同一条隧道" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/zh/tunnel.mp4"></video><figcaption>Gazebo 根据仿真记录的艇体和缆绳位置回放航行过程。为便于观察，直径 7.6 mm 的缆绳在画面中按 14 mm 显示。</figcaption></figure>
 
 两个示例都需要完整的 POSIM 环境，包括 ROS 2、`gz-sim10`、POSIM Underwater 和上面构建的 Rust 脐带缆软件包。原生插件在 macOS 上的扩展名为 `.dylib`，在 Linux 上为 `.so`。运行隧道示例前，请确保能通过 `PATH` 找到 `ardusub`，安装 Python 包 `numpy`、`Pillow` 和 `pymavlink`，并留出本地端口 9232 和 14687。
@@ -24,11 +26,11 @@ ArduSub SITL 驱动推进器。控制器对艇体坐标系下的速度进行积�
 
 海冰底面的几何形状取自 2020 年 5 月 5 日的 [MOSAiC 海冰观测数据](https://doi.org/10.1594/PANGAEA.971872)（Anhaus 等，2024，CC BY 4.0）。截取的 53 × 43 个网格点保留了原始测点间距和实测海冰吃水深度。冰面的颜色和材质仅用于示意。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy 在海冰下方测量冰层底面" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>仿真中的 BlueROV2 Heavy 将多波束声呐朝上，在水深 5.45 m 处前进 12 m。</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy 在海冰下方测量冰层底面" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>BlueROV2 Heavy 在水深 5.45 m 处停下，后退 1.4 m，向左转约 48° 后再次前进。多波束声呐朝向海冰。</figcaption></figure>
 
 {{CODE:tether:2}}
 
-ROV 前进时，缆绳从固定在 Z = −3.8 m 处的导缆器放出。画面中的缆绳直径为 16 mm。通过 `/ice/tether` 可查看放缆长度和张力。
+在 `ice` 世界中，出缆口位于冰底下方 30 cm，水深 1.87 m。演示假设使用外径 3 mm、每米质量 8.2 g 的带护套光纤。在密度为 1,025 kg/m³ 的海水中，扣除浮力后，每米光纤受到约 0.0094 N 的向下净力。ROV 离得越远，缆绳下垂越明显。卷筒端张力达到 0.35 N 时开始放缆，放缆时的摩擦阻力为 0.28 N。ROV 后退时卷筒不会自动收缆，松弛的部分会缓慢下沉。为便于观察，画面中的缆绳直径为 16 mm。通过 `/ice/tether` 可查看放缆长度和张力。
 
 ## 运行绞车示例
 
@@ -51,6 +53,10 @@ ROV 前进时，缆绳从固定在 Z = −3.8 m 处的导缆器放出。画面�
 ## SDF 模板
 
 将以下插件放在 ROV 的 `<model>` 内。用世界坐标系指定 `anchor`，用 `link_name` 所指连杆的坐标系指定 `attachment` 和 `hull_center`。三个位置都以米为单位。初始时两端不能重合，`initial_length` 要足以连接两端。300 m 是放缆长度上限。连接点应位于艇体碰撞盒外，与盒面的距离须大于缆绳半径。
+
+bluerov2 playground 用 `<spacing>0.05</spacing>` 设置节点的目标间距，单位为米。放缆长度相同时，间距减半，单元数约为原来的两倍。节点数随收放缆自动调整。`cable.csv` 中的 `nodes` 记录实际节点数，`solver_us` 记录每步计算耗时（μs）。 海冰演示使用 `<spacing>0.06</spacing>`。
+
+如需仅稍微调亮系绳，可像演示那样设置 `<visual_brightness>1.25</visual_brightness>`。默认值为 1，范围为 0 到 2。设为 0 时仅隐藏系绳，动力学计算继续运行。系绳仍受场景光照影响。`visual_diameter` 指定绘制的直径（米）。两项设置均不影响阻力、浮力或声呐。
 
 {{CODE:tether:6}}
 
@@ -79,3 +85,5 @@ ROV 前进时，缆绳从固定在 Z = −3.8 m 处的导缆器放出。画面�
 要模拟隧道，请创建名为 `tunnel` 的静态模型，为它配置三角网格碰撞几何体，并在插件内添加 `<mesh_model>tunnel</mesh_model>`。静态圆柱体可以用 `<cylinder_model>post</cylinder_model>` 指定。需要逐一列出障碍物。仅用于显示的几何体无法阻挡缆绳。
 
 默认情况下，缆绳接触自身时仿真会停止。模板启用了 `resolve_self_contact`，松弛的缆绳可以弯折、相互接触并在摩擦作用下滑动。如果求解后仍有较深的重叠，仿真可能停止。可通过 `event` 查看原因。达到 `max_tension`（N）、`max_twist`（弧度的绝对值）或 `max_wrap`（弧度）中的任一阈值时，插件也会停止 Gazebo。
+
+用 `max_twist` 设置扭转停止角。默认值为 4π rad（两圈），Playground 设为 3.14 rad（约半圈）。要提前预警，可在控制器中计算 `twist` 的绝对值占停止角的比例。卷筒不会自动消除扭转。

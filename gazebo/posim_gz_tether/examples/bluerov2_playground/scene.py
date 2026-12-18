@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Build the bluerov2 playground in a fresh run directory."""
 
+import math
 import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -70,12 +71,18 @@ def vehicle(root):
     # Borrow just the forward sonar sensor, keeping the standard six-thruster vehicle.
     source = root / "description/bluerov2_heavy_multibeam_sonar/model.sdf"
     sonar = ET.parse(source).find('.//sensor[@name="multibeam_sonar"]')
-    add(sonar, "pose", ".220 0 .032 0 0 0")
+    # Keep the fan above the floor even when the vehicle pitches down.
+    vertical_fov = 2
+    half_angle = math.radians(vertical_fov / 2)
+    add(sonar, "pose", f".220 0 .032 0 {-math.radians(5)} 0")
+    sonar.find(".//vertical/min_angle").text = str(-half_angle)
+    sonar.find(".//vertical/max_angle").text = str(half_angle)
     for key, value in dict(
         topic="/dive/sonar",
         update_rate=8,
         beams=128,
         rays=48,
+        verticalFOV=vertical_fov,
         max=5,
         maxDistance=5,
         raySkips=2,
@@ -134,10 +141,11 @@ def vehicle(root):
         floor_z=FLOOR,
         resolve_self_contact="true",
         iterations=6,
-        spacing=0.1,
+        spacing=0.05,
         substep=0.001,
         diameter=0.0076,
         visual_diameter=0.014,
+        visual_brightness=1.25,
         mass_per_m=0.055,
         displaced_area=0.000043,
         ea=43000,

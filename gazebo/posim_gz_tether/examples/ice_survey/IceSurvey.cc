@@ -21,8 +21,8 @@ namespace posim
 namespace sim = gz::sim;
 using Vec = gz::math::Vector3d;
 
-// Straight survey in the floe frame. Feedback uses simulated pose and velocity,
-// while all actuation goes through the Heavy's eight native thruster systems.
+// Stop, back up and turn onto the second survey leg in the floe frame. Feedback uses simulated pose
+// and velocity, while all actuation goes through the Heavy's eight native thruster systems.
 class IceSurvey final : public sim::System,
                         public sim::ISystemConfigure,
                         public sim::ISystemPreUpdate
@@ -30,7 +30,17 @@ class IceSurvey final : public sim::System,
   sim::Link base;
   gz::transport::Node node;
   std::vector<gz::transport::Node::Publisher> motors;
-  Vec goal;
+  enum class Leg
+  {
+    Outbound,
+    Hold,
+    Reverse,
+    Turn,
+    Survey
+  };
+  Leg leg = Leg::Outbound;
+  Vec stop, reverse, goal;
+  double holdUntil = 0.;
   double trim = -4.4;  // Initial upward buoyancy compensation in N.
 
 public:
@@ -41,6 +51,8 @@ public:
     const sim::Model model(entity);
     base = sim::Link(model.LinkByName(ecm, "base_link"));
     base.EnableVelocityChecks(ecm);
+    stop = config->Get<Vec>("stop");
+    reverse = config->Get<Vec>("reverse");
     goal = config->Get<Vec>("goal");
     const auto prefix = "/model/" + model.Name(ecm) + "/joint/thruster";
     for (int i = 1; i <= 8; ++i)
@@ -63,16 +75,49 @@ public:
       return;
     }
     const auto pose = sim::worldPose(base.Entity(), ecm);
-    const Vec error = goal - pose.Pos();
-    const double dt = std::chrono::duration<double>(info.dt).count();
-    trim = std::clamp(trim + 8 * error.Z() * dt, -30., 30.);
-    const double surge = std::clamp(error.X(), -.45, .45);
-    const Vec worldForce(
-      58.42 * surge * std::abs(surge) + 52 * (surge - velocity->X()),
-      52 * (error.Y() - velocity->Y()), trim + 60 * error.Z() - 52 * velocity->Z());
     const auto & rot = pose.Rot();
+    const double dt = std::chrono::duration<double>(info.dt).count();
+    const double elapsed = std::chrono::duration<double>(info.simTime).count();
+    const double bearing = std::atan2(goal.Y() - reverse.Y(), goal.X() - reverse.X());
+    const auto settled = [&](const Vec & target)
+    { return pose.Pos().Distance(target) < .05 && velocity->Length() < .03; };
+    if (leg == Leg::Outbound && settled(stop))
+    {
+      holdUntil = elapsed + 4.;
+      leg = Leg::Hold;
+    }
+    else if (leg == Leg::Hold && elapsed >= holdUntil)
+    {
+      leg = Leg::Reverse;
+    }
+    else if (leg == Leg::Reverse && settled(reverse))
+    {
+      leg = Leg::Turn;
+    }
+    else if (leg == Leg::Turn && std::abs(bearing - rot.Yaw()) < .025 && std::abs(rates->Z()) < .04)
+    {
+      leg = Leg::Survey;
+    }
+
+    const bool turning = leg == Leg::Turn || leg == Leg::Survey;
+    const Vec target = leg == Leg::Survey                        ? goal
+                       : leg == Leg::Reverse || leg == Leg::Turn ? reverse
+                                                                 : stop;
+    const Vec error = target - pose.Pos();
+    trim = std::clamp(trim + 8 * error.Z() * dt, -30., 30.);
+    // Ramp up on departure. Keep the bow forward while backing into slack.
+    const double limit = leg == Leg::Reverse ? .20 : std::min(.36, .018 * elapsed);
+    Vec desired(error.X(), error.Y(), 0.);
+    if (desired.Length() > limit)
+    {
+      desired = desired.Normalized() * limit;
+    }
+    Vec worldForce = desired * (58.42 * desired.Length()) + (desired - *velocity) * 52.;
+    worldForce.Z(trim + 60 * error.Z() - 52 * velocity->Z());
     const Vec force = rot.RotateVectorReverse(worldForce);
-    const Vec torque = rot.Euler() * -14. - rot.RotateVectorReverse(*rates) * 3.8;
+    Vec angles = rot.Euler();
+    angles.Z(std::clamp(angles.Z() - (turning ? bearing : 0.), -.055, .055));
+    const Vec torque = angles * -14. - rot.RotateVectorReverse(*rates) * 3.8;
 
     // The horizontal motors are at 45 degrees, 5 mm aft and 11 mm below
     // the centre of mass. Use the four vertical motors for roll and pitch.

@@ -55,15 +55,15 @@
     </model>
     <model name="guide">
       <static>true</static>
-      <pose>-7 0 -3.8 0 0 0</pose>
+      <pose>-7 0 -1.57 0 0 0</pose>
       <link name="winch">
         <visual name="stem">
-          <pose>0 0 1.115 0 0 0</pose>
-          <geometry><cylinder><radius>.025</radius><length>2.23</length></cylinder></geometry>
+          <pose>0 0 -.15 0 0 0</pose>
+          <geometry><cylinder><radius>.025</radius><length>.30</length></cylinder></geometry>
           <material><diffuse>.28 .42 .5 1</diffuse></material>
         </visual>
         <visual name="reel">
-          <pose>0 0 .1 0 0 0</pose>
+          <pose>0 0 -.20 0 0 0</pose>
           <geometry><cylinder><radius>.115</radius><length>.2</length></cylinder></geometry>
           <material><ambient>1 .34 .02 1</ambient><diffuse>1 .52 .04 1</diffuse></material>
         </visual>
@@ -77,28 +77,33 @@
         <odom_topic>/ice/odom</odom_topic>
       </plugin>
       <plugin filename="IceSurvey" name="posim::IceSurvey">
-        <goal>6 0 -5.45</goal>
+        <stop>6 0 -5.45</stop>
+        <reverse>4.6 0 -5.45</reverse>
+        <goal>10 6 -5.45</goal>
       </plugin>
       <plugin filename="TetherSystem" name="posim::TetherSystem">
-        <anchor>-7 0 -3.8</anchor>
+        <anchor>-7 0 -1.87</anchor>
         <attachment>-.25 0 .155</attachment>
         <hull_size>.46 .575 .256</hull_size>
         <hull_center>-.007 0 .012</hull_center>
-        <initial_length>1.68</initial_length>
-        <min_length>1.68</min_length>
+        <initial_length>3.52</initial_length>
+        <min_length>3.52</min_length>
         <max_length>300</max_length>
-        <payout_on>3</payout_on>
-        <payout_off>1.8</payout_off>
+        <payout_on>.35</payout_on>
+        <payout_off>.28</payout_off>
         <payout_speed>1.2</payout_speed>
-        <spacing>.18</spacing>
+        <reel_mass>.18</reel_mass>
+        <spacing>.06</spacing>
         <substep>.001</substep>
         <iterations>6</iterations>
-        <diameter>.0076</diameter>
+        <!-- Jacketed optical fiber. Buoyancy uses the physical diameter. -->
+        <diameter>.003</diameter>
         <visual_diameter>.016</visual_diameter>
-        <mass_per_m>.046</mass_per_m>
-        <displaced_area>.000043</displaced_area>
-        <ea>43000</ea>
-        <ei>.006</ei>
+        <visual_brightness>1.25</visual_brightness>
+        <mass_per_m>.0082</mass_per_m>
+        <ea>5000</ea>
+        <ei>.00014</ei>
+        <gj>.0002</gj>
         <cd_normal>1.41554</cd_normal>
         <resolve_self_contact>true</resolve_self_contact>
         <mesh_model>floe</mesh_model>

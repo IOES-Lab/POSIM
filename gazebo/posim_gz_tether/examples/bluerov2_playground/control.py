@@ -107,6 +107,7 @@ def drive(t, dt, armed, line, depth, age):
     elif (
         state == "turn"
         and elapsed >= 7
+        and line.params["mode"].string_value == "hold"
         and x > 1.395
         and abs(abs(yaw) - math.pi) < 0.035
         and abs(w[2]) < 0.05
@@ -117,7 +118,12 @@ def drive(t, dt, armed, line, depth, age):
         change("back", t)
     elif state == "back" and x < -1.45:
         change("home", t)
-    elif state == "home" and abs(y - 1.2) < 0.055 and abs(x + 1.5) < 0.08 and abs(v[1]) < 0.045:
+    elif (
+        state == "home"
+        and abs(y - stage["home"][1]) < 0.055
+        and abs(x + 1.5) < 0.08
+        and abs(v[1]) < 0.045
+    ):
         change("settle", t)
     elif state == "settle" and elapsed > 7:
         change("done", t)
@@ -134,7 +140,8 @@ def drive(t, dt, armed, line, depth, age):
     integral = np.clip(integral + dt * dv, -0.26, 0.26)
     force = dv * [46, 50, 56] + integral * 31 + np.abs(ref) * ref * [33.7, 54, 73.2]
     fx, fy, fz = M.T @ force
-    heading = 0.0
+    # Clear the surface guide before aligning the stern with the tunnel.
+    heading = -0.3 if state in ("wait", "dive") and z > -0.6 else 0.0
     if state == "turn":
         heading = sense * min(math.pi, max(0.0, t - entered) * 0.54)
     if state in ("back", "home", "settle", "done"):

@@ -12,6 +12,8 @@ Le BlueROV2 quitte la surface, se pose sur le fond, puis remonte à 2,32 m de pr
 
 ArduSub SITL commande les propulseurs. Le contrôleur estime la position en intégrant les vitesses dans le repère du véhicule. Il mesure la distance aux obstacles avec le sonar frontal. La caméra filme la traversée.
 
+Les trois démonstrations visent une exécution en temps réel (1×). Dans le Playground, le sonar frontal conserve une ouverture horizontale de 130° et son ouverture verticale passe à 2°. Il est incliné de 5° vers le haut pour que les faisceaux inférieurs ne rasent pas le fond.
+
 <figure><video controls preload="none" playsinline aria-label="Aller-retour du BlueROV2 dans le même tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/fr/tunnel.mp4"></video><figcaption>Gazebo rejoue les positions du véhicule et du câble enregistrées pendant la simulation. Le câble de 7,6 mm de diamètre apparaît à l’écran avec un diamètre de 14 mm pour faciliter le suivi.</figcaption></figure>
 
 Les deux exemples nécessitent une installation complète de POSIM avec ROS 2, `gz-sim10`, POSIM Underwater et le paquet Rust de simulation du câble compilé plus haut. Les plugins natifs portent l’extension `.dylib` sous macOS et `.so` sous Linux. Pour le tunnel, rendez `ardusub` accessible via `PATH`, installez les paquets Python `numpy`, `Pillow` et `pymavlink`, puis vérifiez que les ports locaux 9232 et 14687 sont libres.
@@ -24,11 +26,11 @@ La mission lance un serveur Gazebo local sans interface graphique. Pour suivre l
 
 La géométrie de la glace provient des [observations de la banquise de MOSAiC](https://doi.org/10.1594/PANGAEA.971872) du 5 mai 2020 (Anhaus et al., 2024, CC BY 4.0). L’extrait de 53 × 43 points conserve le tirant d’eau mesuré et l’espacement des points d’origine. La texture de la glace est illustrative.
 
-<figure><video controls preload="none" playsinline aria-label="Relevé de la face inférieure de la banquise par le BlueROV2 Heavy" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>Dans la simulation, le BlueROV2 Heavy parcourt 12 m à 5,45 m de profondeur, son sonar multifaisceau orienté vers le haut.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Relevé de la face inférieure de la banquise par le BlueROV2 Heavy" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>À 5,45 m de profondeur, le BlueROV2 Heavy s’arrête, recule de 1,4 m, tourne d’environ 48° vers la gauche et repart en marche avant. Le sonar multifaisceau reste orienté vers le haut.</figcaption></figure>
 
 {{CODE:tether:2}}
 
-Le câble se dévide à mesure que le ROV avance. Le guide est fixé à Z = −3,8 m et le diamètre affiché est de 16 mm. Suivez la longueur dévidée et la tension sur `/ice/tether`.
+Dans le monde `ice`, le câble sort à 1,87 m de profondeur, soit 30 cm sous la glace. La simulation suppose une fibre optique gainée de 3 mm de diamètre extérieur et de 8,2 g/m de masse linéique. Dans une eau de mer de 1 025 kg/m³, son poids apparent est d’environ 0,0094 N/m. La flèche du câble augmente à mesure que le ROV s’éloigne. Le treuil commence à dévider le câble à 0,35 N de tension. Le frottement oppose alors une résistance de 0,28 N. Quand le ROV recule, le treuil ne rembobine pas automatiquement le câble et la partie détendue descend lentement. Le diamètre affiché est de 16 mm. Suivez la longueur dévidée et la tension sur `/ice/tether`.
 
 ## Essayer le treuil
 
@@ -51,6 +53,10 @@ Attendez que `mode` passe à `min`. Relâchez le treuil pour laisser le véhicul
 ## Modèle SDF
 
 Placez ce plugin dans l’élément `<model>` du véhicule. Définissez `anchor` dans le repère du monde et les deux paramètres `attachment` et `hull_center` dans le repère de `link_name`. Les trois positions s’expriment en mètres. Placez les extrémités en deux points distincts et choisissez une valeur de `initial_length` suffisante pour les relier. La longueur maximale de câble que le treuil peut dévider est de 300 m. Placez le point de fixation à l’extérieur de la boîte de collision de la coque, à une distance de la surface supérieure au rayon du câble.
+
+Réglez l’espacement nominal des nœuds en mètres avec `<spacing>0.05</spacing>`, comme dans bluerov2 playground. À longueur égale, diviser cet espacement par deux double environ le nombre de segments. Le nombre de nœuds varie avec la longueur dévidée. Le fichier `cable.csv` indique le nombre réel de nœuds (`nodes`) et le temps de calcul par pas en microsecondes (`solver_us`). La démonstration sous la glace utilise `<spacing>0.06</spacing>`.
+
+Pour éclaircir uniquement le câble, réglez `<visual_brightness>1.25</visual_brightness>` comme dans les démonstrations. La valeur par défaut est 1 et la plage va de 0 à 2. La valeur 0 masque le câble sans interrompre le calcul. Le câble reste soumis à l’éclairage de la scène. `visual_diameter` règle le diamètre affiché en mètres. Ces réglages ne changent ni la traînée, ni la flottabilité, ni le sonar.
 
 {{CODE:tether:6}}
 
@@ -79,3 +85,5 @@ Le topic `status` transmet des messages `gz.msgs.Param`. Si vous changez le nom 
 Pour un tunnel, ajoutez `<mesh_model>tunnel</mesh_model>` dans le plugin et fournissez un modèle statique nommé `tunnel` dont la géométrie de collision est un maillage triangulaire. Utilisez `<cylinder_model>post</cylinder_model>` pour une géométrie de collision cylindrique statique. Indiquez chaque obstacle explicitement. La géométrie visuelle seule ne bloque pas le câble.
 
 Par défaut, le contact du câble avec lui-même arrête la simulation. Le modèle SDF active `resolve_self_contact` pour permettre aux brins détendus de se plier, de se toucher et de glisser avec frottement. Une interpénétration importante que le solveur ne parvient pas à corriger peut encore arrêter la simulation. Consultez `event` pour en connaître la cause. Le plugin arrête également Gazebo lorsque la valeur de `max_tension` (N), de `max_twist` (valeur absolue en radians) ou de `max_wrap` (radians) est atteinte.
+
+`max_twist` définit l’angle de torsion qui arrête la simulation. La valeur par défaut est de 4π rad (deux tours). Dans Playground, elle est de 3,14 rad (environ un demi-tour). Pour déclencher une alerte précoce, le contrôleur peut diviser la valeur absolue de `twist` par la limite. Le treuil ne supprime pas automatiquement la torsion.

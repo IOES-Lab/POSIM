@@ -12,6 +12,8 @@ BlueROV2 は水面から潜って着底した後、水深 2.32 m まで浮上し
 
 スラスターは ArduSub SITL が駆動します。制御器は機体座標系の速度を積分して位置を推定し、前方監視ソナーで障害物までの距離を確認します。カメラは通過の様子を記録します。
 
+3 つのデモはすべて実時間の 1 倍速を目標とします。Playground の前方ソナーは水平視野角を 130° に保ち、垂直視野角を 2° に絞っています。下端のビームが底面をかすめないようにソナーを 5° 上に向けています。
+
 <figure><video controls preload="none" playsinline aria-label="BlueROV2 が同じトンネルを往復する様子" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ja/tunnel.mp4"></video><figcaption>シミュレーションで記録した機体とテザーの位置を Gazebo で再生しています。直径 7.6 mm のテザーを見やすいように 14 mm で表示します。</figcaption></figure>
 
 どちらのデモにも、ROS 2、`gz-sim10`、POSIM Underwater を含む POSIM 一式と、上でビルドした Rust 製テザーパッケージが必要です。ネイティブプラグインの拡張子は macOS では `.dylib`、Linux では `.so` です。トンネルのデモでは `ardusub` に `PATH` を通し、Python パッケージの `numpy`、`Pillow`、`pymavlink` をインストールしてください。ローカルポート 9232 と 14687 も空けておきます。
@@ -24,11 +26,11 @@ BlueROV2 は水面から潜って着底した後、水深 2.32 m まで浮上し
 
 海氷の下面には、2020 年 5 月 5 日の [MOSAiC の海氷観測データ](https://doi.org/10.1594/PANGAEA.971872)（Anhaus ほか、2024 年、CC BY 4.0）から 53 × 43 点を切り出して使っています。水面から氷の下面までの深さと観測点の間隔は原データのままです。氷の色や質感は表示用に設定しています。
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy による海氷下面の調査" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>シミュレーションでは、BlueROV2 Heavy がマルチビームソナーを上に向け、水深 5.45 m で 12 m 航行します。</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy による海氷下面の調査" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>水深 5.45 m で BlueROV2 Heavy が停止し、1.4 m 後退します。左に約 48° 旋回し、再び前進します。マルチビームソナーは上向きです。</figcaption></figure>
 
 {{CODE:tether:2}}
 
-機体が進むと、Z = −3.8 m に固定したガイドからテザーが繰り出されます。画面上の直径は 16 mm です。`/ice/tether` で繰り出し長と張力を確認できます。
+`ice` ワールドのテザーの繰り出し口は海氷の下面から 30 cm 下、水深 1.87 m にあります。外径 3 mm、質量 8.2 g/m の被覆付き光ファイバーを想定しています。密度 1,025 kg/m³ の海水中では浮力を差し引くと約 0.0094 N/m の力が下向きに働き、機体が離れるにつれてたわみが大きくなります。リール側の張力が 0.35 N に達すると繰り出しが始まり、動摩擦による抵抗は 0.28 N です。後退時に自動で巻き取らないため、緩んだ部分がゆっくり沈みます。画面上の直径は 16 mm です。`/ice/tether` で繰り出し長と張力を確認できます。
 
 ## ウインチのデモを実行する
 
@@ -51,6 +53,10 @@ Gazebo を起動します。機体が沈むにつれて、後端のオレンジ�
 ## SDF テンプレート
 
 機体の `<model>` 内にこのプラグインを配置します。`anchor` はワールド座標系で、`attachment` と `hull_center` は `link_name` で指定したリンクの座標系で設定します。位置の単位はすべて m です。両端は別々の位置に置き、`initial_length` は両端を結べる長さにします。300 m は繰り出せる長さの上限です。取付点を船体の衝突判定用の箱の外側に置き、箱の表面からテザーの半径を超える距離を確保します。
+
+bluerov2 playground では `<spacing>0.05</spacing>` で節点間隔の目標値をメートル単位で指定します。同じ長さで間隔を半分にすると、要素数は約 2 倍になります。節点数は繰り出しや巻き取りに応じて変わります。`cable.csv` の `nodes` は実際の節点数、`solver_us` は 1 ステップの計算時間（μs）です。 海氷のデモでは `<spacing>0.06</spacing>` を使います。
+
+テザーだけを少し明るくするには、デモと同じく `<visual_brightness>1.25</visual_brightness>` を指定します。既定値は 1、範囲は 0～2 です。0 にすると線だけが非表示になり、動力学の計算は続きます。テザーにはシーンの照明が反映されます。`visual_diameter` は描画する太さ（m）です。どちらも抗力、浮力、ソナーには影響しません。
 
 {{CODE:tether:6}}
 
@@ -79,3 +85,5 @@ Gazebo を起動します。機体が沈むにつれて、後端のオレンジ�
 トンネルには、三角形メッシュの衝突形状を持つ静的モデル `tunnel` を用意し、プラグイン内に `<mesh_model>tunnel</mesh_model>` を追加します。静的な円柱には `<cylinder_model>post</cylinder_model>` を使います。障害物ごとにモデル名を明示してください。表示用の形状だけではテザーが通り抜けます。
 
 既定では自己接触を検出するとシミュレーションが停止します。このテンプレートでは `resolve_self_contact` を有効にし、たるんだテザーが折れ曲がり、互いに接触して摩擦を受けながら滑る動きを計算します。深い重なりが残ると停止することがあります。原因は `event` で確認できます。`max_tension`（N）、`max_twist`（ラジアンの絶対値）、`max_wrap`（ラジアン）のいずれかに達しても Gazebo は停止します。
+
+`max_twist` でねじれによる停止角を指定します。既定値は 4π rad（2 回転）、Playground では 3.14 rad（約半回転）です。早めに警告を出すには、制御器で `twist` の絶対値が停止角の何割に達したかを確認します。リールはねじれを自動では解消しません。

@@ -458,6 +458,7 @@ test('each BlueROV2 guide plays bluerov2 playground and the MOSAiC survey', asyn
     }
     const template = page.locator('main code.language-xml');
     await expect(template).toContainText('posim::TetherSystem');
+    await expect(template).toContainText('<visual_brightness>1.25</visual_brightness>');
     await page.locator('.docs-code-block').filter({ has: page.locator('code.language-xml') }).locator('.docs-code-copy').click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await template.textContent());
   }

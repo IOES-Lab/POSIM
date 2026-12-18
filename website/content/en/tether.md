@@ -17,6 +17,8 @@ The BlueROV2 leaves the surface, touches down, then rises to a depth of 2.32 m. 
 
 ArduSub SITL drives the thrusters. The controller integrates body-frame velocities to estimate position and uses forward-looking sonar to measure clearance. The camera records the passage.
 
+All three demos target real time (1×). The playground keeps a 130° horizontal field of view and narrows the vertical fan to 2°. The forward sonar points 5° up to keep the lower beams off the floor.
+
 <figure><video controls preload="none" playsinline aria-label="BlueROV2 passing through the same tunnel in both directions" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/en/tunnel.mp4"></video><figcaption>Gazebo replays the vehicle and tether positions recorded during the simulation. The 7.6 mm tether appears 14 mm thick for visibility.</figcaption></figure>
 
 Both demos require a full POSIM setup with ROS 2, `gz-sim10`, POSIM Underwater and the Rust tether package built above. Native plugins use `.dylib` on macOS and `.so` on Linux. For the playground, put `ardusub` on `PATH`, install `numpy`, `Pillow` and `pymavlink` for Python, and leave local ports 9232 and 14687 free.
@@ -38,7 +40,7 @@ The mission starts a local Gazebo server without a GUI. To watch live, source th
 
 The ice geometry comes from a 53 × 43 crop of the original [MOSAiC sea ice observations](https://doi.org/10.1594/PANGAEA.971872) from 5 May 2020 (Anhaus et al., 2024, CC BY 4.0). The grid preserves the measured draft and sample spacing. The ice material is illustrative.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy surveying the underside of sea ice" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>The simulated BlueROV2 Heavy travels 12 m at a depth of 5.45 m with its multibeam sonar pointing up.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy surveying the underside of sea ice" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>At 5.45 m depth, the BlueROV2 Heavy stops, backs up 1.4 m, turns left about 48° and moves forward again. The multibeam sonar faces up.</figcaption></figure>
 
 ```bash
 export BLUE="$(ros2 pkg prefix --share posim_robot_models)"
@@ -53,7 +55,7 @@ cd "$(mktemp -d)" || exit 1
 python3 "$examples/ice_survey/scene.py" && gz sim -r world.sdf
 ```
 
-The fixed guide at Z = −3.8 m feeds the tether as the ROV advances. The display shows a 16 mm line. Monitor length and tension on `/ice/tether`.
+In the `ice` world, the tether exits 30 cm below the ice at a depth of 1.87 m. This demo assumes a jacketed optical fiber 3 mm in diameter with a mass of 8.2 g/m. In seawater at 1,025 kg/m³ its net downward force is about 0.0094 N/m. The line gradually sags as the ROV moves away. The reel starts paying out at 0.35 N and applies 0.28 N of running resistance. When the ROV backs up, slack sinks without automatic retrieval. The display draws the line 16 mm thick. Monitor length and tension on `/ice/tether`.
 
 ## Run the winch demo
 
@@ -86,6 +88,10 @@ gz topic -t /model/bluerov2/tether/retrieve -m gz.msgs.Boolean -p 'data: false'
 
 Place this plugin inside the vehicle's `<model>`. Set `anchor` in world coordinates. Set `attachment` and `hull_center` in the frame of `link_name`. All three positions are in metres. Start with distinct endpoints and enough `initial_length` to span them. The 300 m setting limits payout. Keep the attachment outside the hull box by more than one cable radius.
 
+Set the target segment length in metres with `<spacing>0.05</spacing>` as in bluerov2 playground. Halving the spacing roughly doubles the number of segments at the same deployed length. The solver adds or removes nodes as the reel moves. Check the actual node count (`nodes`) and step time in microseconds (`solver_us`) in `cable.csv`. The under-ice example uses `<spacing>0.06</spacing>`.
+
+To adjust only the tether, set `<visual_brightness>1.25</visual_brightness>` as in the demos. The default is 1. The range is 0 to 2. Zero hides the line while the solver keeps running. The line still responds to scene lighting. `visual_diameter` controls its drawn width in metres. Neither setting affects drag, buoyancy or the sonar.
+
 ```xml
 <plugin filename="TetherSystem" name="posim::TetherSystem">
   <link_name>base_link</link_name>
@@ -107,6 +113,7 @@ Place this plugin inside the vehicle's `<model>`. Set `anchor` in world coordina
   <iterations>6</iterations>
   <diameter>0.0076</diameter>
   <visual_diameter>0.014</visual_diameter>
+  <visual_brightness>1.25</visual_brightness>
   <displaced_area>0.000043</displaced_area>
   <mass_per_m>0.055</mass_per_m>
   <ea>43000</ea>
@@ -141,3 +148,5 @@ The `status` topic carries `gz.msgs.Param`. Replace `bluerov2` in the commands i
 For a tunnel, add `<mesh_model>tunnel</mesh_model>` inside the plugin and supply a static model named `tunnel` with a triangle mesh collision. Use `<cylinder_model>post</cylinder_model>` for a static cylindrical collision. List each obstacle explicitly. Visual geometry alone cannot block the line.
 
 By default, self-contact stops the simulation. The template enables `resolve_self_contact` so slack can buckle, touch and slide with friction. Deep unresolved overlap can still stop the run. Check `event` for the cause. The plugin also stops Gazebo at `max_tension` (N), `max_twist` (absolute radians) or `max_wrap` (radians).
+
+Use `max_twist` to set the stop angle. Its default is 4π rad (two turns). The playground sets 3.14 rad (about half a turn). For an early warning in your controller, compare the absolute value of `twist` with a fraction of that limit. The reel does not unwind the cable automatically.

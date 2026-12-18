@@ -12,6 +12,8 @@ El BlueROV2 parte de la superficie, se posa en el fondo y asciende hasta una pro
 
 ArduSub SITL acciona los propulsores. El controlador estima la posición integrando las velocidades en el sistema de referencia del vehículo y mide la distancia a los obstáculos con el sonar frontal. La cámara graba la travesía.
 
+Las tres demostraciones tienen como objetivo ejecutarse en tiempo real (1×). En el Playground, el sonar frontal conserva un campo horizontal de 130° y reduce el vertical a 2°. Apunta 5° hacia arriba para que los haces inferiores no rocen el fondo.
+
 <figure><video controls preload="none" playsinline aria-label="El BlueROV2 atraviesa el mismo túnel a la ida y a la vuelta" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/es/tunnel.mp4"></video><figcaption>Gazebo reproduce las posiciones del vehículo y del cable registradas durante la simulación. Para que se vea mejor, el cable de 7,6 mm de diámetro se muestra con un diámetro de 14 mm.</figcaption></figure>
 
 Ambos ejemplos requieren una instalación completa de POSIM con ROS 2, `gz-sim10`, POSIM Underwater y el paquete de Rust para el cable compilado en el paso anterior. Los complementos nativos usan la extensión `.dylib` en macOS y `.so` en Linux. Para el túnel, comprueba que `ardusub` esté en `PATH`, instala los paquetes de Python `numpy`, `Pillow` y `pymavlink` y deja libres los puertos locales 9232 y 14687.
@@ -24,11 +26,11 @@ La misión inicia un servidor local de Gazebo sin interfaz gráfica. Para verla 
 
 La geometría del hielo procede de las [observaciones de hielo marino de MOSAiC](https://doi.org/10.1594/PANGAEA.971872) del 5 de mayo de 2020 (Anhaus et al., 2024, CC BY 4.0). El recorte de 53 × 43 puntos conserva el calado medido del hielo y la separación original entre muestras. La textura del hielo es ilustrativa.
 
-<figure><video controls preload="none" playsinline aria-label="El BlueROV2 Heavy explora la cara inferior de la banquisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>En la simulación, el BlueROV2 Heavy recorre 12 m a 5,45 m de profundidad con el sonar multihaz orientado hacia arriba.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="El BlueROV2 Heavy explora la cara inferior de la banquisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>A 5,45 m de profundidad, el BlueROV2 Heavy se detiene, retrocede 1,4 m, gira unos 48° a la izquierda y vuelve a avanzar. El sonar multihaz apunta hacia arriba.</figcaption></figure>
 
 {{CODE:tether:2}}
 
-A medida que avanza el ROV, el cable sale por la guía fija situada en Z = −3,8 m. En pantalla, el cable tiene un diámetro de 16 mm. Consulta la longitud de cable desplegado y la tensión en `/ice/tether`.
+En el mundo `ice`, el cable sale a 1,87 m de profundidad, 30 cm por debajo del hielo. Se supone un cable de fibra óptica con cubierta de 3 mm de diámetro exterior y 8,2 g/m de masa lineal. En agua de mar de 1.025 kg/m³, la fuerza neta hacia abajo es de unos 0,0094 N/m. A medida que se aleja el ROV, aumenta la flecha del cable. El carrete empieza a soltar cable cuando la tensión alcanza 0,35 N y ofrece una resistencia por fricción de 0,28 N durante el giro. Al retroceder el ROV, el cable sobrante se hunde lentamente porque no se recoge de forma automática. En pantalla, el diámetro es de 16 mm. Consulta la longitud y la tensión en `/ice/tether`.
 
 ## Prueba el cabrestante
 
@@ -51,6 +53,10 @@ Espera a que `mode` pase a `min`. Suelta el cabrestante para que el vehículo vu
 ## Plantilla SDF
 
 Coloca este plugin dentro del elemento `<model>` del vehículo. Define `anchor` en coordenadas del mundo. Para `attachment` y `hull_center`, usa el sistema de referencia de `link_name`. Expresa las tres posiciones en metros. Sitúa los extremos en puntos distintos y elige un valor de `initial_length` suficiente para cubrir la distancia entre ellos. El límite de cable que se puede soltar es de 300 m. Coloca el punto de unión fuera de la caja de colisión del casco, a una distancia de la superficie mayor que el radio del cable.
+
+Usa `<spacing>0.05</spacing>` para fijar la separación nominal entre nodos en metros, como en bluerov2 playground. Con la misma longitud de cable, reducir la separación a la mitad casi duplica el número de segmentos. La cantidad de nodos cambia al soltar o recoger cable. Consulta en `cable.csv` el número real de nodos (`nodes`) y el tiempo de cálculo por paso en microsegundos (`solver_us`). La demostración bajo el hielo usa `<spacing>0.06</spacing>`.
+
+Para aclarar solo el cable, usa `<visual_brightness>1.25</visual_brightness>` como en las demostraciones. El valor predeterminado es 1 y el intervalo va de 0 a 2. El valor 0 oculta el cable sin detener el cálculo. El cable sigue recibiendo la luz de la escena. `visual_diameter` ajusta el diámetro visible en metros. Ninguno de estos ajustes modifica el arrastre, la flotabilidad ni el sonar.
 
 {{CODE:tether:6}}
 
@@ -79,3 +85,5 @@ El tópico `status` transmite mensajes `gz.msgs.Param`. Si cambias el nombre del
 Para un túnel, añade `<mesh_model>tunnel</mesh_model>` dentro del plugin y proporciona un modelo estático llamado `tunnel` con una malla triangular de colisión. Usa `<cylinder_model>post</cylinder_model>` para una geometría de colisión cilíndrica estática. Enumera cada obstáculo de forma explícita. La geometría visual por sí sola no bloquea el cable.
 
 Por defecto, el autocontacto detiene la simulación. La plantilla activa `resolve_self_contact` para que el cable flojo pueda doblarse, entrar en contacto consigo mismo y deslizarse con fricción. Si persiste un solapamiento profundo, la simulación aún puede detenerse. Consulta `event` para conocer la causa. El plugin también detiene Gazebo al alcanzar `max_tension` (N), `max_twist` (valor absoluto en radianes) o `max_wrap` (radianes).
+
+`max_twist` fija el ángulo de torsión que detiene la simulación. El valor predeterminado es 4π rad (dos vueltas). En Playground es de 3,14 rad (aproximadamente media vuelta). Para anticipar el aviso, el controlador puede dividir el valor absoluto de `twist` por el límite. El cabrestante no elimina la torsión automáticamente.

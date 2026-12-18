@@ -1,6 +1,7 @@
 // Copyright 2026 POSIM contributors
 // SPDX-License-Identifier: Apache-2.0
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -114,6 +115,7 @@ class TetherSystem final : public sim::System,
   std::ofstream log, nodes;
   unsigned nodeStride{};
   double visualDiameter{}, nextVisual{};
+  float visualBrightness{1.f};
   sim::Entity markerId{sim::kNullEntity};
   bool failed = false;
   std::mutex mutex;
@@ -142,11 +144,14 @@ class TetherSystem final : public sim::System,
     marker.set_type(gz::msgs::Marker::TRIANGLE_LIST);
     gz::msgs::Set(marker.mutable_scale(), Vec::One);
     auto * material = marker.mutable_material();
-    const gz::math::Color yellow(1.f, 0.70f, 0.01f, 1.f);
-    gz::msgs::Set(material->mutable_ambient(), yellow);
-    gz::msgs::Set(material->mutable_diffuse(), yellow);
-    gz::msgs::Set(material->mutable_emissive(), yellow);
-    material->set_lighting(false);
+    // A matte jacket reflects the scene lights, including underwater attenuation.
+    const float b = visualBrightness;
+    material->set_lighting(true);
+    gz::msgs::Set(material->mutable_ambient(), gz::math::Color(.48f * b, .33f * b, .009f * b));
+    gz::msgs::Set(
+      material->mutable_diffuse(),
+      gz::math::Color(std::min(1.f, .80f * b), std::min(1.f, .528f * b), .012f * b));
+    gz::msgs::Set(material->mutable_specular(), gz::math::Color(.096f * b, .092f * b, .076f * b));
     std::size_t count{};
     const V * xyz = tether_nodes(cable, &count);
     constexpr int sides = 6;
@@ -363,7 +368,8 @@ public:
     auto get = [&](const char * key, double fallback)
     { return sdf->Get<double>(key, fallback).first; };
     markerId = entity;
-    visualDiameter = get("visual_diameter", 0.);
+    visualBrightness = static_cast<float>(std::clamp(get("visual_brightness", 1.), 0., 2.));
+    visualDiameter = visualBrightness > 0.f ? get("visual_diameter", 0.) : 0.;
     const double diameter = get("diameter", .01);
     config = {
       Array(sdf->Get<Vec>("anchor")),

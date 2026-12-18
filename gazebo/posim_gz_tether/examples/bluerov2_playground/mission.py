@@ -256,7 +256,7 @@ def fly(control, pilot, sensors, server, sitl):
             x, y, z, yaw = axes
             pilot.link.manual_control_send(1, x, y, 500 + z, yaw, 0)
             if control.state in ("back", "home", "settle", "done"):
-                sensors.flow.publish(Vector3d(y=-0.17))
+                sensors.flow.publish(Vector3d(y=-0.10))
             if done:
                 if not sensors.camera.count or not sensors.sonar.count:
                     raise RuntimeError("Missing camera or sonar frames")
@@ -335,7 +335,7 @@ def main():
                 "--model",
                 "JSON",
                 "--speedup",
-                "3",
+                "1",
                 "--sim-address",
                 "127.0.0.1",
                 "--home",

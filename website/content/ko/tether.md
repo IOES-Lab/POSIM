@@ -12,6 +12,8 @@ BlueROV2는 수면에서 출발해 바닥에 안착한 뒤 수심 2.32 m까지 �
 
 ArduSub SITL이 추진기를 구동합니다. 제어기는 기체 좌표계의 속도를 적분해 위치를 추정하고 전방 소나로 장애물까지의 거리를 확인합니다. 카메라는 통과 과정을 기록합니다.
 
+세 데모 모두 실시간 1배속을 목표로 합니다. Playground의 전방 소나는 수평 시야각 130°를 유지하고 수직 시야각을 2°로 좁혔습니다. 아래쪽 빔이 바닥을 스치지 않도록 소나를 위로 5° 기울였습니다.
+
 <figure><video controls preload="none" playsinline aria-label="BlueROV2가 같은 터널을 왕복하는 모습" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>시뮬레이션에서 기록한 기체와 테더의 위치를 Gazebo에서 재생한 영상입니다. 지름 7.6 mm인 테더가 잘 보이도록 화면에서는 14 mm로 표시합니다.</figcaption></figure>
 
 두 데모 모두 ROS 2와 `gz-sim10`, POSIM Underwater를 포함한 POSIM 전체 환경과 앞에서 빌드한 Rust 테더 패키지가 필요합니다. 네이티브 플러그인의 확장자는 macOS에서 `.dylib`, Linux에서 `.so`입니다. 터널 데모를 실행하려면 `PATH`에서 `ardusub`를 찾을 수 있게 설정하고 Python 패키지 `numpy`, `Pillow`, `pymavlink`를 설치하세요. 로컬 포트 9232와 14687도 비워 두세요.
@@ -24,11 +26,11 @@ ArduSub SITL이 추진기를 구동합니다. 제어기는 기체 좌표계의 �
 
 해빙의 아랫면은 2020년 5월 5일 [MOSAiC 해빙 관측 자료](https://doi.org/10.1594/PANGAEA.971872)(Anhaus 외, 2024, CC BY 4.0)에서 53 × 43개 격자점을 골라 만들었습니다. 수면에서 얼음 아랫면까지의 깊이와 관측점 간격은 원자료를 그대로 사용했습니다. 얼음의 색과 질감은 시각화를 위해 설정했습니다.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy의 해빙 아랫면 탐사" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>시뮬레이션에서 BlueROV2 Heavy가 멀티빔 소나를 위로 향한 채 수심 5.45 m에서 12 m를 전진합니다.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy의 해빙 아랫면 탐사" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>수심 5.45 m에서 BlueROV2 Heavy가 멈췄다가 1.4 m 후진한 뒤 왼쪽으로 약 48° 돌아 다시 전진합니다. 멀티빔 소나는 해빙을 향합니다.</figcaption></figure>
 
 {{CODE:tether:2}}
 
-기체가 전진하면 Z = −3.8 m에 고정된 가이드에서 테더가 사출됩니다. 화면에 표시되는 줄의 지름은 16 mm입니다. `/ice/tether`에서 사출 길이와 장력을 확인하세요.
+`ice` 월드에서 테더 사출구는 해빙 밑면에서 30 cm 아래인 수심 1.87 m에 있습니다. 외경 3 mm, 질량 8.2 g/m인 피복 광섬유를 가정했습니다. 밀도가 1,025 kg/m³인 해수에서 부력을 뺀 무게는 약 0.0094 N/m입니다. 기체가 멀어질수록 줄이 아래로 처집니다. 릴 쪽 장력이 0.35 N에 이르면 줄이 풀리기 시작하며, 사출 중에는 0.28 N의 마찰 저항이 작용합니다. 후진할 때는 줄을 자동으로 감지 않아 느슨해진 부분이 천천히 가라앉습니다. 화면에서는 줄이 잘 보이도록 지름을 16 mm로 표시합니다. 사출 길이와 장력은 `/ice/tether`에서 확인하세요.
 
 ## 윈치 데모 실행
 
@@ -51,6 +53,10 @@ Gazebo를 실행합니다. 기체가 내려갈 때 꼬리 끝의 주황색 연�
 ## SDF 템플릿
 
 기체의 `<model>` 안에 다음 플러그인을 넣습니다. `anchor`는 월드 좌표계에서, `attachment`와 `hull_center`는 `link_name`으로 지정한 링크의 좌표계에서 정합니다. 위치 단위는 모두 m입니다. 두 끝점은 서로 떨어져 있어야 하며 `initial_length`는 그 거리를 잇기에 충분해야 합니다. 300 m는 사출할 수 있는 최대 길이입니다. 연결점은 선체 충돌 상자 바깥에 두고 상자 표면에서 테더 반지름보다 멀리 떨어뜨리세요.
+
+bluerov2 playground처럼 `<spacing>0.05</spacing>`으로 절점 사이의 목표 간격을 m 단위로 설정합니다. 간격을 절반으로 줄이면 같은 길이에서 요소 수가 약 두 배가 됩니다. 사출하거나 회수하면 절점 수가 자동으로 바뀝니다. `cable.csv`의 `nodes`에서 실제 절점 수를, `solver_us`에서 한 단계의 계산 시간(μs)을 확인하세요. 해빙 데모는 `<spacing>0.06</spacing>`을 사용합니다.
+
+테더만 조금 더 밝게 보려면 데모처럼 `<visual_brightness>1.25</visual_brightness>`를 설정하세요. 기본값은 1이고 범위는 0부터 2까지입니다. 0으로 설정하면 화면에서만 줄이 사라지고 동역학 계산은 계속됩니다. 줄에는 수중 조명이 그대로 적용됩니다. `visual_diameter`는 화면에 그릴 굵기(m)를 정합니다. 두 설정 모두 항력, 부력, 소나에 영향을 주지 않습니다.
 
 {{CODE:tether:6}}
 
@@ -79,3 +85,5 @@ Gazebo를 실행합니다. 기체가 내려갈 때 꼬리 끝의 주황색 연�
 터널은 삼각형 메시 충돌 형상을 가진 `tunnel`이라는 정적 모델로 만들고 플러그인에 `<mesh_model>tunnel</mesh_model>`을 추가합니다. 정적 원기둥은 `<cylinder_model>post</cylinder_model>`처럼 지정합니다. 장애물마다 모델 이름을 명시해야 합니다. 화면에 보이는 형상만으로는 테더가 벽을 통과하는 것을 막을 수 없습니다.
 
 기본 설정에서는 줄이 자기 자신과 접촉하면 시뮬레이션을 중지합니다. 템플릿에서는 `resolve_self_contact`를 켜서 여분의 줄이 접히고 서로 닿아 마찰을 받으며 미끄러질 수 있습니다. 접촉을 계산한 뒤에도 깊게 겹치면 중지될 수 있습니다. `event`에서 원인을 확인하세요. `max_tension`(N), `max_twist`(라디안 절댓값), `max_wrap`(라디안) 중 하나에 도달해도 Gazebo가 멈춥니다.
+
+`max_twist`로 비틀림 정지 각도를 지정합니다. 기본값은 4π rad(두 바퀴)이고 Playground에서는 3.14 rad(약 반 바퀴)입니다. 미리 경고하려면 제어기에서 `twist`의 절댓값이 정지 각도의 몇 퍼센트에 도달했는지 확인하세요. 릴은 비틀림을 자동으로 풀지 않습니다.

@@ -12,6 +12,8 @@ Il BlueROV2 parte dalla superficie, si posa sul fondo e risale fino a 2,32 m di 
 
 ArduSub SITL aziona i propulsori. Il sistema di controllo stima la posizione integrando le velocità nel sistema di riferimento del veicolo e misura la distanza dagli ostacoli con il sonar frontale. La telecamera registra il passaggio.
 
+Le tre dimostrazioni puntano a funzionare in tempo reale (1×). Nel Playground il sonar frontale mantiene un’apertura orizzontale di 130° e riduce quella verticale a 2°. È inclinato di 5° verso l’alto per evitare che i fasci inferiori sfiorino il fondo.
+
 <figure><video controls preload="none" playsinline aria-label="Il BlueROV2 attraversa lo stesso tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>Gazebo riproduce le posizioni del veicolo e del cavo registrate durante la simulazione. Per renderlo più visibile, il cavo da 7,6 mm appare sullo schermo con un diametro di 14 mm.</figcaption></figure>
 
 Per entrambi gli esempi servono un’installazione completa di POSIM con ROS 2, `gz-sim10` e POSIM Underwater e il pacchetto Rust per il cavo compilato in precedenza. I plugin nativi hanno estensione `.dylib` su macOS e `.so` su Linux. Per il tunnel, verifica che `ardusub` sia nel `PATH`, installa i pacchetti Python `numpy`, `Pillow` e `pymavlink` e lascia libere le porte locali 9232 e 14687.
@@ -24,11 +26,11 @@ La missione avvia un server Gazebo locale senza interfaccia grafica. Per seguirl
 
 La geometria del ghiaccio deriva dalle [osservazioni del ghiaccio marino della spedizione MOSAiC](https://doi.org/10.1594/PANGAEA.971872) del 5 maggio 2020 (Anhaus et al., 2024, CC BY 4.0). La porzione di griglia di 53 × 43 punti conserva la profondità misurata della faccia inferiore del ghiaccio e la spaziatura originale dei punti. La resa del materiale è illustrativa.
 
-<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 Heavy rileva la superficie inferiore della banchisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>Nella simulazione il BlueROV2 Heavy percorre 12 m a 5,45 m di profondità con il sonar multifascio rivolto verso l’alto.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="Il BlueROV2 Heavy rileva la superficie inferiore della banchisa" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>A 5,45 m di profondità il BlueROV2 Heavy si ferma, arretra di 1,4 m, vira a sinistra di circa 48° e riprende la marcia avanti. Il sonar multifascio è rivolto verso l’alto.</figcaption></figure>
 
 {{CODE:tether:2}}
 
-Mentre il ROV avanza, il cavo si svolge attraverso la guida fissa a Z = −3,8 m. Sullo schermo il cavo ha un diametro di 16 mm. Puoi controllare la lunghezza del cavo svolto e la tensione su `/ice/tether`.
+Nel mondo `ice` il cavo esce a 1,87 m di profondità, 30 cm sotto la superficie inferiore del ghiaccio. La simulazione ipotizza una fibra ottica con guaina, diametro esterno di 3 mm e massa lineare di 8,2 g/m. In acqua di mare con densità di 1.025 kg/m³ il peso apparente è di circa 0,0094 N/m. Il cavo si incurva verso il basso man mano che il ROV si allontana. A 0,35 N di tensione il verricello inizia a svolgere il cavo, con una resistenza per attrito di 0,28 N. Quando il ROV arretra, il verricello non recupera il cavo automaticamente e la parte allentata affonda lentamente. Il diametro visualizzato è di 16 mm. Puoi controllare la lunghezza svolta e la tensione su `/ice/tether`.
 
 ## Prova il verricello
 
@@ -51,6 +53,10 @@ Attendi che `mode` passi a `min`. Sblocca il verricello per far scendere di nuov
 ## Modello SDF
 
 Inserisci questo plugin nell’elemento `<model>` del veicolo. Imposta `anchor` nelle coordinate del mondo. Per `attachment` e `hull_center` usa il sistema di riferimento di `link_name`. Esprimi tutte e tre le posizioni in metri. Scegli punti distinti per le due estremità e un valore di `initial_length` sufficiente a coprire la distanza che le separa. In questo esempio il verricello può filare fino a 300 m di cavo. Posiziona il punto di attacco all’esterno del volume di collisione dello scafo, a una distanza dalla superficie superiore al raggio del cavo.
+
+Imposta la distanza nominale tra i nodi in metri con `<spacing>0.05</spacing>`, come in bluerov2 playground. A parità di lunghezza, dimezzando la distanza si ottiene circa il doppio dei segmenti. Il numero di nodi varia quando il verricello svolge o recupera il cavo. In `cable.csv` trovi il numero effettivo di nodi (`nodes`) e il tempo di calcolo per passo in microsecondi (`solver_us`). La dimostrazione sotto il ghiaccio usa `<spacing>0.06</spacing>`.
+
+Per schiarire solo il cavo, imposta `<visual_brightness>1.25</visual_brightness>` come nelle demo. Il valore predefinito è 1 e l’intervallo va da 0 a 2. Con 0 il cavo scompare dalla vista e il calcolo prosegue. Il cavo risente ancora della luce della scena. `visual_diameter` regola il diametro visibile in metri. Queste impostazioni non modificano la resistenza, la spinta di galleggiamento o il sonar.
 
 {{CODE:tether:6}}
 
@@ -79,3 +85,5 @@ Il topic `status` trasmette messaggi `gz.msgs.Param`. Se cambi il nome del model
 Per un tunnel, aggiungi `<mesh_model>tunnel</mesh_model>` nel plugin e fornisci un modello statico chiamato `tunnel` con una mesh triangolare di collisione. Per una geometria di collisione cilindrica statica, usa `<cylinder_model>post</cylinder_model>`. Elenca esplicitamente ogni ostacolo. La sola geometria visiva non blocca il cavo.
 
 Per impostazione predefinita, l’autocontatto arresta la simulazione. Il modello SDF attiva `resolve_self_contact` per consentire al cavo allentato di piegarsi, toccare sé stesso e scorrere con attrito. Una compenetrazione profonda che il solutore non riesce a correggere può comunque arrestare la simulazione. Consulta `event` per conoscere la causa. Il plugin arresta Gazebo anche al raggiungimento di `max_tension` (N), `max_twist` (valore assoluto in radianti) o `max_wrap` (radianti).
+
+`max_twist` imposta l’angolo di torsione che arresta la simulazione. Il valore predefinito è 4π rad (due giri). In Playground è 3,14 rad (circa mezzo giro). Per un preavviso, il controllore può dividere il valore assoluto di `twist` per il limite. Il verricello non elimina la torsione automaticamente.

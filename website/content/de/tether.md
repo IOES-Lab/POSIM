@@ -12,6 +12,8 @@ Das BlueROV2 taucht von der Oberfläche bis zum Boden ab, setzt auf und steigt d
 
 ArduSub SITL steuert die Antriebe. Die Steuerung schätzt die Position durch Integration der Geschwindigkeiten im fahrzeugfesten Koordinatensystem. Das nach vorn gerichtete Sonar misst den Abstand zu Hindernissen. Die Kamera zeichnet die Durchfahrt auf.
 
+Alle drei Demos streben Echtzeit an (1×). Im Playground behält das Frontsonar seinen horizontalen Öffnungswinkel von 130°. Der vertikale Öffnungswinkel beträgt 2°. Das Sonar ist um 5° nach oben geneigt, damit die unteren Strahlen nicht über den Beckenboden streifen.
+
 <figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch denselben Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Gazebo gibt die in der Simulation aufgezeichneten Positionen von Fahrzeug und Kabel wieder. Damit das Kabel besser sichtbar ist, erscheint es mit 14 mm Durchmesser. Für die Berechnung gelten 7,6 mm.</figcaption></figure>
 
 Beide Beispiele setzen eine vollständige POSIM-Installation mit ROS 2, `gz-sim10` und POSIM Underwater sowie das oben erstellte Rust-Paket für die Kabelsimulation voraus. Native Plugins haben unter macOS die Endung `.dylib` und unter Linux `.so`. Für die Tunnelfahrt muss `ardusub` über `PATH` erreichbar sein. Installieren Sie die Python-Pakete `numpy`, `Pillow` und `pymavlink` und halten Sie die lokalen Ports 9232 und 14687 frei.
@@ -24,11 +26,11 @@ Die Mission startet einen lokalen Gazebo-Server ohne grafische Oberfläche. Um d
 
 Die Eisgeometrie stammt aus den [MOSAiC-Meereismessungen](https://doi.org/10.1594/PANGAEA.971872) vom 5. Mai 2020 (Anhaus et al., 2024, CC BY 4.0). Der Ausschnitt mit 53 × 43 Messpunkten behält den gemessenen Eistiefgang und die ursprünglichen Punktabstände bei. Farbe und Textur des Eises dienen der Veranschaulichung.
 
-<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy vermisst die Unterseite des Meereises" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>In der Simulation fährt das BlueROV2 Heavy 12 m weit in 5,45 m Tiefe. Das Mehrstrahlsonar ist nach oben gerichtet.</figcaption></figure>
+<figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy vermisst die Unterseite des Meereises" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>In 5,45 m Tiefe hält das BlueROV2 Heavy an, fährt 1,4 m rückwärts, dreht sich um etwa 48° nach links und fährt wieder vorwärts. Das Mehrstrahlsonar zeigt nach oben.</figcaption></figure>
 
 {{CODE:tether:2}}
 
-Während der Fahrt läuft das Kabel durch die feste Führung bei Z = −3,8 m. Der angezeigte Kabeldurchmesser beträgt 16 mm. Über `/ice/tether` können Sie die ausgegebene Kabellänge und die Zugkraft ablesen.
+In der Welt `ice` tritt das Kabel 30 cm unter der Eisunterseite in 1,87 m Tiefe aus. Die Simulation nimmt ein ummanteltes Glasfaserkabel mit 3 mm Außendurchmesser und einer Masse von 8,2 g/m an. Im Meerwasser mit einer Dichte von 1.025 kg/m³ wirken nach Abzug des Auftriebs etwa 0,0094 N/m nach unten. Je weiter sich das ROV entfernt, desto stärker hängt das Kabel durch. Bei 0,35 N Zugkraft beginnt die Trommel, Kabel abzugeben. Dabei wirkt ein Reibungswiderstand von 0,28 N. Beim Rückwärtsfahren zieht die Winde das Kabel nicht automatisch ein. Der lose Teil sinkt langsam ab. Der angezeigte Durchmesser beträgt 16 mm. Über `/ice/tether` können Sie Kabellänge und Zugkraft ablesen.
 
 ## Winde ausprobieren
 
@@ -51,6 +53,10 @@ Warten Sie, bis `mode` den Wert `min` erreicht. Geben Sie die Winde frei, damit 
 ## SDF-Vorlage
 
 Fügen Sie dieses Plugin in das Element `<model>` des Fahrzeugs ein. Geben Sie `anchor` in Weltkoordinaten an. Für `attachment` und `hull_center` gilt das Koordinatensystem des mit `link_name` angegebenen Links. Alle drei Positionen sind in Metern angegeben. Wählen Sie zwei verschiedene Endpunkte und einen Wert für `initial_length`, der ausreicht, um sie zu verbinden. Die Winde kann in diesem Beispiel bis zu 300 m Kabel abgeben. Der Befestigungspunkt muss außerhalb des Kollisionsquaders des Rumpfs liegen. Sein Abstand zur Oberfläche muss größer sein als der Kabelradius.
+
+Mit `<spacing>0.05</spacing>` legen Sie wie in bluerov2 playground den angestrebten Knotenabstand in Metern fest. Bei gleicher Kabellänge verdoppelt sich die Anzahl der Segmente ungefähr, wenn Sie den Abstand halbieren. Die Knotenzahl ändert sich beim Abrollen und Einholen. In `cable.csv` stehen die aktuelle Knotenzahl (`nodes`) und die Rechenzeit pro Schritt in Mikrosekunden (`solver_us`). Die Meereis-Demo verwendet `<spacing>0.06</spacing>`.
+
+Mit `<visual_brightness>1.25</visual_brightness>` erscheint nur das Kabel etwas heller, wie in den Demos. Der Standardwert ist 1, der Bereich reicht von 0 bis 2. Bei 0 wird das Kabel ausgeblendet, die Berechnung läuft weiter. Die Szenenbeleuchtung wirkt weiterhin auf das Kabel. `visual_diameter` legt den dargestellten Durchmesser in Metern fest. Beide Werte lassen Wasserwiderstand, Auftrieb und Sonar unverändert.
 
 {{CODE:tether:6}}
 
@@ -79,3 +85,5 @@ Das Topic `status` überträgt Nachrichten vom Typ `gz.msgs.Param`. Wenn Sie den
 Fügen Sie für einen Tunnel `<mesh_model>tunnel</mesh_model>` in das Plugin ein und stellen Sie ein statisches Modell namens `tunnel` mit einem Dreiecksnetz als Kollisionsgeometrie bereit. Verwenden Sie für eine statische zylindrische Kollisionsgeometrie `<cylinder_model>post</cylinder_model>`. Geben Sie jedes Hindernis einzeln an. Die sichtbare Geometrie allein hält das Kabel nicht auf.
 
 Standardmäßig stoppt die Simulation, wenn das Kabel sich selbst berührt. In der Vorlage ist `resolve_self_contact` aktiviert. Dadurch können sich lose Kabelabschnitte biegen, berühren und unter Reibung aneinander entlanggleiten. Bleibt eine starke Überlappung bestehen, kann die Simulation dennoch stoppen. Die Ursache finden Sie in `event`. Das Plugin stoppt Gazebo auch beim Erreichen von `max_tension` (N), `max_twist` (Betrag im Bogenmaß) oder `max_wrap` (Bogenmaß).
+
+`max_twist` legt den Abschaltwinkel fest. Der Standardwert ist 4π rad (zwei Umdrehungen), im Playground sind es 3,14 rad (etwa eine halbe Umdrehung). Für eine Vorwarnung kann die Steuerung den Betrag von `twist` durch den Grenzwert teilen. Die Winde löst die Verdrehung nicht automatisch.
