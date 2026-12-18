@@ -19,7 +19,7 @@ fn dot(a: V, b: V) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-fn cross(a: V, b: V) -> V {
+pub fn cross(a: V, b: V) -> V {
     [
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -110,7 +110,7 @@ impl Twist {
     }
 }
 
-fn distance_squared(a: V, b: V, c: V, d: V) -> f64 {
+pub fn closest(a: V, b: V, c: V, d: V) -> (f64, f64, V) {
     let (u, v, w) = (sub(b, a), sub(d, c), sub(a, c));
     let (uu, uv, vv) = (dot(u, u), dot(u, v), dot(v, v));
     let (uw, vw) = (dot(u, w), dot(v, w));
@@ -131,11 +131,20 @@ fn distance_squared(a: V, b: V, c: V, d: V) -> f64 {
         s = ((t * uv - uw) / uu).clamp(0., 1.);
     }
     let separation = sub(add(w, scale(u, s)), scale(v, t));
-    dot(separation, separation)
+    (s, t, separation)
 }
 
 /// Contact of nonadjacent segments at the current physics sample.
 pub fn self_contact(points: &[V], diameter: f64) -> bool {
+    visit_pairs(points, diameter, |_, _| true)
+}
+
+// Stop on the first requested pair, or collect candidates before projecting.
+pub fn visit_pairs(
+    points: &[V],
+    diameter: f64,
+    mut visit: impl FnMut(usize, usize) -> bool,
+) -> bool {
     if points.len() < 4 {
         return false;
     }
@@ -164,10 +173,11 @@ pub fn self_contact(points: &[V], diameter: f64) -> bool {
             if start > limit {
                 break;
             }
-            if i.abs_diff(j) > 1
-                && distance_squared(a, b, points[j], points[j + 1]) <= diameter * diameter
-            {
-                return true;
+            if i.abs_diff(j) > 1 {
+                let (_, _, r) = closest(a, b, points[j], points[j + 1]);
+                if dot(r, r) <= diameter * diameter && visit(i, j) {
+                    return true;
+                }
             }
         }
     }

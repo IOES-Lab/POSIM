@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iomanip>
 #include <mutex>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,9 @@ struct Config
   double cd_normal, cd_tangent, added_mass, ea, end_stiffness, end_damping, ei, gj;
   double friction, max_tension, max_twist, max_wrap;
   std::uint32_t iterations;
+  double floorZ;
+  bool resolveSelfContact;
+  V hullSize, hullOffset;
 };
 
 struct Cylinder
@@ -88,6 +92,7 @@ struct Output
   double length, anchorLoad, payoutTrigger, peak, strain, twist, wrap, gap;
   std::size_t contacts;
   char mode[12], event[24];
+  double floorLoad, floorDrag, selfLoad, hullLoad;
 };
 struct Cable;
 extern "C" {
@@ -217,6 +222,10 @@ class TetherSystem final : public sim::System,
     number("peak_N", out.peak);
     number("twist", out.twist);
     number("wrap", out.wrap);
+    number("floor_N", out.floorLoad);
+    number("floor_drag_N", out.floorDrag);
+    number("self_N", out.selfLoad);
+    number("hull_N", out.hullLoad);
     number("contacts", out.contacts);
     fields["mode"].set_type(gz::msgs::Any::STRING);
     fields["mode"].set_string_value(out.mode);
@@ -349,7 +358,11 @@ class TetherSystem final : public sim::System,
       get("added_mass", 1), get("ea", 100000), get("end_stiffness", 5000),
       get("end_damping", 70), get("ei", .01), get("gj", .05),
       get("friction", .2), get("max_tension", 200), get("max_twist", 12.566370614359172),
-      get("max_wrap", 4.71238898038469), sdf->Get<unsigned>("iterations", 4).first};
+      get("max_wrap", 4.71238898038469), sdf->Get<unsigned>("iterations", 4).first,
+      get("floor_z", -std::numeric_limits<double>::infinity()),
+      sdf->Get<bool>("resolve_self_contact", false).first,
+      Array(sdf->Get<Vec>("hull_size", Vec::Zero).first),
+      Array(sdf->Get<Vec>("hull_center", Vec::Zero).first - offset)};
     for (auto p = sdf->FindElement("cylinder_model"); p; p = p->GetNextElement("cylinder_model"))
     {
       models.push_back(p->Get<std::string>());
@@ -387,7 +400,7 @@ class TetherSystem final : public sim::System,
       }
       log << std::setprecision(12)
           << "t,x,y,z,length,mode,anchor_N,peak_N,fx,fy,fz,twist,torque,wrap,contacts,gap,"
-             "strain,nodes,solver_us,event,payout_trigger_N\n";
+             "strain,nodes,solver_us,event,payout_trigger_N,floor_N,floor_drag_N,self_N,hull_N\n";
     }
   }
 
@@ -449,7 +462,8 @@ class TetherSystem final : public sim::System,
           << ',' << out.mode << ',' << out.anchorLoad << ',' << out.peak << ',' << out.force[0]
           << ',' << out.force[1] << ',' << out.force[2] << ',' << out.twist << ','
           << Vector(out.torque).Length() << ',' << out.wrap << ',' << out.contacts << ','
-          << out.gap << ',' << out.strain << ',' << count << ',' << us << ',' << out.event << ',' << out.payoutTrigger << '\n';
+          << out.gap << ',' << out.strain << ',' << count << ',' << us << ',' << out.event << ',' << out.payoutTrigger
+          << ',' << out.floorLoad << ',' << out.floorDrag << ',' << out.selfLoad << ',' << out.hullLoad << '\n';
       if (nodeStride && (info.iterations % nodeStride == 0 || out.event[0]))
       {
         nodes << t;

@@ -45,10 +45,17 @@ pub struct Load {
     pub contacts: usize,
     pub clearance: f64,
     pub wrap: f64,
+    pub floor_load: f64,
+    pub floor_drag: f64,
+    pub self_load: f64,
+    pub hull_load: f64,
+    pub hull_moment: V,
+    pub hull_overlap: f64,
 }
 
 pub struct Cable {
     pub mesh: Option<Mesh>,
+    pub hull: Option<crate::hull::Hull>,
     pub x: Vec<V>,
     v: Vec<V>,
     edges: Vec<Edge>,
@@ -156,6 +163,7 @@ impl Cable {
         };
         Ok(Self {
             mesh: None,
+            hull: None,
             x,
             v: vec![ZERO; n + 1],
             edges: vec![edge; n],
@@ -315,7 +323,7 @@ impl Cable {
     }
 
     // Compliant tension constraints. The shared node of neighboring edges
-    // gives a tridiagonal system. Project out compression in each iteration.
+    // gives a tridiagonal system. Slack spans can buckle in contact mode.
     fn stretch(&mut self, dt: f64, c: &Config, paid: f64) {
         let n = self.edges.len();
         let mut last = Edge::default();
@@ -344,7 +352,7 @@ impl Cable {
             };
             e.rhs = (extension + ratio * change) / (1. + ratio) - alpha * e.lambda;
             e.next = 0.;
-            if extension < 0. && e.lambda == 0. {
+            if !c.resolve_self_contact && extension < 0. && e.lambda == 0. {
                 e.rhs = 0.;
                 e.direction = ZERO;
             }
@@ -360,7 +368,13 @@ impl Cable {
         let mut correction = 0.;
         for (i, e) in self.edges.iter_mut().enumerate().rev() {
             let inc = (e.rhs - correction) / e.diagonal;
-            let dl = inc.max(-e.lambda);
+            // Finite-radius strands buckle at the joints. Keep the material
+            // in each span instead of collapsing slack into zero length edges.
+            let dl = if c.resolve_self_contact {
+                inc
+            } else {
+                inc.max(-e.lambda)
+            };
             correction = e.next * dl;
             e.lambda += dl;
             self.x[i] = add(self.x[i], scale(e.direction, dl * self.weights[i]));
@@ -385,6 +399,83 @@ impl Cable {
         let impulse = sub(scale(normal, depth), friction);
         self.x[i] = add(self.x[i], scale(impulse, wa / w));
         self.x[i + 1] = add(self.x[i + 1], scale(impulse, wb / w));
+    }
+
+    // Frictionless moving hull. Feed equal and opposite force and moment
+    // about the attachment to Gazebo together with the terminal reaction.
+    fn hull_contact(&mut self, end: V, dt: f64, out: &mut Load, check: bool) {
+        let Some(hull) = self.hull else {
+            return;
+        };
+        for i in 0..self.edges.len() {
+            let (a, b) = (sub(self.x[i], end), sub(self.x[i + 1], end));
+            let Some((f, normal, depth)) = hull.contact(a, b) else {
+                continue;
+            };
+            let wa = (1. - f) * self.weights[i];
+            let wb = f * self.weights[i + 1];
+            let w = (1. - f) * wa + f * wb;
+            if check || w < 1e-12 {
+                out.hull_overlap = out.hull_overlap.max(depth);
+                continue;
+            }
+            let delta = scale(normal, depth / w);
+            self.x[i] = add(self.x[i], scale(delta, wa));
+            self.x[i + 1] = add(self.x[i + 1], scale(delta, wb));
+            let reaction = scale(delta, -1. / (dt * dt));
+            out.hull_load += mag(reaction);
+            out.force = add(out.force, reaction);
+            out.hull_moment = add(
+                out.hull_moment,
+                crate::guard::cross(lerp(a, b, f), reaction),
+            );
+        }
+    }
+
+    fn floor(&mut self, c: &Config, dt: f64, out: &mut Load) {
+        let z = c.floor_z + 0.5 * c.diameter;
+        for i in 1..self.edges.len() {
+            let depth = z - self.x[i][2];
+            if depth <= 0. {
+                continue;
+            }
+            let mut slip = sub(self.x[i], self.previous[i]);
+            slip[2] = 0.;
+            let drag = mag(slip).min(c.friction * depth);
+            self.x[i] = sub(self.x[i], scale(unit(slip), drag));
+            self.x[i][2] = z;
+            let factor = 1. / (self.weights[i] * dt * dt);
+            out.floor_load += depth * factor;
+            out.floor_drag += drag * factor;
+        }
+    }
+
+    // Resolve a pair of capsules at their closest barycentric positions.
+    // The signed weights apply equal and opposite impulses to the two spans.
+    fn separate(&mut self, c: &Config, i: usize, j: usize, dt: f64) -> f64 {
+        let (s, t, r) = crate::guard::closest(self.x[i], self.x[i + 1], self.x[j], self.x[j + 1]);
+        let depth = c.diameter - mag(r);
+        if depth <= 0. || mag(r) < 1e-12 {
+            return 0.;
+        }
+        let terms = [(i, 1. - s), (i + 1, s), (j, t - 1.), (j + 1, -t)];
+        let mut inv = 0.;
+        let mut relative = ZERO;
+        for (k, a) in terms {
+            inv += a * a * self.weights[k];
+            relative = add(relative, scale(sub(self.x[k], self.previous[k]), a));
+        }
+        if inv <= 0. {
+            return 0.;
+        }
+        let normal = unit(r);
+        let slip = sub(relative, scale(normal, dot(relative, normal)));
+        let drag = mag(slip).min(c.friction * depth);
+        let correction = sub(scale(normal, depth), scale(unit(slip), drag));
+        for (k, a) in terms {
+            self.x[k] = add(self.x[k], scale(correction, a * self.weights[k] / inv));
+        }
+        depth / (inv * dt * dt)
     }
 
     fn contact(&mut self, c: &Config, post: &Cylinder) {
@@ -447,19 +538,34 @@ impl Cable {
         for edge in &mut self.edges {
             edge.lambda = 0.;
         }
+        let mut out = Load {
+            clearance: f64::INFINITY,
+            ..Load::default()
+        };
+        let mut pairs = Vec::new();
         for _ in 0..c.iterations {
             self.stretch(dt, c, paid);
             for post in posts {
                 self.contact(c, post);
             }
+            if c.resolve_self_contact {
+                crate::guard::visit_pairs(&self.x, c.diameter, |i, j| {
+                    pairs.push((i, j));
+                    false
+                });
+                for (i, j) in pairs.drain(..) {
+                    out.self_load += self.separate(c, i, j, dt);
+                }
+            }
+            self.hull_contact(end, dt, &mut out, false);
+            if c.floor_z.is_finite() {
+                self.floor(c, dt, &mut out);
+            }
             if !self.mesh_contact(c) {
                 return crossing();
             }
         }
-        let mut out = Load {
-            clearance: f64::INFINITY,
-            ..Load::default()
-        };
+        self.hull_contact(end, dt, &mut out, true);
         for i in 0..n {
             let e = self.edges[i];
             let force = e.lambda / (dt * dt);
@@ -472,10 +578,13 @@ impl Cable {
             out.strain = out.strain.max((ds - e.rest) / unloaded);
             out.peak = out.peak.max(force);
             if i == 0 {
-                out.anchor = force;
+                out.anchor = force.max(0.);
             }
             if i + 1 == n {
-                out.force = add(scale(e.direction, -force), self.end_load(c, flow, dt));
+                out.force = add(
+                    out.force,
+                    add(scale(e.direction, -force), self.end_load(c, flow, dt)),
+                );
             }
             if i > 0 {
                 self.v[i] = scale(sub(self.x[i], self.previous[i]), 1. / dt);
@@ -578,7 +687,75 @@ mod tests {
             max_twist: 12.,
             max_wrap: 4.71,
             iterations: 4,
+            floor_z: f64::NEG_INFINITY,
+            resolve_self_contact: false,
+            hull_size: ZERO,
+            hull_offset: ZERO,
         }
+    }
+
+    #[test]
+    fn self_response_conserves_center_of_mass_and_opposes_slide() {
+        let c = config();
+        let mut line = Cable::new(&c, [1., 0., 0.]).unwrap();
+        line.x = vec![
+            [-1., 0., 0.],
+            [1., 0., 0.],
+            [0., -1., 0.008],
+            [0., 1., 0.008],
+        ];
+        line.previous = line.x.clone();
+        line.previous[2][0] = -0.002;
+        line.previous[3][0] = -0.002;
+        line.weights = vec![1.; 4];
+        let before = line.x.iter().copied().fold(ZERO, add);
+        let load = line.separate(&c, 0, 2, 0.001);
+        let after = line.x.iter().copied().fold(ZERO, add);
+        assert!(mag(sub(before, after)) < 1e-12);
+        assert!((load - 2000.).abs() < 1e-8);
+        assert!(line.x[2][0] < 0. && line.x[0][0] > -1.);
+        assert!((line.x[2][2] - line.x[0][2] - c.diameter).abs() < 1e-12);
+        assert!(line.separate(&c, 0, 2, 0.001) < 1e-8);
+    }
+
+    #[test]
+    fn seabed_friction_is_bounded_and_only_acts_in_contact() {
+        let c = Config {
+            floor_z: 0.,
+            spacing: 0.5,
+            ..config()
+        };
+        let mut line = Cable::new(&c, [1., 0., 0.]).unwrap();
+        line.previous = line.x.clone();
+        line.weights = vec![0., 2., 0.];
+        line.x[1][0] += 0.1;
+        let mut out = Load::default();
+        line.floor(&c, 0.01, &mut out);
+        assert!((out.floor_load - 25.).abs() < 1e-9);
+        assert!((out.floor_drag - 5.).abs() < 1e-9);
+        assert!((line.x[1][0] - 0.599).abs() < 1e-9);
+        assert_eq!(line.x[1][2], 0.005);
+        line.x[1][2] = 0.1;
+        let mut out = Load::default();
+        line.floor(&c, 0.01, &mut out);
+        assert_eq!(out.floor_load, 0.);
+        assert_eq!(out.floor_drag, 0.);
+    }
+
+    #[test]
+    fn buckled_line_preserves_length_of_slack_spans() {
+        let c = Config {
+            spacing: 0.1,
+            resolve_self_contact: true,
+            ei: 0.005,
+            ..config()
+        };
+        let mut line = Cable::new(&c, [0.7, 0., 0.]).unwrap();
+        for _ in 0..500 {
+            line.advance(&c, ZERO, [0.5, 0., 0.], 1., &[], 0.001);
+        }
+        let length: f64 = line.x.windows(2).map(|ab| mag(sub(ab[0], ab[1]))).sum();
+        assert!((length - 1.).abs() < 0.002, "measured {length}");
     }
 
     #[test]

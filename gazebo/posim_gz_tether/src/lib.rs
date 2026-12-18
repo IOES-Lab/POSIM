@@ -3,6 +3,7 @@
 
 mod cable;
 mod guard;
+mod hull;
 mod mesh;
 mod winch;
 
@@ -43,6 +44,10 @@ pub struct Config {
     max_twist: f64,
     max_wrap: f64,
     iterations: u32,
+    floor_z: f64,
+    resolve_self_contact: bool,
+    hull_size: V,
+    hull_offset: V,
 }
 #[repr(C)]
 pub struct Cylinder {
@@ -77,6 +82,10 @@ pub struct Output {
     contacts: usize,
     mode: [u8; 12],
     event: [u8; 24],
+    floor_load: f64,
+    floor_drag: f64,
+    self_load: f64,
+    hull_load: f64,
 }
 pub struct System {
     config: Config,
@@ -129,6 +138,11 @@ impl System {
             .into_iter()
             .all(|x| x.is_finite() && x >= 0.)
             || !c.anchor.into_iter().chain(end).all(f64::is_finite)
+            || !(c.floor_z.is_finite() || c.floor_z == f64::NEG_INFINITY)
+            || !(c.hull_size == cable::ZERO
+                || c.hull_size.into_iter().all(|d| d.is_finite() && d > 0.)
+                    && c.hull_offset.into_iter().all(f64::is_finite)
+                    && (0..3).any(|k| 2. * c.hull_offset[k].abs() > c.hull_size[k] + c.diameter))
             || !(1..=64).contains(&c.iterations)
             || c.max_length / c.spacing > 100_000.
         {
@@ -172,6 +186,7 @@ impl System {
         let start = *self.cable.x.last().unwrap();
         let steps = (input.dt / c.substep).ceil() as usize;
         let dt = input.dt / steps as f64;
+        self.cable.hull = hull::Hull::new(c, input.rotation);
         self.winch.retrieve(input.retrieve);
         out.gap = f64::INFINITY;
         for j in 1..=steps {
@@ -200,6 +215,14 @@ impl System {
             out.force = add(out.force, scale(load.force, 1. / steps as f64));
             out.contacts = out.contacts.max(load.contacts);
             out.wrap = out.wrap.max(load.wrap);
+            out.floor_load += load.floor_load / steps as f64;
+            out.floor_drag += load.floor_drag / steps as f64;
+            out.self_load += load.self_load / steps as f64;
+            out.hull_load += load.hull_load / steps as f64;
+            out.torque = add(out.torque, scale(load.hull_moment, 1. / steps as f64));
+            if load.hull_load >= c.max_tension || load.hull_overlap > 0.125 * c.diameter {
+                return Err("hull_contact");
+            }
             out.peak = out.peak.max(load.peak);
             out.strain = out.strain.max(load.strain);
             out.gap = out.gap.min(load.clearance);
@@ -212,14 +235,21 @@ impl System {
             if load.wrap >= c.max_wrap {
                 return Err("wrap");
             }
-            if self_contact(&self.cable.x, c.diameter) {
+            // Keep the legacy trip by default. In contact mode a deeply
+            // unresolved overlap still stops the simulation.
+            let limit = if c.resolve_self_contact {
+                0.75 * c.diameter
+            } else {
+                c.diameter
+            };
+            if self_contact(&self.cable.x, limit) {
                 return Err("self_contact");
             }
         }
         out.twist = self.twist.update(&self.cable.x, input.rotation);
         let n = self.cable.x.len();
         let axis = unit(sub(self.cable.x[n - 1], self.cable.x[n - 2]));
-        out.torque = scale(axis, -c.gj * out.twist / out.length);
+        out.torque = add(out.torque, scale(axis, -c.gj * out.twist / out.length));
         if out.twist.abs() >= c.max_twist {
             return Err("twist");
         }
