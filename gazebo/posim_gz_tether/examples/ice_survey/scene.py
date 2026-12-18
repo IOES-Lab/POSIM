@@ -63,15 +63,6 @@ def heavy(robots, sensors):
     model.find('.//sensor[@type="camera"]/always_on').text = "true"
     base = model.find("link[@name='base_link']")
     base.remove(base.find("sensor"))
-    base.append(
-        ET.fromstring(
-            """
-        <visual name="tail_guide"><pose>-.223 0 .13 0 .74 0</pose>
-          <geometry><box><size>.085 .02 .02</size></box></geometry>
-          <material><diffuse>1 .55 .04 1</diffuse></material>
-        </visual>"""
-        )
-    )
 
     # Point the sonar's +X axis up. Only the exposed head adds buoyant volume.
     link = model.find("link[@name='sonar_link']")

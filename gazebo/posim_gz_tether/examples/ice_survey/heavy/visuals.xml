@@ -9,6 +9,11 @@
 -->
 <appearance>
   <body>
+    <visual name="tail_guide">
+      <pose>-.223 0 .13 0 .74 0</pose>
+      <geometry><box><size>.085 .02 .02</size></box></geometry>
+      <material><diffuse>1 .55 .04 1</diffuse></material>
+    </visual>
     <visual name="heavy_rubber">
       <geometry><mesh><uri>heavy-rubber.obj</uri></mesh></geometry>
       <material>
