@@ -317,6 +317,22 @@ pub unsafe extern "C" fn tether_step(
     }
 }
 
+#[repr(C)]
+pub struct TwistStatus {
+    ratio: f64,
+    warning: bool,
+}
+
+/// Report the fraction of the stop limit in either direction without latching a trip.
+#[no_mangle]
+pub extern "C" fn tether_twist_status(twist: f64, limit: f64, warning_ratio: f64) -> TwistStatus {
+    let ratio = twist.abs() / limit;
+    TwistStatus {
+        ratio,
+        warning: ratio >= warning_ratio,
+    }
+}
+
 /// # Safety
 /// Points are borrowed until the next step or destruction.
 #[no_mangle]
@@ -331,5 +347,29 @@ pub unsafe extern "C" fn tether_nodes(system: &System, count: &mut usize) -> *co
 pub unsafe extern "C" fn tether_destroy(system: *mut System) {
     if !system.is_null() {
         drop(Box::from_raw(system));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tether_twist_status;
+
+    #[test]
+    fn warning_includes_threshold_in_both_directions_and_clears_on_unwind() {
+        for sign in [-1., 1.] {
+            let at = tether_twist_status(sign * 8., 10., 0.8);
+            assert_eq!(at.ratio, 0.8);
+            assert!(at.warning);
+            assert!(tether_twist_status(sign * 10., 10., 0.8).warning);
+            assert!(!tether_twist_status(sign * 7.99, 10., 0.8).warning);
+        }
+    }
+
+    #[test]
+    fn warning_follows_configured_threshold_and_limit() {
+        assert!(!tether_twist_status(3., 5., 0.8).warning);
+        assert!(tether_twist_status(3., 5., 0.6).warning);
+        assert!(!tether_twist_status(3., 6., 0.6).warning);
+        assert_eq!(tether_twist_status(6., 5., 0.6).ratio, 1.2);
     }
 }

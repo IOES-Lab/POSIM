@@ -89,6 +89,11 @@ struct Output
   char mode[12], event[24];
   double floorLoad, floorDrag, selfLoad, hullLoad;
 };
+struct TwistStatus
+{
+  double ratio;
+  bool warning;
+};
 struct Cable;
 extern "C"
 {
@@ -96,6 +101,7 @@ extern "C"
   bool tether_set_mesh(Cable *, const V *, std::size_t);
   void tether_step(Cable *, const Input *, const Cylinder *, std::size_t, Output *);
   const V * tether_nodes(const Cable *, std::size_t *);
+  TwistStatus tether_twist_status(double twist, double limit, double warningRatio);
   void tether_destroy(Cable *);
 }
 }  // namespace
@@ -114,6 +120,7 @@ class TetherSystem final : public sim::System,
   Vec offset;
   std::ofstream log, nodes;
   unsigned nodeStride{};
+  double twistWarningRatio{};
   double visualDiameter{}, nextVisual{};
   float visualBrightness{1.f};
   sim::Entity markerId{sim::kNullEntity};
@@ -208,7 +215,7 @@ class TetherSystem final : public sim::System,
 
   void OnRetrieve(const gz::msgs::Boolean & msg) { retrieve = msg.data(); }
 
-  void Publish(const Output & out, double time)
+  void Publish(const Output & out, const TwistStatus & twist, double time)
   {
     if (!status.HasConnections())
     {
@@ -227,6 +234,9 @@ class TetherSystem final : public sim::System,
     number("payout_trigger_N", out.payoutTrigger);
     number("peak_N", out.peak);
     number("twist", out.twist);
+    number("twist_ratio", twist.ratio);
+    fields["twist_warning"].set_type(gz::msgs::Any::BOOLEAN);
+    fields["twist_warning"].set_bool_value(twist.warning);
     number("wrap", out.wrap);
     number("floor_N", out.floorLoad);
     number("floor_drag_N", out.floorDrag);
@@ -367,6 +377,12 @@ public:
     current = sdf->Get<Vec>("current", Vec::Zero).first;
     auto get = [&](const char * key, double fallback)
     { return sdf->Get<double>(key, fallback).first; };
+    twistWarningRatio = get("twist_warning_ratio", .8);
+    if (!(twistWarningRatio > 0. && twistWarningRatio < 1.))
+    {
+      Stop("twist_warning_ratio must be greater than 0 and less than 1");
+      return;
+    }
     markerId = entity;
     visualBrightness = static_cast<float>(std::clamp(get("visual_brightness", 1.), 0., 2.));
     visualDiameter = visualBrightness > 0.f ? get("visual_diameter", 0.) : 0.;
@@ -444,7 +460,8 @@ public:
       }
       log << std::setprecision(12)
           << "t,x,y,z,length,mode,anchor_N,peak_N,fx,fy,fz,twist,torque,wrap,contacts,gap,"
-             "strain,nodes,solver_us,event,payout_trigger_N,floor_N,floor_drag_N,self_N,hull_N\n";
+             "strain,nodes,solver_us,event,payout_trigger_N,floor_N,floor_drag_N,self_N,hull_N,"
+             "twist_ratio,twist_warning\n";
     }
   }
 
@@ -499,6 +516,7 @@ public:
     Output out{};
     auto start = std::chrono::steady_clock::now();
     tether_step(cable, &in, posts.data(), posts.size(), &out);
+    const auto twist = tether_twist_status(out.twist, config.max_twist, twistWarningRatio);
     double t = std::chrono::duration<double>(info.simTime).count();
     if (log.is_open())
     {
@@ -512,7 +530,8 @@ public:
           << Vector(out.torque).Length() << ',' << out.wrap << ',' << out.contacts << ',' << out.gap
           << ',' << out.strain << ',' << count << ',' << us << ',' << out.event << ','
           << out.payoutTrigger << ',' << out.floorLoad << ',' << out.floorDrag << ','
-          << out.selfLoad << ',' << out.hullLoad << '\n';
+          << out.selfLoad << ',' << out.hullLoad << ',' << twist.ratio << ',' << twist.warning
+          << '\n';
       if (nodeStride && (info.iterations % nodeStride == 0 || out.event[0]))
       {
         nodes << t;
@@ -528,7 +547,7 @@ public:
       Draw();
       nextVisual = t + 0.05;
     }
-    Publish(out, t);
+    Publish(out, twist, t);
     if (out.event[0])
     {
       Stop(out.event);
