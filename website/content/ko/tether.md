@@ -26,7 +26,7 @@ BlueROV2는 수면에서 출발해 바닥에 안착한 뒤 수심 2.32 m까지 �
 
 ## MOSAiC 해빙 아래 탐사
 
-해빙의 아랫면은 2020년 5월 5일 [MOSAiC 해빙 관측 자료](https://doi.org/10.1594/PANGAEA.971872)(Anhaus 외, 2024, CC BY 4.0)에서 99 × 99개 격자점을 골라 만들었습니다. 수면에서 얼음 아랫면까지의 깊이와 관측점 간격은 원자료 그대로입니다. 관측점 간격은 약 0.5 m이며 위치에 따라 조금씩 다릅니다. 얼음의 색과 질감은 시각화를 위해 설정했습니다. 데모와 영상 모두 기체와 소나 하우징에 같은 물리 기반 재질을 적용했습니다.
+해빙의 아랫면은 2020년 5월 5일 [MOSAiC 해빙 관측 자료](https://doi.org/10.1594/PANGAEA.971872)(Anhaus 외, 2024, CC BY 4.0)에서 99 × 99개 격자점을 골라 만들었습니다. 수면에서 얼음 아랫면까지의 깊이와 관측점 간격은 원자료 그대로입니다. 관측점 간격은 약 0.5 m이며 위치에 따라 조금씩 다릅니다. 얼음의 색과 질감은 시각화를 위해 설정했습니다. 데모와 영상 모두 기체와 소나 하우징에 같은 물리 기반 재질을 씁니다.
 
 <figure><video controls preload="none" playsinline aria-label="BlueROV2 Heavy의 해빙 아랫면 탐사" width="1600" height="900" poster="{{ASSET_PREFIX}}media/tether/ice.jpg" src="{{ASSET_PREFIX}}media/tether/ice.mp4"></video><figcaption>BlueROV2 Heavy가 수심 5.45 m에서 해빙 능선 아래를 지난 뒤 4초간 멈췄다가 1.4 m 후진합니다. 기수 방향을 유지한 채 다시 전진하면서 수심 3.85 m까지 올라갑니다. 멀티빔 소나는 해빙을 향합니다.</figcaption></figure>
 
