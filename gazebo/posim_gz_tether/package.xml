@@ -12,6 +12,7 @@
   <depend>gz_sim_vendor</depend>
   <depend>gz_transport_vendor</depend>
   <depend>gz_plugin_vendor</depend>
+  <exec_depend>posim_robot_models</exec_depend>
   <export>
     <build_type>ament_cmake</build_type>
   </export>
