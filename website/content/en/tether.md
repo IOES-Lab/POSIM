@@ -116,6 +116,7 @@ To adjust only the tether, set `<visual_brightness>1.25</visual_brightness>` as 
   <diameter>0.0076</diameter>
   <visual_diameter>0.014</visual_diameter>
   <visual_brightness>1.25</visual_brightness>
+  <twist_warning_ratio>0.8</twist_warning_ratio>
   <displaced_area>0.000043</displaced_area>
   <mass_per_m>0.055</mass_per_m>
   <ea>43000</ea>

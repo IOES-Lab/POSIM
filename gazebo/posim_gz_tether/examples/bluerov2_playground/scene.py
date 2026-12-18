@@ -157,6 +157,7 @@ def vehicle(root):
         retrieve_speed=0.235,
         retrieve_limit=38,
         max_twist=3.14,
+        twist_warning_ratio=0.8,
         max_wrap=3.8,
         mesh_model="pipe_surface",
         log="cable.csv",

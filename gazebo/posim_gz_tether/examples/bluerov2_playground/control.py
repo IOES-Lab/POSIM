@@ -25,7 +25,8 @@ def log(name, header):
 truth = log("truth", "t,wall,x,y,z,qw,qx,qy,qz,u,v,w,p,q,r")
 record = log(
     "nav",
-    "t,wall,stage,x,y,z,yaw,vx,vy,vz,rate,forward,right,lift,turn,range,age,length,load,wrap,twist",
+    "t,wall,stage,x,y,z,yaw,vx,vy,vz,rate,forward,right,lift,turn,range,age,length,load,wrap,twist,"
+    "twist_warning,yaw_offset",
 )
 prev = 0.0
 
@@ -46,6 +47,7 @@ def update(z, t):
     truth.writerow([t, time.monotonic() - started, p.x, p.y, p.z, q.w, q.x, q.y, q.z, *u, *w])
 
 
+yaw_offset = 0.0
 sense = 1.0
 state = "wait"
 entered = 0
@@ -74,8 +76,8 @@ stage = {
 }
 
 
-def drive(t, dt, armed, line, depth, age):
-    global integral
+def drive(t, dt, armed, line, depth, age, avoid_twist):
+    global integral, yaw_offset
     x, y, z = nav
     yaw = atan2(M[1, 0], M[0, 0])
     length, load, wrap, twist = (
@@ -146,6 +148,13 @@ def drive(t, dt, armed, line, depth, age):
         heading = sense * min(math.pi, max(0.0, t - entered) * 0.54)
     if state in ("back", "home", "settle", "done"):
         heading = sense * math.pi
+    warning = line.params["twist_warning"].bool_value
+    # Only change heading in open water after the second transit. Keep the
+    # correction through station keeping so the stern does not wind back up.
+    if avoid_twist and warning and state in ("home", "settle", "done") and not yaw_offset:
+        yaw_offset = -math.copysign(math.radians(85), twist)
+        print("twist avoidance", t, twist, yaw_offset)
+    heading += yaw_offset
     torque = 3.2 * math.remainder(heading - yaw, 2 * math.pi) - 1.4 * w[2]
     out = np.rint(
         np.clip(
@@ -172,6 +181,8 @@ def drive(t, dt, armed, line, depth, age):
             load,
             wrap,
             twist,
+            int(warning),
+            yaw_offset,
         ]
     )
     return out.tolist(), False, state == "done" and t - entered > 1.5

@@ -201,7 +201,7 @@ def start(files, args, log, stdin=None):
     return job
 
 
-def fly(control, pilot, sensors, server, sitl):
+def fly(control, pilot, sensors, server, sitl, avoid_twist):
     from gz.msgs.vector3d_pb2 import Vector3d
 
     begin = time.monotonic()
@@ -250,13 +250,13 @@ def fly(control, pilot, sensors, server, sitl):
                 raise RuntimeError(f"Missed control interval {step} != {target}")
             depth, measured = sensors.range
             axes, _, done = control.drive(
-                t, min(0.08, t - previous), pilot.armed, line, depth, t - measured
+                t, min(0.08, t - previous), pilot.armed, line, depth, t - measured, avoid_twist
             )
             previous = t
             x, y, z, yaw = axes
             pilot.link.manual_control_send(1, x, y, 500 + z, yaw, 0)
             if control.state in ("back", "home", "settle", "done"):
-                sensors.flow.publish(Vector3d(y=-0.10))
+                sensors.flow.publish(Vector3d(y=-0.17))
             if done:
                 if not sensors.camera.count or not sensors.sonar.count:
                     raise RuntimeError("Missing camera or sonar frames")
@@ -281,7 +281,13 @@ def prefix(package):
 
 
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--no-twist-avoidance",
+        action="store_true",
+        help="Hold the return heading for comparison. Warnings and hard stops remain active.",
+    )
+    args = parser.parse_args()
     outputs = (
         "world.sdf",
         "cable.csv",
@@ -354,7 +360,7 @@ def main():
             ],
             "sitl.log",
         )
-        fly(control, pilot, sensors, gz, sitl)
+        fly(control, pilot, sensors, gz, sitl, not args.no_twist_avoidance)
 
 
 if __name__ == "__main__":
