@@ -167,7 +167,7 @@ class TetherSystem final : public sim::System,
 
   void OnRetrieve(const gz::msgs::Boolean & msg) { retrieve = msg.data(); }
 
-  void Publish(const Output & out, const TwistStatus & twist, double time)
+  void Publish(const Output & out, const TetherTwistStatus & twist, double time)
   {
     if (!status.HasConnections())
     {
