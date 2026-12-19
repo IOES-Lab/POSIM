@@ -490,9 +490,9 @@ public:
       std::size_t count = 0;
       const auto * xyz = tether_nodes(cable, &count);
       const auto & tip = xyz[count - 1];
-      log << t << ',' << tip[0] << ',' << tip[1] << ',' << tip[2] << ',' << out.length
-          << ',' << out.mode << ',' << out.anchorLoad << ',' << out.peak << ',' << out.force[0]
-          << ',' << out.force[1] << ',' << out.force[2] << ',' << out.twist << ','
+      log << t << ',' << tip[0] << ',' << tip[1] << ',' << tip[2] << ',' << out.length << ','
+          << out.mode << ',' << out.anchorLoad << ',' << out.peak << ',' << out.force[0] << ','
+          << out.force[1] << ',' << out.force[2] << ',' << out.twist << ','
           << Vector(out.torque).Length() << ',' << out.wrap << ',' << out.contacts << ',' << out.gap
           << ',' << out.strain << ',' << count << ',' << us << ',' << out.event << ','
           << out.payoutTrigger << ',' << out.floorLoad << ',' << out.floorDrag << ','
