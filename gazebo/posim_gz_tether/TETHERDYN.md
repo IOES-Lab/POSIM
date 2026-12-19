@@ -73,6 +73,9 @@ interface. Leave `TETHERDYN_STANDALONE` off for the normal Gazebo build.
   configuration the guide is at the origin and the line is 4 m long. Specify
   mass per length in kg/m, displaced area in m² and axial stiffness in N. If
   you change the diameter, update the displaced area for the cable you model.
+- A slack line starts on a circular arc. It bows upward when displaced water
+  outweighs the cable and downward otherwise. Nearly vertical spans start
+  with a lateral arc. Allow transients to decay before measuring steady loads.
 - Supply the attachment position in world axes, vehicle orientation as a
   unit quaternion in wxyz order, water velocity in m/s and a positive time
   interval in seconds. The initial pose defines zero twist. Use a small enough

@@ -132,12 +132,14 @@ impl Cable {
         // A circular arc gives equal chord lengths even with initial slack.
         if span < c.initial_length - 1e-6 {
             let tangent = unit(delta);
-            let down = if tangent[2].abs() > 0.999 {
+            let bias = if tangent[2].abs() > 0.999 {
                 [1., 0., 0.]
+            } else if c.density * c.displaced_area > c.mass_per_m {
+                [0., 0., 1.]
             } else {
                 [0., 0., -1.]
             };
-            let normal = unit(sub(down, scale(tangent, dot(tangent, down))));
+            let normal = unit(sub(bias, scale(tangent, dot(tangent, bias))));
             let (mut a, mut b) = (0.0_f64, std::f64::consts::PI);
             let count = n as f64;
             for _ in 0..52 {
@@ -740,6 +742,28 @@ mod tests {
         line.floor(&c, 0.01, &mut out);
         assert_eq!(out.floor_load, 0.);
         assert_eq!(out.floor_drag, 0.);
+    }
+
+    #[test]
+    fn slack_arc_follows_net_buoyancy() {
+        let end = [0.8, 0., 0.];
+        for mass in [0.045, 0.050, 0.055] {
+            let c = Config {
+                spacing: 0.05,
+                mass_per_m: mass,
+                displaced_area: 0.00005,
+                density: 1000.,
+                ..config()
+            };
+            let line = Cable::new(&c, end).unwrap();
+            assert_eq!(line.x[0], c.anchor);
+            assert_eq!(*line.x.last().unwrap(), end);
+            let mid = line.x[line.x.len() / 2][2];
+            assert!(if mass < 0.05 { mid > 0. } else { mid < 0. });
+            for edge in line.x.windows(2) {
+                assert!((mag(sub(edge[1], edge[0])) - c.spacing).abs() < 1e-10);
+            }
+        }
     }
 
     #[test]
