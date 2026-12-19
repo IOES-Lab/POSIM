@@ -102,6 +102,7 @@ pub struct System {
     twist: Twist,
     tension: f64,
     stopped: Option<&'static str>,
+    duration: f64,
 }
 fn label<const N: usize>(slot: &mut [u8; N], s: &str) {
     slot[..s.len()].copy_from_slice(s.as_bytes());
@@ -190,6 +191,20 @@ impl System {
         &self.cable.x
     }
 
+    /// Set a still water surface in world coordinates. By default the whole line is wet.
+    pub fn set_water_level(&mut self, z: f64) -> bool {
+        if !z.is_finite() {
+            return false;
+        }
+        self.cable.water_level = Some(z);
+        true
+    }
+
+    /// Time covered by the most recent load diagnostics, or zero if unavailable.
+    pub fn last_duration(&self) -> f64 {
+        self.duration
+    }
+
     /// Copy world-space triangle triples. A rejected mesh leaves the previous mesh intact.
     pub fn set_mesh(&mut self, vertices: &[V]) -> bool {
         if let Some(mesh) = mesh::Mesh::new(vertices) {
@@ -255,6 +270,7 @@ impl System {
             twist: Twist::default(),
             tension: 0.,
             stopped: None,
+            duration: 0.,
         })
     }
 
@@ -264,6 +280,7 @@ impl System {
         posts: &[Cylinder],
         out: &mut Output,
     ) -> Result<(), &'static str> {
+        self.duration = 0.;
         if let Some(reason) = self.stopped {
             return Err(reason);
         }
@@ -328,6 +345,11 @@ impl System {
             {
                 return Err("nonfinite");
             }
+            if load.crossing {
+                out.gap = load.clearance;
+                out.contacts = out.contacts.max(load.contacts);
+                return Err("penetration");
+            }
             self.tension = load.anchor;
             out.anchor_load += load.anchor / steps as f64;
             out.force = add(out.force, scale(load.force, 1. / steps as f64));
@@ -338,32 +360,40 @@ impl System {
             out.self_load += load.self_load / steps as f64;
             out.hull_load += load.hull_load / steps as f64;
             out.torque = add(out.torque, scale(load.hull_moment, 1. / steps as f64));
-            if load.hull_load >= c.max_tension || load.hull_overlap > 0.125 * c.diameter {
-                return Err("hull_contact");
-            }
             out.peak = out.peak.max(load.peak);
             out.strain = out.strain.max(load.strain);
             out.gap = out.gap.min(load.clearance);
-            if load.clearance < -0.25 * c.diameter {
-                return Err("penetration");
-            }
-            if load.peak >= c.max_tension {
-                return Err("tension");
-            }
-            if load.wrap >= c.max_wrap {
-                return Err("wrap");
-            }
-            // Keep the legacy trip by default. In contact mode a deeply
-            // unresolved overlap still stops the simulation.
             let limit = if c.resolve_self_contact {
                 0.75 * c.diameter
             } else {
                 c.diameter
             };
-            if self_contact(&self.cable.x, limit) {
-                return Err("self_contact");
-            }
+            let reason = if load.hull_load >= c.max_tension || load.hull_overlap > 0.125 * c.diameter {
+                "hull_contact"
+            } else if load.clearance < -0.25 * c.diameter {
+                "penetration"
+            } else if load.peak >= c.max_tension {
+                "tension"
+            } else if load.wrap >= c.max_wrap {
+                "wrap"
+            } else if self_contact(&self.cable.x, limit) {
+                "self_contact"
+            } else {
+                continue;
+            };
+            // Preserve successful-step rounding and undo the unexecuted fraction on a trip.
+            let factor = steps as f64 / j as f64;
+            out.anchor_load *= factor;
+            out.force = scale(out.force, factor);
+            out.floor_load *= factor;
+            out.floor_drag *= factor;
+            out.self_load *= factor;
+            out.hull_load *= factor;
+            out.torque = scale(out.torque, factor);
+            self.duration = j as f64 * dt;
+            return Err(reason);
         }
+        self.duration = input.dt;
         out.twist = self.twist.update(&self.cable.x, input.rotation);
         let n = self.cable.x.len();
         let axis = unit(sub(self.cable.x[n - 1], self.cable.x[n - 2]));
@@ -388,6 +418,18 @@ pub extern "C" fn tether_create(config: Config, initial: Input) -> *mut System {
         Ok(Ok(sys)) => Box::into_raw(Box::new(sys)),
         _ => std::ptr::null_mut(),
     }
+}
+
+/// Set the still water elevation in metres. Invalid levels leave the setting unchanged.
+#[no_mangle]
+pub extern "C" fn tether_set_water_level(system: &mut System, z: f64) -> bool {
+    system.set_water_level(z)
+}
+
+/// Duration of the last load average in seconds. Zero means no valid average.
+#[no_mangle]
+pub extern "C" fn tether_last_duration(system: &System) -> f64 {
+    system.last_duration()
 }
 
 /// Replace the static collision mesh from world-space triangles. Input
@@ -479,6 +521,32 @@ mod tests {
             flow: [0.; 3],
             dt: 0.002,
             retrieve: false,
+        }
+    }
+
+    #[test]
+    fn a_trip_reports_means_through_the_last_completed_substep() {
+        let run = |dt, limit| {
+            let cfg = Config {
+                spacing: 4., substep: 0.001, max_tension: limit,
+                end_damping: 0., ..Config::default()
+            };
+            let mut line = System::create(cfg, &initial()).unwrap();
+            let input = Input { end: [4. + dt, 0., 0.], dt, ..initial() };
+            let mut out = super::Output::default();
+            assert_eq!(line.step(&input, &[], &mut out), Err("tension"));
+            assert!((line.last_duration() - (line.nodes()[1][0] - 4.)).abs() < 1e-12);
+            assert_eq!(line.advance(&input, &[]).err(), Some("tension"));
+            assert_eq!(line.last_duration(), 0.);
+            (out, line.nodes()[1])
+        };
+        for (dt, limit) in [(0.001, 1.), (0.002, 7.)] {
+            let (a, first) = run(dt, limit);
+            let (b, second) = run(0.004, limit);
+            assert!((first[0] - second[0]).abs() < 1e-12);
+            assert!((a.peak - b.peak).abs() < 1e-8);
+            assert!((a.anchor_load - b.anchor_load).abs() < 1e-8);
+            assert!((a.force[0] - b.force[0]).abs() < 1e-8);
         }
     }
 

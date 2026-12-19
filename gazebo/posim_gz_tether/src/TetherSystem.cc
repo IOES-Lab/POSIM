@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iomanip>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -73,6 +74,7 @@ class TetherSystem final : public sim::System,
   std::ofstream log, nodes;
   unsigned nodeStride{};
   double twistWarningRatio{};
+  std::optional<double> waterLevel;
   double visualDiameter{}, nextVisual{};
   float visualBrightness{1.f};
   sim::Entity markerId{sim::kNullEntity};
@@ -181,6 +183,7 @@ class TetherSystem final : public sim::System,
       fields[name].set_double_value(value);
     };
     number("time", time);
+    number("load_duration_s", tether_last_duration(cable));
     number("length", out.length);
     number("anchor_N", out.anchorLoad);
     number("payout_trigger_N", out.payoutTrigger);
@@ -329,6 +332,10 @@ public:
     current = sdf->Get<Vec>("current", Vec::Zero).first;
     auto get = [&](const char * key, double fallback)
     { return sdf->Get<double>(key, fallback).first; };
+    if (sdf->HasElement("water_level"))
+    {
+      waterLevel = sdf->Get<double>("water_level");
+    }
     twistWarningRatio = get("twist_warning_ratio", .8);
     if (!(twistWarningRatio > 0. && twistWarningRatio < 1.))
     {
@@ -414,7 +421,7 @@ public:
       log << std::setprecision(12)
           << "t,x,y,z,length,mode,anchor_N,peak_N,fx,fy,fz,twist,torque,wrap,contacts,gap,"
              "strain,nodes,solver_us,event,payout_trigger_N,floor_N,floor_drag_N,self_N,hull_N,"
-             "twist_ratio,twist_warning\n";
+             "twist_ratio,twist_warning,load_duration_s\n";
     }
   }
 
@@ -460,6 +467,11 @@ public:
         Stop("invalid parameters or initial span");
         return;
       }
+      if (waterLevel && !tether_set_water_level(cable, *waterLevel))
+      {
+        Stop("invalid water level");
+        return;
+      }
       if (!ReadMeshes(ecm))
       {
         Stop("invalid or missing static triangle mesh collision");
@@ -477,14 +489,15 @@ public:
         std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count();
       std::size_t count = 0;
       const auto * xyz = tether_nodes(cable, &count);
-      log << t << ',' << in.end[0] << ',' << in.end[1] << ',' << in.end[2] << ',' << out.length
+      const auto & tip = xyz[count - 1];
+      log << t << ',' << tip[0] << ',' << tip[1] << ',' << tip[2] << ',' << out.length
           << ',' << out.mode << ',' << out.anchorLoad << ',' << out.peak << ',' << out.force[0]
           << ',' << out.force[1] << ',' << out.force[2] << ',' << out.twist << ','
           << Vector(out.torque).Length() << ',' << out.wrap << ',' << out.contacts << ',' << out.gap
           << ',' << out.strain << ',' << count << ',' << us << ',' << out.event << ','
           << out.payoutTrigger << ',' << out.floorLoad << ',' << out.floorDrag << ','
           << out.selfLoad << ',' << out.hullLoad << ',' << twist.ratio << ',' << twist.warning
-          << '\n';
+          << ',' << tether_last_duration(cable) << '\n';
       if (nodeStride && (info.iterations % nodeStride == 0 || out.event[0]))
       {
         nodes << t;

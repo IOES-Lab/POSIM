@@ -101,3 +101,55 @@ to a frame transported along the line. Wrap (rad) describes bending around
 obstacles. Neither quantity identifies a knot. The warning helper compares
 absolute twist against a fraction of a positive stop limit. Check the step
 result for hard stops even when the warning is clear.
+
+## Model a line that crosses the water surface
+
+The solver assumes full immersion unless you specify a flat water surface.
+After creating the line, call `line.set_water_level(z)` in Rust or
+`tether_set_water_level(line, z)` in C. In Gazebo set `<water_level>` in the
+plugin configuration. Use the world height in metres. A nonfinite height
+leaves the previous setting in place and returns false from the setter.
+
+Each substep starts by integrating the wet portion of each straight span
+with linear nodal weights. A horizontal span exactly on the surface counts
+as half wet. Only the wet fraction contributes buoyancy, drag and added
+mass. The whole cable retains its weight and structural mass. The initial
+arc still uses fully submerged properties. Allow time for it to adjust.
+This approximation omits waves, air drag and water-entry impulses.
+The force at the attachment includes the reaction from the last bend.
+
+## Check a warning and a stop
+
+Run `./build/tether_example` after the standalone build. The first exercise
+pulls the attachment 0.1 m and checks that the winch pays out. The second
+rotates the attachment about a straight, single-span line. The warning
+starts at 0.8 rad and the stop limit is 1 rad. Expect these samples.
+
+```text
+17 nodes, 4.099 m deployed, 6.269 N at guide, twist warning 0
+0.75 rad, warning 0, event none
+0.85 rad, warning 1, event none
+1.05 rad, warning 1, event twist
+```
+
+The example exits successfully only if both exercises pass, including
+a check that the first stop stays latched. These angles exercise the
+interface. Select limits independently for your own simulation.
+
+## Read the final load record
+
+Rust returns an error on a stop. In C check `event` and
+`tether_last_duration(line)`. The latter gives the interval in seconds
+covered by the load averages. Gazebo records it as `load_duration_s`.
+The log timestamp is the simulator update time. The logged position is
+the last computed attachment position. Gazebo never applies a stopped
+step's wrench to the vehicle.
+
+A positive interval includes the internal step that tripped the limit.
+Force, guide tension and contact loads are means over that interval.
+Peak, strain, contact count and wrap are maxima and gap is the minimum.
+Only a successful step or a twist trip has a new twist, warning state
+and torsional moment. An earlier trip reports only the mean hull moment
+in the torque field. With a zero interval, use only the stop reason.
+This covers rejected input, an interrupted mesh solve and calls after
+a stop. Destroy the handle before starting a new run.

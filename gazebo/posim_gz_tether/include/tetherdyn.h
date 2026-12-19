@@ -70,6 +70,12 @@ typedef double TetherQuat[4];
   // A null return indicates invalid configuration or initialization failure.
   TetherCable * tether_create(TetherConfig config, TetherInput initial);
 
+  // Optional flat water surface in world metres. Returns false for a nonfinite height.
+  bool tether_set_water_level(TetherCable * cable, double z);
+
+  // Seconds covered by load means on this call. Zero invalidates the loads.
+  double tether_last_duration(const TetherCable * cable);
+
   // The solver copies the triangle vertices. Invalid meshes leave the previous mesh intact.
   bool tether_set_mesh(TetherCable * cable, const TetherVec * vertices, size_t count);
 

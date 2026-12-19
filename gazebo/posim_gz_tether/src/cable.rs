@@ -39,6 +39,7 @@ struct Edge {
 #[derive(Default)]
 pub struct Load {
     pub force: V,
+    pub crossing: bool,
     pub anchor: f64,
     pub peak: f64,
     pub strain: f64,
@@ -62,6 +63,7 @@ pub struct Cable {
     previous: Vec<V>,
     weights: Vec<f64>,
     length: f64,
+    pub water_level: Option<f64>,
 }
 
 impl Cylinder {
@@ -111,6 +113,26 @@ fn bending_tangent(d: V, rest: f64) -> (V, impl Fn(V) -> V) {
             scale(direction, dot(direction, v) * s / denom),
         )
     })
+}
+
+// Integral of the linear basis at a over the wet part of ab, divided
+// by its full-span integral. A horizontal centreline on the plane is half wet.
+fn wet_weight(a: f64, b: f64, level: f64) -> f64 {
+    if a == b && a == level {
+        return 0.5;
+    }
+    if a.max(b) <= level {
+        return 1.;
+    }
+    if a.min(b) >= level {
+        return 0.;
+    }
+    let fraction = (level - a) / (b - a);
+    if a < level {
+        fraction * (2. - fraction)
+    } else {
+        (1. - fraction).powi(2)
+    }
 }
 
 impl Cable {
@@ -164,6 +186,7 @@ impl Cable {
             ..Edge::default()
         };
         Ok(Self {
+            water_level: None,
             mesh: None,
             hull: None,
             x,
@@ -262,33 +285,42 @@ impl Cable {
         let relative = sub(flow, scale(sub(self.x[n], self.previous[n]), 1. / dt));
         let axial = scale(tangent, dot(relative, tangent));
         let normal = sub(relative, axial);
-        let k = 0.5 * c.density * c.diameter;
+        let wet = self.water_level.map_or(1., |level| {
+            wet_weight(self.previous[n][2], self.previous[n - 1][2], level)
+        });
+        let k = 0.5 * c.density * c.diameter * wet;
         let mut f = add(
             scale(normal, k * c.cd_normal * mag(normal)),
             scale(axial, k * c.cd_tangent * std::f64::consts::PI * mag(axial)),
         );
-        let displaced = c.density * c.displaced_area;
+        let displaced = c.density * c.displaced_area * wet;
         f[2] += (displaced - c.mass_per_m) * 9.81;
         scale(f, self.edges[n - 1].rest * 0.5)
     }
 
-    fn predict(&mut self, c: &Config, flow: V, dt: f64) {
+    fn predict(&mut self, c: &Config, flow: V, dt: f64) -> V {
         let n = self.edges.len();
         self.previous.clone_from(&self.x);
         self.weights.resize(n + 1, 0.);
         self.weights[n] = 0.;
-        let displaced = c.density * c.displaced_area;
-        let mass = c.mass_per_m + c.added_mass * displaced;
         for i in 1..n {
             let left = sub(self.previous[i], self.previous[i - 1]);
             let right = sub(self.previous[i + 1], self.previous[i]);
             let t = unit(add(unit(left), unit(right)));
             let ds = 0.5 * (self.edges[i - 1].rest + self.edges[i].rest);
+            let wet = self.water_level.map_or(1., |level| {
+                let z = self.previous[i][2];
+                let left = wet_weight(z, self.previous[i - 1][2], level);
+                let right = wet_weight(z, self.previous[i + 1][2], level);
+                (left * self.edges[i - 1].rest + right * self.edges[i].rest) / (2. * ds)
+            });
+            let displaced = c.density * c.displaced_area * wet;
+            let mass = c.mass_per_m + c.added_mass * displaced;
             self.weights[i] = 1. / (mass * ds);
             let relative = sub(flow, self.v[i]);
             let axial = scale(t, dot(relative, t));
             let normal = sub(relative, axial);
-            let k = 0.5 * c.density * c.diameter * dt / mass;
+            let k = 0.5 * c.density * c.diameter * wet * dt / mass;
             // Implicit damping in each direction prevents drag reversing velocity.
             let drag = |w: V, cd: f64| {
                 let beta = k * cd * mag(w);
@@ -301,6 +333,7 @@ impl Cable {
             self.v[i] = add(self.v[i], dv);
             self.v[i][2] += (displaced - c.mass_per_m) * 9.81 * dt / mass;
         }
+        let mut tip_force = ZERO;
         // Bending energy EI |t_right - t_left|^2 / (2 ds) at each interior vertex.
         if c.ei > 0. {
             for i in 1..n {
@@ -314,6 +347,10 @@ impl Cable {
                 let difference = scale(sub(l, r), k);
                 let a = left_gradient(difference);
                 let b = right_gradient(difference);
+                if i + 1 == n {
+                    // The prescribed endpoint has zero inverse mass but carries the reaction.
+                    tip_force = scale(b, 1. / dt);
+                }
                 self.v[i - 1] = add(self.v[i - 1], scale(a, self.weights[i - 1]));
                 self.v[i + 1] = add(self.v[i + 1], scale(b, self.weights[i + 1]));
                 self.v[i] = sub(self.v[i], scale(add(a, b), self.weights[i]));
@@ -322,6 +359,7 @@ impl Cable {
         for i in 1..n {
             self.x[i] = add(self.x[i], scale(self.v[i], dt));
         }
+        tip_force
     }
 
     // Compliant tension constraints. The shared node of neighboring edges
@@ -520,6 +558,7 @@ impl Cable {
         dt: f64,
     ) -> Load {
         let crossing = || Load {
+            crossing: true,
             clearance: -0.5 * c.diameter,
             contacts: 1,
             ..Load::default()
@@ -533,7 +572,7 @@ impl Cable {
         }) {
             return crossing();
         }
-        self.predict(c, flow, dt);
+        let bending = self.predict(c, flow, dt);
         let n = self.edges.len();
         self.x[n] = end;
         self.v[n] = scale(sub(end, self.previous[n]), 1. / dt);
@@ -541,6 +580,7 @@ impl Cable {
             edge.lambda = 0.;
         }
         let mut out = Load {
+            force: bending,
             clearance: f64::INFINITY,
             ..Load::default()
         };
@@ -694,6 +734,52 @@ mod tests {
             hull_size: ZERO,
             hull_offset: ZERO,
         }
+    }
+
+    #[test]
+    fn wet_nodal_loads_recover_submerged_length_and_first_moment() {
+        for f in [0., 0.1, 0.5, 0.9, 1.] {
+            let a = wet_weight(0., 1., f) * 0.5;
+            let b = wet_weight(1., 0., f) * 0.5;
+            assert!((a + b - f).abs() < 1e-12);
+            assert!((b - 0.5 * f * f).abs() < 1e-12);
+        }
+        assert_eq!(wet_weight(1., 1., 1.), 0.5);
+    }
+
+    #[test]
+    fn emergent_span_keeps_dry_weight_and_loses_water_drag() {
+        let c = config();
+        let end = [0., 0., 1.];
+        for (level, fraction) in [(-1., 0.), (0.5, 0.25), (2., 1.)] {
+            let mut line = Cable::new(&c, end).unwrap();
+            line.water_level = Some(level);
+            let force = line.advance(&c, [1., 0., 0.], end, 1., &[], 0.001).force;
+            let weight = 0.5 * 9.81 * (fraction * c.density * c.displaced_area - c.mass_per_m);
+            let drag = fraction * 0.25 * c.density * c.diameter * c.cd_normal;
+            assert!((force[2] - weight).abs() < 1e-10);
+            assert!((force[0] - drag).abs() < 1e-10);
+        }
+    }
+
+    #[test]
+    fn attachment_reaction_includes_bending_work() {
+        let c = Config { spacing: 0.5, ei: 0.2, ..config() };
+        let end = [0.8, 0., 0.];
+        let mut line = Cable::new(&c, end).unwrap();
+        line.x[1] = [0.4, 0.32, 0.];
+        let tip = line.x[1];
+        let energy = |y| {
+            let d = sub(unit(tip), unit(sub([0.8, y, 0.], tip)));
+            c.ei * dot(d, d)
+        };
+        let h = 1e-6;
+        let expected = (energy(-h) - energy(h)) / (2. * h);
+        let dt = 0.001;
+        let load = line.advance(&c, ZERO, end, 1., &[], dt);
+        let edge = line.edges[1];
+        let transverse = load.force[1] + edge.lambda * edge.direction[1] / (dt * dt);
+        assert!((expected - transverse).abs() < 1e-8, "{expected} vs {transverse}");
     }
 
     #[test]
