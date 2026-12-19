@@ -6,4 +6,4 @@ license = "Apache-2.0"
 publish = false
 
 [lib]
-crate-type = ["staticlib"]
+crate-type = ["staticlib", "rlib"]

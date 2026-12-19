@@ -6,10 +6,8 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
-#include <cstdint>
 #include <fstream>
 #include <iomanip>
-#include <limits>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -38,12 +36,14 @@
 #include <sdf/Geometry.hh>
 #include <sdf/Mesh.hh>
 
+#include "tetherdyn.h"
+
 namespace posim
 {
 namespace sim = gz::sim;
 namespace comp = sim::components;
 using Vec = gz::math::Vector3d;
-using V = std::array<double, 3>;
+using V = TetherVec;
 
 namespace
 {
@@ -51,59 +51,11 @@ V Array(const Vec & v) { return {v.X(), v.Y(), v.Z()}; }
 
 Vec Vector(const V & v) { return {v[0], v[1], v[2]}; }
 
-// The Rust crate owns the complete cable state, winch and trip decisions.
-struct Config
-{
-  V anchor;
-  double initial_length, min_length, max_length;
-  double payout_on, payout_off, payout_speed, reel_mass, retrieve_speed, retrieve_limit;
-  double spacing, substep, diameter, mass_per_m, displaced_area, density;
-  double cd_normal, cd_tangent, added_mass, ea, end_stiffness, end_damping, ei, gj;
-  double friction, max_tension, max_twist, max_wrap;
-  std::uint32_t iterations;
-  double floorZ;
-  bool resolveSelfContact;
-  V hullSize, hullOffset;
-};
-
-struct Cylinder
-{
-  V center, axis;
-  double radius, halfHeight;
-};
-
-struct Input
-{
-  V end;
-  std::array<double, 4> rotation;
-  V flow;
-  double dt;
-  bool retrieve;
-};
-
-struct Output
-{
-  V force, torque;
-  double length, anchorLoad, payoutTrigger, peak, strain, twist, wrap, gap;
-  std::size_t contacts;
-  char mode[12], event[24];
-  double floorLoad, floorDrag, selfLoad, hullLoad;
-};
-struct TwistStatus
-{
-  double ratio;
-  bool warning;
-};
-struct Cable;
-extern "C"
-{
-  Cable * tether_create(Config, Input);
-  bool tether_set_mesh(Cable *, const V *, std::size_t);
-  void tether_step(Cable *, const Input *, const Cylinder *, std::size_t, Output *);
-  const V * tether_nodes(const Cable *, std::size_t *);
-  TwistStatus tether_twist_status(double twist, double limit, double warningRatio);
-  void tether_destroy(Cable *);
-}
+using Config = TetherConfig;
+using Input = TetherInput;
+using Output = TetherOutput;
+using Cylinder = TetherCylinder;
+using Cable = TetherCable;
 }  // namespace
 
 class TetherSystem final : public sim::System,
@@ -386,39 +338,40 @@ public:
     markerId = entity;
     visualBrightness = static_cast<float>(std::clamp(get("visual_brightness", 1.), 0., 2.));
     visualDiameter = visualBrightness > 0.f ? get("visual_diameter", 0.) : 0.;
-    const double diameter = get("diameter", .01);
+    const auto defaults = tether_default_config();
+    const double diameter = get("diameter", defaults.diameter);
     config = {
       Array(sdf->Get<Vec>("anchor")),
-      get("initial_length", 4),
-      get("min_length", 1),
-      get("max_length", 300),
-      get("payout_on", 10),
-      get("payout_off", 6),
-      get("payout_speed", 1.5),
-      get("reel_mass", 2),
-      get("retrieve_speed", .5),
-      get("retrieve_limit", 55),
-      get("spacing", 2.5),
-      get("substep", .002),
+      get("initial_length", defaults.initial_length),
+      get("min_length", defaults.min_length),
+      get("max_length", defaults.max_length),
+      get("payout_on", defaults.payout_on),
+      get("payout_off", defaults.payout_off),
+      get("payout_speed", defaults.payout_speed),
+      get("reel_mass", defaults.reel_mass),
+      get("retrieve_speed", defaults.retrieve_speed),
+      get("retrieve_limit", defaults.retrieve_limit),
+      get("spacing", defaults.spacing),
+      get("substep", defaults.substep),
       diameter,
-      get("mass_per_m", .085),
+      get("mass_per_m", defaults.mass_per_m),
       get("displaced_area", GZ_PI * diameter * diameter * .25),
-      get("density", 1025),
-      get("cd_normal", 1.2),
-      get("cd_tangent", .02),
-      get("added_mass", 1),
-      get("ea", 100000),
-      get("end_stiffness", 5000),
-      get("end_damping", 70),
-      get("ei", .01),
-      get("gj", .05),
-      get("friction", .2),
-      get("max_tension", 200),
-      get("max_twist", 12.566370614359172),
-      get("max_wrap", 4.71238898038469),
-      sdf->Get<unsigned>("iterations", 4).first,
-      get("floor_z", -std::numeric_limits<double>::infinity()),
-      sdf->Get<bool>("resolve_self_contact", false).first,
+      get("density", defaults.density),
+      get("cd_normal", defaults.cd_normal),
+      get("cd_tangent", defaults.cd_tangent),
+      get("added_mass", defaults.added_mass),
+      get("ea", defaults.ea),
+      get("end_stiffness", defaults.end_stiffness),
+      get("end_damping", defaults.end_damping),
+      get("ei", defaults.ei),
+      get("gj", defaults.gj),
+      get("friction", defaults.friction),
+      get("max_tension", defaults.max_tension),
+      get("max_twist", defaults.max_twist),
+      get("max_wrap", defaults.max_wrap),
+      sdf->Get<unsigned>("iterations", defaults.iterations).first,
+      get("floor_z", defaults.floorZ),
+      sdf->Get<bool>("resolve_self_contact", defaults.resolveSelfContact).first,
       Array(sdf->Get<Vec>("hull_size", Vec::Zero).first),
       Array(sdf->Get<Vec>("hull_center", Vec::Zero).first - offset)};
     for (auto p = sdf->FindElement("cylinder_model"); p; p = p->GetNextElement("cylinder_model"))
