@@ -3,7 +3,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(posim_gz_tether LANGUAGES CXX)
 
-option(TETHERDYN_STANDALONE "Build and install the solver without Gazebo or ROS" OFF)
+option(TETHERDYN_STANDALONE
+  "Build and install the solver without Gazebo or ROS" OFF)
 find_program(CARGO_EXECUTABLE cargo REQUIRED)
 
 set(RUST_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo_target")
@@ -24,7 +25,8 @@ add_custom_target(tether_rust ALL
 if(TETHERDYN_STANDALONE)
   include(CTest)
   include(GNUInstallDirs)
-  install(FILES "${RUST_LIB}" DESTINATION "${CMAKE_INSTALL_LIBDIR}" RENAME libtetherdyn.a)
+  install(FILES "${RUST_LIB}"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}" RENAME libtetherdyn.a)
   install(FILES include/tetherdyn.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 else()
   find_package(ament_cmake REQUIRED)
@@ -41,7 +43,8 @@ if(BUILD_TESTING)
   add_dependencies(tether_example tether_rust)
   target_include_directories(tether_example PRIVATE include)
   target_compile_features(tether_example PRIVATE c_std_11)
-  target_link_libraries(tether_example PRIVATE "${RUST_LIB}" Threads::Threads ${CMAKE_DL_LIBS} m)
+  target_link_libraries(tether_example PRIVATE
+    "${RUST_LIB}" Threads::Threads ${CMAKE_DL_LIBS} m)
   add_test(NAME tether_c_example COMMAND tether_example)
   add_test(NAME tether_rust_tests
     COMMAND ${CARGO_EXECUTABLE} test --locked --offline
