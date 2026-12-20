@@ -327,6 +327,8 @@ def main():
     import control
 
     with ExitStack() as files:
+        # Flush after disarming and stopping the workers, including on a trip.
+        files.callback(control.flush_navigation)
         pilot = Autopilot(files)
         sensors = Sensors(files, control)
         gz = start(

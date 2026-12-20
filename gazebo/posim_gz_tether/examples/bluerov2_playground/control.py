@@ -29,6 +29,13 @@ record = log(
     "twist_warning,yaw_offset",
 )
 prev = 0.0
+# The mission has a fixed time limit. Keep scalar snapshots off the send path.
+pending = []
+
+
+def flush_navigation():
+    record.writerows(pending)
+    pending.clear()
 
 
 def update(z, t):
@@ -165,7 +172,7 @@ def drive(t, dt, armed, line, depth, age, avoid_twist):
     ).astype(int)
     if not armed:
         out[:] = 0
-    record.writerow(
+    pending.append(
         [
             t,
             time.monotonic() - started,
