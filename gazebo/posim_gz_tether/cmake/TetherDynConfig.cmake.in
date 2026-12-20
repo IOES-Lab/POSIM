@@ -1,0 +1,17 @@
+# Copyright 2026 POSIM contributors
+# SPDX-License-Identifier: Apache-2.0
+@PACKAGE_INIT@
+
+if(NOT TARGET TetherDyn::TetherDyn)
+  include(CMakeFindDependencyMacro)
+  find_dependency(Threads)
+  set_and_check(_td_library "@PACKAGE_CMAKE_INSTALL_LIBDIR@/libtetherdyn.a")
+  set_and_check(_td_include "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@")
+  add_library(TetherDyn::TetherDyn STATIC IMPORTED)
+  set_target_properties(TetherDyn::TetherDyn PROPERTIES
+    IMPORTED_LOCATION "${_td_library}"
+    INTERFACE_INCLUDE_DIRECTORIES "${_td_include}"
+    INTERFACE_LINK_LIBRARIES "Threads::Threads;${CMAKE_DL_LIBS};m")
+  unset(_td_include)
+  unset(_td_library)
+endif()

@@ -25,6 +25,19 @@ add_custom_target(tether_rust ALL
 if(TETHERDYN_STANDALONE)
   include(CTest)
   include(GNUInstallDirs)
+  include(CMakePackageConfigHelpers)
+  set(td_cmake "${CMAKE_INSTALL_LIBDIR}/cmake/TetherDyn")
+  configure_package_config_file(cmake/TetherDynConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/TetherDynConfig.cmake"
+    INSTALL_DESTINATION "${td_cmake}"
+    PATH_VARS CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_INCLUDEDIR)
+  write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/TetherDynConfigVersion.cmake"
+    VERSION 1.2.0 COMPATIBILITY ExactVersion)
+  install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/TetherDynConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/TetherDynConfigVersion.cmake"
+    DESTINATION "${td_cmake}")
   install(FILES "${RUST_LIB}"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}" RENAME libtetherdyn.a)
   install(FILES include/tetherdyn.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
@@ -46,6 +59,10 @@ if(BUILD_TESTING)
   target_link_libraries(tether_example PRIVATE
     "${RUST_LIB}" Threads::Threads ${CMAKE_DL_LIBS} m)
   add_test(NAME tether_c_example COMMAND tether_example)
+  add_test(NAME tether_slack
+    COMMAND ${CARGO_EXECUTABLE} run --locked --offline --example slack
+      --target-dir "${RUST_TARGET_DIR}" -- 0.01
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
   add_test(NAME tether_rust_tests
     COMMAND ${CARGO_EXECUTABLE} test --locked --offline
       --target-dir "${RUST_TARGET_DIR}"
@@ -54,6 +71,12 @@ endif()
 
 if(TETHERDYN_STANDALONE)
   return()
+endif()
+
+if(BUILD_TESTING)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME playground_navigation
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/navigation.py")
 endif()
 
 add_library(TetherSystem SHARED src/TetherSystem.cc)
@@ -76,7 +99,7 @@ target_link_libraries(IceSurvey PRIVATE
   gz-sim::gz-sim gz-transport::gz-transport gz-plugin::gz-plugin)
 install(TARGETS IceSurvey LIBRARY DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY examples DESTINATION share/${PROJECT_NAME}
-  PATTERN "*.cc" EXCLUDE PATTERN "*.c" EXCLUDE PATTERN "__pycache__" EXCLUDE)
+  PATTERN "*.rs" EXCLUDE PATTERN "*.cc" EXCLUDE PATTERN "*.c" EXCLUDE PATTERN "__pycache__" EXCLUDE)
 ament_environment_hooks(
   "${CMAKE_CURRENT_SOURCE_DIR}/hooks/${PROJECT_NAME}.dsv.in")
 ament_package()

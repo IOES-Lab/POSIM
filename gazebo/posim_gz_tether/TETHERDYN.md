@@ -39,6 +39,28 @@ fn main() -> Result<(), &'static str> {
 Run `cargo test --locked --offline` in this directory to exercise the solver.
 Use `cargo doc --no-deps --offline --open` for the Rust interface.
 
+## Compare two slack lines
+
+Run [the slack example](examples/slack.rs) twice with different bending
+rigidities EI in N m². The example moves one end of a submerged 4 m line
+sideways through five cycles in 10 s. Both runs start 3 m from the guide.
+
+```sh
+cargo run --locked --offline --release --example slack -- 0.01 > soft.csv
+cargo run --locked --offline --release --example slack -- 0.04 > stiff.csv
+```
+
+Plot `mid_z_m` against `time_s` to compare the vertical motion. Compare
+`end_y_m` and `mid_y_m` to see how the midpoint follows the attachment.
+Each file has 500 samples at 50 Hz. The solver takes four 1 ms substeps
+per 4 ms input. The guide load in each row averages the last 4 ms.
+
+The midpoint stays at node 10 because this example has 20 equal spans
+and a fixed deployed length. Payout or local refinement changes that
+mapping. To estimate EI, fit positions on a calibration run and compare
+both positions and loads on a different run. Drag, buoyancy and the end
+fitting can also affect the inferred value.
+
 ## Install the C interface
 
 Use Cargo, CMake 3.16 or later and C and C++ compilers. From this directory,
@@ -59,6 +81,17 @@ For example, on macOS with the default library directory, run
 cc -std=c11 -Iinstall/include examples/tetherdyn.c -Linstall/lib -ltetherdyn -lm -o example
 ./example
 ```
+
+For a CMake project with an executable target named `vehicle`, add
+
+```cmake
+find_package(TetherDyn 1.2.0 EXACT CONFIG REQUIRED)
+target_link_libraries(vehicle PRIVATE TetherDyn::TetherDyn)
+```
+
+Pass `-DCMAKE_PREFIX_PATH=/absolute/path/to/install` when configuring the
+project. You can move the entire install directory and configure again.
+Use a dedicated prefix if you plan to remove the library later.
 
 Use the header from the same build as the library. Each successful
 `tether_create` call gives the caller one handle. Check for a null handle,
@@ -153,3 +186,12 @@ and torsional moment. An earlier trip reports only the mean hull moment
 in the torque field. With a zero interval, use only the stop reason.
 This covers rejected input, an interrupted mesh solve and calls after
 a stop. Destroy the handle before starting a new run.
+
+
+## Review a playground flight
+
+The BlueROV2 playground keeps navigation samples in memory during the
+time-limited mission. It writes the rows to `nav.csv` on exit, including
+after a trip. Wait for the process to exit before reading the file.
+A forced process termination can leave only the header. The separate
+`truth.csv` log still records samples during the flight.
