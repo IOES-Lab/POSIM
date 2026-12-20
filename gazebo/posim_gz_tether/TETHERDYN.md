@@ -1,18 +1,32 @@
 # TetherDyn
 
-TetherDyn is the Rust cable and winch solver in `posim_gz_tether`. The Gazebo
-system supplies the vehicle pose and applies the returned force and torque.
-You can also drive the same solver from a Rust, C or C++ program without
-starting Gazebo or installing ROS.
+[TetherDyn](https://github.com/IOES-Lab/TetherDyn) simulates a cable and
+winch in Rust. The `posim_gz_tether` Gazebo system supplies the vehicle pose
+and applies the returned force and torque. You can also drive the solver
+from Rust, C or C++ without Gazebo or ROS.
+
+## Get the solver
+
+POSIM pins the solver in the `tetherdyn` Git submodule. From the POSIM root,
+run these commands after cloning or switching revisions.
+
+```sh
+git submodule update --init -- gazebo/posim_gz_tether/tetherdyn
+cd gazebo/posim_gz_tether
+```
+
+For an offline build, include the populated `tetherdyn` directory when
+copying the source. A Git archive of POSIM alone omits the submodule files.
+The commands below start in `gazebo/posim_gz_tether` unless noted otherwise.
 
 ## Use the solver in Rust
 
-Add a path dependency to your program's Cargo.toml. Set the path to this
-directory relative to your manifest.
+Add a path dependency to your program's Cargo.toml. Set the path to the
+submodule relative to your manifest.
 
 ```toml
 [dependencies]
-tetherdyn = { package = "posim_gz_tether", path = "../posim_gz_tether" }
+tetherdyn = { path = "../posim_gz_tether/tetherdyn" }
 ```
 
 ```rust
@@ -36,18 +50,20 @@ fn main() -> Result<(), &'static str> {
 }
 ```
 
-Run `cargo test --locked --offline` in this directory to exercise the solver.
+Run `cargo test --locked --offline` in `tetherdyn` to exercise the solver.
 Use `cargo doc --no-deps --offline --open` for the Rust interface.
 
 ## Compare two slack lines
 
-Run [the slack example](examples/slack.rs) twice with different bending
+Run `tetherdyn/examples/slack.rs` twice with different bending
 rigidities EI in N m². The example moves one end of a submerged 4 m line
 sideways through five cycles in 10 s. Both runs start 3 m from the guide.
 
 ```sh
-cargo run --locked --offline --release --example slack -- 0.01 > soft.csv
-cargo run --locked --offline --release --example slack -- 0.04 > stiff.csv
+cargo run --manifest-path tetherdyn/Cargo.toml --locked --offline --release \
+  --example slack -- 0.01 > soft.csv
+cargo run --manifest-path tetherdyn/Cargo.toml --locked --offline --release \
+  --example slack -- 0.04 > stiff.csv
 ```
 
 Plot `mid_z_m` against `time_s` to compare the vertical motion. Compare
@@ -63,8 +79,8 @@ fitting can also affect the inferred value.
 
 ## Install the C interface
 
-Use Cargo, CMake 3.16 or later and C and C++ compilers. From this directory,
-build the static library and run the [C example](examples/tetherdyn.c).
+Use Cargo, CMake 3.18 or later and C and C++ compilers. Build the static
+library and run the C example from the plugin directory.
 
 ```sh
 cmake -S . -B build -DTETHERDYN_STANDALONE=ON -DBUILD_TESTING=ON \
@@ -74,11 +90,11 @@ cmake --build build
 cmake --install build
 ```
 
-Include [tetherdyn.h](include/tetherdyn.h) and link with `libtetherdyn.a`.
+Include `tetherdyn.h` and link with `libtetherdyn.a`.
 For example, on macOS with the default library directory, run
 
 ```sh
-cc -std=c11 -Iinstall/include examples/tetherdyn.c -Linstall/lib -ltetherdyn -lm -o example
+cc -std=c11 -Iinstall/include tetherdyn/examples/tetherdyn.c -Linstall/lib -ltetherdyn -lm -o example
 ./example
 ```
 
@@ -153,10 +169,10 @@ The force at the attachment includes the reaction from the last bend.
 
 ## Check a warning and a stop
 
-Run `./build/tether_example` after the standalone build. The first exercise
-pulls the attachment 0.1 m and checks that the winch pays out. The second
-rotates the attachment about a straight, single-span line. The warning
-starts at 0.8 rad and the stop limit is 1 rad. Expect these samples.
+Run `./build/tetherdyn/tether_example` after the standalone build. The first
+exercise pulls the attachment 0.1 m and checks that the winch pays out.
+The second rotates the attachment about a straight, single-span line. The
+warning starts at 0.8 rad and the stop limit is 1 rad. Expect these samples.
 
 ```text
 17 nodes, 4.099 m deployed, 6.269 N at guide, twist warning 0
