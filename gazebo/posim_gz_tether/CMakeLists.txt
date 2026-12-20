@@ -26,10 +26,10 @@ if(TETHERDYN_STANDALONE)
   include(CTest)
   include(GNUInstallDirs)
   include(CMakePackageConfigHelpers)
-  set(td_cmake "${CMAKE_INSTALL_LIBDIR}/cmake/TetherDyn")
+  set(_td_cmake "${CMAKE_INSTALL_LIBDIR}/cmake/TetherDyn")
   configure_package_config_file(cmake/TetherDynConfig.cmake.in
     "${CMAKE_CURRENT_BINARY_DIR}/TetherDynConfig.cmake"
-    INSTALL_DESTINATION "${td_cmake}"
+    INSTALL_DESTINATION "${_td_cmake}"
     PATH_VARS CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_INCLUDEDIR)
   write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/TetherDynConfigVersion.cmake"
@@ -37,7 +37,7 @@ if(TETHERDYN_STANDALONE)
   install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/TetherDynConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/TetherDynConfigVersion.cmake"
-    DESTINATION "${td_cmake}")
+    DESTINATION "${_td_cmake}")
   install(FILES "${RUST_LIB}"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}" RENAME libtetherdyn.a)
   install(FILES include/tetherdyn.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
@@ -76,7 +76,8 @@ endif()
 if(BUILD_TESTING)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME playground_navigation
-    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/navigation.py")
+    COMMAND "${Python3_EXECUTABLE}" -B
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/navigation.py")
 endif()
 
 add_library(TetherSystem SHARED src/TetherSystem.cc)
@@ -99,7 +100,8 @@ target_link_libraries(IceSurvey PRIVATE
   gz-sim::gz-sim gz-transport::gz-transport gz-plugin::gz-plugin)
 install(TARGETS IceSurvey LIBRARY DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY examples DESTINATION share/${PROJECT_NAME}
-  PATTERN "*.rs" EXCLUDE PATTERN "*.cc" EXCLUDE PATTERN "*.c" EXCLUDE PATTERN "__pycache__" EXCLUDE)
+  PATTERN "*.rs" EXCLUDE PATTERN "*.cc" EXCLUDE PATTERN "*.c" EXCLUDE
+  PATTERN "__pycache__" EXCLUDE)
 ament_environment_hooks(
   "${CMAKE_CURRENT_SOURCE_DIR}/hooks/${PROJECT_NAME}.dsv.in")
 ament_package()

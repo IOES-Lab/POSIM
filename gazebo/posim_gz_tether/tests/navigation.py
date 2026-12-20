@@ -16,7 +16,9 @@ with tempfile.TemporaryDirectory() as work:
     os.chdir(work)
     import control
 
-    params = {k: SimpleNamespace(double_value=0.0) for k in ("length", "anchor_N", "wrap", "twist")}
+    params = {
+        k: SimpleNamespace(double_value=0.0) for k in ("length", "anchor_N", "wrap", "twist")
+    }
     params["twist_warning"] = SimpleNamespace(bool_value=False)
     line = SimpleNamespace(params=params)
     try:
