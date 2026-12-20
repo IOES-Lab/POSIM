@@ -33,7 +33,7 @@ docker image inspect "$POSIM_IMAGE" --format '{{json .RepoDigests}}'
 직접 수정한 소스를 사용할 때는 실행할 체크아웃을 빌드합니다. 호스트에서 실행하세요.
 
 ```bash
-git clone https://github.com/IOES-Lab/POSIM.git
+git clone --recurse-submodules https://github.com/IOES-Lab/POSIM.git
 cd POSIM
 git rev-parse HEAD
 ```
