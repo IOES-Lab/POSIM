@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+  BlueROV2 Heavy from POSIM's posim_robot_models package, contributed by
+  Rakesh Vivekanandan (meshes/bluerov2_heavy/bluerov2_heavy.dae).
+  These OBJ files use metres, preserve the original triangles and split them
+  by surface finish. The UVs sample colours and baked visibility in heavy.png.
+  Keep the dynamic links, propellers and collisions in the vehicle SDF.
+-->
+<appearance>
+  <body>
+    <visual name="tail_guide">
+      <pose>-.223 0 .13 0 .74 0</pose>
+      <geometry><box><size>.085 .02 .02</size></box></geometry>
+      <material><diffuse>1 .55 .04 1</diffuse></material>
+    </visual>
+    <visual name="heavy_rubber">
+      <geometry><mesh><uri>heavy-rubber.obj</uri></mesh></geometry>
+      <material>
+        <ambient>1 1 1 1</ambient>
+        <diffuse>1 1 1 1</diffuse>
+        <specular>.07 .078 .083 1</specular>
+        <pbr>
+          <metal>
+            <albedo_map>heavy.png</albedo_map>
+            <roughness>.69</roughness>
+            <metalness>0</metalness>
+          </metal>
+        </pbr>
+      </material>
+    </visual>
+    <visual name="heavy_polymer">
+      <geometry><mesh><uri>heavy-polymer.obj</uri></mesh></geometry>
+      <material>
+        <ambient>1 1 1 1</ambient>
+        <diffuse>1 1 1 1</diffuse>
+        <specular>.07 .078 .083 1</specular>
+        <pbr>
+          <metal>
+            <albedo_map>heavy.png</albedo_map>
+            <roughness>.58</roughness>
+            <metalness>0</metalness>
+          </metal>
+        </pbr>
+      </material>
+    </visual>
+    <visual name="heavy_coating">
+      <geometry><mesh><uri>heavy-coating.obj</uri></mesh></geometry>
+      <material>
+        <ambient>1 1 1 1</ambient>
+        <diffuse>1 1 1 1</diffuse>
+        <specular>.07 .078 .083 1</specular>
+        <pbr>
+          <metal>
+            <albedo_map>heavy.png</albedo_map>
+            <roughness>.41</roughness>
+            <metalness>.035</metalness>
+          </metal>
+        </pbr>
+      </material>
+    </visual>
+    <visual name="heavy_alloy">
+      <geometry><mesh><uri>heavy-alloy.obj</uri></mesh></geometry>
+      <material>
+        <ambient>1 1 1 1</ambient>
+        <diffuse>1 1 1 1</diffuse>
+        <specular>.07 .078 .083 1</specular>
+        <pbr>
+          <metal>
+            <albedo_map>heavy.png</albedo_map>
+            <roughness>.46</roughness>
+            <metalness>.55</metalness>
+          </metal>
+        </pbr>
+      </material>
+    </visual>
+  </body>
+  <sonar>
+    <material>
+      <ambient>.032 .045 .057 1</ambient>
+      <diffuse>.032 .045 .057 1</diffuse>
+      <specular>.15 .19 .2 1</specular>
+      <pbr>
+        <metal>
+          <roughness>.51</roughness>
+          <metalness>.08</metalness>
+        </metal>
+      </pbr>
+    </material>
+  </sonar>
+</appearance>

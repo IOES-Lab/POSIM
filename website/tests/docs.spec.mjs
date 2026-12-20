@@ -438,6 +438,33 @@ test('invalid and unmapped bookmarks leave documentation controls usable', async
   expect(errors).toEqual([]);
 });
 
+test('each BlueROV2 guide plays bluerov2 playground and the MOSAiC survey', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  for (const { code, directory } of languages) {
+    await page.goto(`/${directory}rovs.html`);
+    await page.locator('main a[href="tether.html"]').first().click();
+    await expect(page.getByRole('heading', { name: 'bluerov2 playground', exact: true })).toBeVisible();
+    const videos = page.locator('main video');
+    await expect(videos).toHaveCount(2);
+    for (const [index, file] of [`${code}/tunnel.mp4`, 'ice.mp4'].entries()) {
+      const video = videos.nth(index);
+      await expect(video).toHaveAttribute('src', `${directory ? '../' : ''}assets/media/tether/${file}`);
+      await video.evaluate(element => {
+        element.muted = true;
+        return element.play();
+      });
+      await expect.poll(() => video.evaluate(element => element.currentTime)).toBeGreaterThan(0);
+      await video.evaluate(element => element.pause());
+    }
+    const template = page.locator('main code.language-xml');
+    await expect(template).toContainText('posim::TetherSystem');
+    await expect(template).toContainText('<visual_brightness>1.25</visual_brightness>');
+    await expect(template).toContainText('<twist_warning_ratio>0.8</twist_warning_ratio>');
+    await page.locator('.docs-code-block').filter({ has: page.locator('code.language-xml') }).locator('.docs-code-copy').click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await template.textContent());
+  }
+});
+
 for (const lang of ['en', 'ko']) {
   test(`${lang} video delayed load, playback, pause, seek and retry`, async ({ page }, info) => {
     if (lang === 'ko') await page.setViewportSize({ width: 390, height: 844 });

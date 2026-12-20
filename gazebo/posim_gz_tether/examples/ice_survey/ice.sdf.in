@@ -1,0 +1,192 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<sdf version="1.10" xmlns:gz="http://gazebosim.org">
+  <world name="ice">
+    <gz:policies>
+      <include_gui_default_plugins>false</include_gui_default_plugins>
+    </gz:policies>
+    <physics name="survey" type="ignored">
+      <max_step_size>.003</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-buoyancy-system" name="gz::sim::systems::Buoyancy">
+      <uniform_fluid_density>1025</uniform_fluid_density>
+    </plugin>
+    <plugin filename="libmultibeam_sonar_system" name="custom::MultibeamSonarSystem"/>
+    <plugin filename="posim_underwater" name="posim::Underwater">
+      <session_nonce>ice_survey</session_nonce>
+    </plugin>
+    <scene>
+      <grid>false</grid>
+      <shadows>false</shadows>
+      <ambient>.56 .66 .74 1</ambient>
+      <background>.006 .055 .065 1</background>
+    </scene>
+    <!-- Grazing light from below brings out the underside of the ice. -->
+    <light name="bounce" type="directional">
+      <pose>-5 -2 -8 0 0 0</pose>
+      <direction>.8 .28 .6</direction>
+      <diffuse>.56 .72 .78 1</diffuse>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="sky" type="directional">
+      <pose>2 -1 0 0 0 0</pose>
+      <direction>-.3 .2 -1</direction>
+      <diffuse>.72 .84 .93 1</diffuse>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <light name="daylight" type="directional">
+      <direction>-.07 .953 -.295</direction>
+      <diffuse>1 .90 .72 1</diffuse>
+      <specular>.23 .21 .17 1</specular>
+      <intensity>2.5</intensity>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <model name="floe">
+      <static>true</static>
+      <link name="ice">
+        <visual name="underside">
+          <geometry><mesh><uri>ice.obj</uri></mesh></geometry>
+          <material>
+            <ambient>.72 .93 1 1</ambient>
+            <diffuse>.72 .93 1 1</diffuse>
+            <pbr><metal>
+              <albedo_map>underside.png</albedo_map>
+              <metalness>0</metalness>
+              <roughness>.54</roughness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <collision name="draft">
+          <geometry><mesh><uri>ice.obj</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="guide">
+      <static>true</static>
+      <pose>-7 0 -1.57 0 0 0</pose>
+      <link name="winch">
+        <visual name="stem">
+          <pose>0 0 -.15 0 0 0</pose>
+          <geometry><cylinder><radius>.025</radius><length>.30</length></cylinder></geometry>
+          <material><diffuse>.28 .42 .5 1</diffuse></material>
+        </visual>
+        <visual name="reel">
+          <pose>0 0 -.20 0 0 0</pose>
+          <geometry><cylinder><radius>.115</radius><length>.2</length></cylinder></geometry>
+          <material><ambient>1 .34 .02 1</ambient><diffuse>1 .52 .04 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <!-- scene.py moves these systems into the installed Heavy model. -->
+    <model name="survey_systems">
+      <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+        <dimensions>3</dimensions>
+        <odom_publish_frequency>50</odom_publish_frequency>
+        <odom_topic>/ice/odom</odom_topic>
+      </plugin>
+      <plugin filename="IceSurvey" name="posim::IceSurvey">
+        <stop>6 0 -5.45</stop>
+        <reverse>4.6 0 -5.45</reverse>
+        <goal>10.45 0 -3.85</goal>
+      </plugin>
+      <plugin filename="TetherSystem" name="posim::TetherSystem">
+        <anchor>-7 0 -1.87</anchor>
+        <attachment>-.25 0 .155</attachment>
+        <hull_size>.46 .575 .256</hull_size>
+        <hull_center>-.007 0 .012</hull_center>
+        <initial_length>3.52</initial_length>
+        <min_length>3.52</min_length>
+        <max_length>300</max_length>
+        <payout_on>.35</payout_on>
+        <payout_off>.28</payout_off>
+        <payout_speed>1.2</payout_speed>
+        <reel_mass>.18</reel_mass>
+        <spacing>.06</spacing>
+        <substep>.001</substep>
+        <iterations>6</iterations>
+        <!-- Jacketed optical fiber. Buoyancy uses the physical diameter. -->
+        <diameter>.003</diameter>
+        <visual_diameter>.016</visual_diameter>
+        <visual_brightness>1.25</visual_brightness>
+        <mass_per_m>.0082</mass_per_m>
+        <ea>5000</ea>
+        <ei>.00014</ei>
+        <gj>.0002</gj>
+        <cd_normal>1.41554</cd_normal>
+        <resolve_self_contact>true</resolve_self_contact>
+        <mesh_model>floe</mesh_model>
+        <status_topic>/ice/tether</status_topic>
+        <retrieve_topic>/ice/retrieve</retrieve_topic>
+        <log>cable.csv</log>
+        <node_stride>1</node_stride>
+      </plugin>
+    </model>
+    <gui>
+      <plugin filename="MinimalScene" name="3D View">
+        <gz-gui>
+          <title>3D View</title>
+          <property key="state" type="string">docked</property>
+          <property key="showTitleBar" type="bool">false</property>
+        </gz-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <camera_pose>0 -12.75 -6.8 0 -.185 1.5708</camera_pose>
+      </plugin>
+      <plugin filename="posim_underwater_gui" name="Underwater optics">
+        <gz-gui>
+          <property type="string" key="state">floating</property>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="bool" key="resizable">false</property>
+          <property type="double" key="width">0</property>
+          <property type="double" key="height">0</property>
+        </gz-gui>
+        <session_nonce>ice_survey</session_nonce>
+      </plugin>
+      <plugin filename="GzSceneManager" name="Scene manager">
+        <gz-gui>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property>
+          <property key="height" type="double">5</property>
+          <property key="showTitleBar" type="bool">false</property>
+        </gz-gui>
+      </plugin>
+      <plugin filename="InteractiveViewControl" name="Interactive view control">
+        <gz-gui>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property>
+          <property key="height" type="double">5</property>
+          <property key="showTitleBar" type="bool">false</property>
+        </gz-gui>
+      </plugin>
+      <plugin filename="MarkerManager" name="Marker manager">
+        <gz-gui>
+          <property key="state" type="string">floating</property>
+          <property key="width" type="double">5</property>
+          <property key="height" type="double">5</property>
+          <property key="showTitleBar" type="bool">false</property>
+        </gz-gui>
+      </plugin>
+      <plugin filename="WorldControl" name="World control">
+        <gz-gui>
+          <property key="state" type="string">floating</property>
+          <property key="showTitleBar" type="bool">false</property>
+          <property key="height" type="double">72</property>
+          <anchors target="3D View">
+            <line own="left" target="left" />
+            <line own="bottom" target="bottom" />
+          </anchors>
+        </gz-gui>
+        <play_pause>true</play_pause>
+        <step>true</step>
+        <use_event>true</use_event>
+      </plugin>
+    </gui>
+  </world>
+</sdf>

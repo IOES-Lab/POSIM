@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>posim_gz_tether</name>
+  <version>1.2.0</version>
+  <description>Dynamic ROV tether and tension-controlled winch for Gazebo.</description>
+  <maintainer email="woensug.choi@gmail.com">IOES Lab. at KMOU</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>cargo</buildtool_depend>
+  <buildtool_depend>rustc</buildtool_depend>
+  <depend>gz_common_vendor</depend>
+  <depend>gz_sim_vendor</depend>
+  <depend>gz_transport_vendor</depend>
+  <depend>gz_plugin_vendor</depend>
+  <exec_depend>posim_robot_models</exec_depend>
+  <test_depend>python3-numpy</test_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

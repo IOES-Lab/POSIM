@@ -36,6 +36,7 @@
     "heightmaps": "使用高度图构建地形",
     "sonar-tuning": "配置与调试声呐",
     "currents": "海流",
+    "tether": "ROV 脐带缆与绞车",
     "underwater-rendering": "水下场景效果",
     "camera": "水下相机",
     "gnss": "海洋GNSS",

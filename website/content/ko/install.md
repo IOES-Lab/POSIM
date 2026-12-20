@@ -8,7 +8,7 @@ Bash 터미널에서 실행합니다.
 
 ```bash
 mkdir -p ~/posim_ws/src
-git clone https://github.com/IOES-Lab/POSIM.git ~/posim_ws/src/posim
+git clone --recurse-submodules https://github.com/IOES-Lab/POSIM.git ~/posim_ws/src/posim
 cd ~/posim_ws
 ```
 
@@ -27,7 +27,7 @@ source /opt/ros/lyrical/setup.bash
 source "$HOME/.ros_ardusub_env/env"
 ```
 
-Wave Sim은 도우미가 지정된 업스트림 커밋을 내려받아 빌드합니다. 외부 빌드 의존성이므로 Git의 재귀 클론 옵션은 필요하지 않습니다.
+위 명령은 POSIM과 함께 TetherDyn 서브모듈을 내려받습니다. 설치 스크립트는 지정된 버전의 Wave Sim을 별도로 내려받아 빌드합니다.
 
 ## 3. 작업 공간 의존성 설치
 
@@ -77,6 +77,7 @@ MAKEFLAGS="-j1" CMAKE_BUILD_PARALLEL_LEVEL=1 colcon build --merge-install --exec
 ```bash
 git -C ~/posim_ws/src/posim rev-parse HEAD
 git -C ~/posim_ws/src/posim pull --ff-only
+git -C ~/posim_ws/src/posim submodule update --init --recursive
 ```
 
 ## 5. 데모 월드 실행

@@ -39,6 +39,7 @@ export const sections = [
   ] },
   { en: 'Plugin reference', ko: '플러그인 참고', pages: [
     ['currents', 'Ocean currents', '해류', ['currents']],
+    ['tether', 'ROV tether and winch', 'ROV 테더와 윈치', []],
     ['underwater-rendering', 'Underwater scene effects', '수중 장면 효과', []],
     ['camera', 'Underwater camera', '수중 카메라', ['camera']],
     ['gnss', 'Marine GNSS', '해양 GNSS', []],
