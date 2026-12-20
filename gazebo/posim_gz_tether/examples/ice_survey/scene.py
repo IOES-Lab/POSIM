@@ -78,7 +78,6 @@ def heavy(robots, sensors):
     for uri in model.findall(".//mesh/uri"):
         root = sensors if "blueview_p900" in uri.text else robots
         uri.text = str((root / uri.text.removeprefix("model://")).resolve(strict=True))
-    # Use the same visual-only finish on the Heavy in both survey worlds.
     assets = HERE / "heavy"
     appearance = ET.parse(assets / "visuals.xml")
     for item in appearance.findall(".//uri") + appearance.findall(".//albedo_map"):

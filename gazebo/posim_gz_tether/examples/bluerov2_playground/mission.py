@@ -19,7 +19,6 @@ STEP = 0.003
 FIRST_COMMAND = 1260
 COMMAND_PERIOD = 14
 SIM_LIMIT = 110
-GROUND_PORT = 14687
 
 
 def stamp(message):
@@ -55,14 +54,14 @@ class Autopilot:
         from pymavlink.dialects.v20 import ardupilotmega as mav
 
         self.sock = files.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
-        self.sock.bind(("127.0.0.1", GROUND_PORT))
+        self.sock.bind(("127.0.0.1", 0))
         self.sock.setblocking(False)
         self.peer = None
         self.armed = False
         self.lost = False
         self.telemetry = files.enter_context(open("mav.log", "x"))
+        self.mav = mav
         self.link = mav.MAVLink(self, srcSystem=255, srcComponent=190)
-        self.link.robust_parsing = True
 
     def write(self, data):
         if self.peer:
@@ -79,14 +78,26 @@ class Autopilot:
                 break
             if src[0] != "127.0.0.1" or (self.peer and src != self.peer):
                 continue
-            for msg in self.link.parse_buffer(data) or []:
+            # Until a peer is selected, keep partial frames from different senders separate.
+            parser = self.link if self.peer else self.mav.MAVLink(None)
+            parser.robust_parsing = True
+            for msg in parser.parse_buffer(data) or []:
+                if msg.get_srcSystem() != 1 or msg.get_srcComponent() != 1:
+                    continue
                 kind = msg.get_type()
-                if kind == "HEARTBEAT" and msg.get_srcSystem() == 1:
+                if kind == "HEARTBEAT":
+                    if (
+                        msg.type != self.mav.MAV_TYPE_SUBMARINE
+                        or msg.autopilot != self.mav.MAV_AUTOPILOT_ARDUPILOTMEGA
+                    ):
+                        continue
                     self.peer = src
                     self.armed = bool(msg.base_mode & 128)
                     if flying and not self.armed:
                         self.lost = True
                     print("HB", round(t, 2), msg.custom_mode, self.armed)
+                elif not self.peer:
+                    continue
                 if kind in ("STATUSTEXT", "COMMAND_ACK"):
                     print(msg)
                 if kind == "STATUSTEXT" and (
@@ -328,7 +339,7 @@ def main():
 
     with ExitStack() as files:
         # Flush after disarming and stopping the workers, including on a trip.
-        files.callback(control.flush_navigation)
+        control.open_logs(files)
         pilot = Autopilot(files)
         sensors = Sensors(files, control)
         gz = start(
@@ -351,7 +362,7 @@ def main():
                 "--sim-port-out",
                 "9232",
                 "--serial0",
-                f"udpclient:127.0.0.1:{GROUND_PORT}",
+                f"udpclient:127.0.0.1:{pilot.sock.getsockname()[1]}",
                 "--serial1",
                 "none",
                 "--serial2",

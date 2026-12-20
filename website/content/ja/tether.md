@@ -16,7 +16,7 @@ BlueROV2 は水面から潜って着底した後、水深 2.32 m まで浮上し
 
 <figure><video controls preload="none" playsinline aria-label="BlueROV2 が同じトンネルを往復する様子" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ja/tunnel.mp4"></video><figcaption>POSIM の同じ航行シミュレーションで、Gazebo の外部カメラ、ROV の機体カメラ、ソナーの映像を同時に記録しました。外部カメラには、水槽やトンネルの壁に隠れた部分のテザーは映りません。直径 7.6 mm のテザーを見やすいように 14 mm で表示します。</figcaption></figure>
 
-どちらのデモにも、ROS 2、`gz-sim10`、POSIM Underwater を含む POSIM 一式と、上でビルドした Rust 製テザーパッケージが必要です。ネイティブプラグインの拡張子は macOS では `.dylib`、Linux では `.so` です。トンネルのデモでは `ardusub` に `PATH` を通し、Python パッケージの `numpy`、`Pillow`、`pymavlink` をインストールしてください。ローカルポート 9232 と 14687 も空けておきます。
+どちらのデモにも、ROS 2、`gz-sim10`、POSIM Underwater を含む POSIM 一式と、上でビルドした Rust 製テザーパッケージが必要です。ネイティブプラグインの拡張子は macOS では `.dylib`、Linux では `.so` です。トンネルのデモでは `ardusub` に `PATH` を通し、Python パッケージの `numpy`、`Pillow`、`pymavlink` をインストールしてください。ローカルポート 9232 も空けておきます。
 
 {{CODE:tether:1}}
 
@@ -71,7 +71,7 @@ bluerov2 playground では `<spacing>0.05</spacing>` で節点間隔の目標値
 - **伸びと曲げ** — ガイド側で要素を追加または削除します。軸剛性 `ea`（N）を使って軸方向の拘束を三重対角行列の連立方程式として解き、曲げ剛性 `ei`（N·m²）も考慮します。`spacing`（m）を小さくすると急な曲がりを細かく表現できますが、計算量は増えます。長いテザーを使う前に、要素間隔と `substep`（秒）を小さくして最大張力と接触の変化を確認してください。
 - **ねじれ** — 基準座標系をテザーに沿って移動させ、取付部の相対回転を追跡します。末端要素の軸に沿った復元トルクは `−gj × twist / length`（N·m）です。機体が 180° 旋回しても、テザーが半回転ねじれるとは限りません。
 
-[Gazebo アダプター](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc)は物理計算の更新前に取付部の位置と姿勢を [Rust ソルバー](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src)に渡し、返された力とトルクを `AddWorldWrench` で取付点に加えます。
+[Gazebo アダプター](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc)は物理計算の更新前に取付部の位置と姿勢を [Rust ソルバー](https://github.com/IOES-Lab/TetherDyn/tree/3e434868dda0debfa5ca258e55818d994bf312c9/src)に渡し、返された力とトルクを `AddWorldWrench` で取付点に加えます。
 
 ## ウインチと接触の状態を読み取る
 

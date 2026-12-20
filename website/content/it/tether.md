@@ -16,7 +16,7 @@ Le tre dimostrazioni puntano a funzionare in tempo reale (1×). Nel Playground i
 
 <figure><video controls preload="none" playsinline aria-label="Il BlueROV2 attraversa lo stesso tunnel all’andata e al ritorno" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/it/tunnel.mp4"></video><figcaption>La telecamera esterna di Gazebo, la telecamera del ROV e il sonar hanno registrato contemporaneamente lo stesso percorso in POSIM. Nella vista esterna, le pareti della vasca e del tunnel nascondono alcuni tratti del cavo. Per renderlo più visibile, il cavo da 7,6 mm appare sullo schermo con un diametro di 14 mm.</figcaption></figure>
 
-Per entrambi gli esempi servono un’installazione completa di POSIM con ROS 2, `gz-sim10` e POSIM Underwater e il pacchetto Rust per il cavo compilato in precedenza. I plugin nativi hanno estensione `.dylib` su macOS e `.so` su Linux. Per il tunnel, verifica che `ardusub` sia nel `PATH`, installa i pacchetti Python `numpy`, `Pillow` e `pymavlink` e lascia libere le porte locali 9232 e 14687.
+Per entrambi gli esempi servono un’installazione completa di POSIM con ROS 2, `gz-sim10` e POSIM Underwater e il pacchetto Rust per il cavo compilato in precedenza. I plugin nativi hanno estensione `.dylib` su macOS e `.so` su Linux. Per il tunnel, verifica che `ardusub` sia nel `PATH`, installa i pacchetti Python `numpy`, `Pillow` e `pymavlink` e lascia libera la porta locale 9232.
 
 {{CODE:tether:1}}
 
@@ -71,7 +71,7 @@ Con questi valori il cavo affonda. Calibra i parametri in base al tuo cavo. Usa 
 - **Allungamento e flessione.** Il solutore aggiunge o rimuove segmenti in corrispondenza del guidacavo. Risolve un sistema tridiagonale per i vincoli assiali con rigidezza `ea` (N) e tiene conto della rigidezza flessionale `ei` (N·m²). Riducendo `spacing` (m) si rappresentano curve più strette a un costo di calcolo maggiore. Prima di usare un cavo più lungo, riduci la distanza tra i nodi e il passo temporale `substep` (s) e ricontrolla la tensione massima e i contatti.
 - **Torsione.** Il solutore trasporta un sistema di riferimento lungo il cavo e misura la rotazione della guida di poppa rispetto a tale sistema. Il momento di richiamo lungo l’asse dell’ultimo segmento è `−gj × twist / length` (N·m). Una variazione di rotta di 180° non comporta necessariamente mezzo giro di torsione.
 
-Prima di ogni aggiornamento della fisica, l’[adattatore di Gazebo](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) trasmette posizione e orientamento della guida di poppa al [solutore in Rust](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src). Applica la forza e il momento risultanti nel punto di attacco tramite `AddWorldWrench`.
+Prima di ogni aggiornamento della fisica, l’[adattatore di Gazebo](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) trasmette posizione e orientamento della guida di poppa al [solutore in Rust](https://github.com/IOES-Lab/TetherDyn/tree/3e434868dda0debfa5ca258e55818d994bf312c9/src). Applica la forza e il momento risultanti nel punto di attacco tramite `AddWorldWrench`.
 
 ## Leggi i segnali del verricello e dei contatti
 

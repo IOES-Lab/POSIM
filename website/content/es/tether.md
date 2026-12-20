@@ -16,7 +16,7 @@ Las tres demostraciones tienen como objetivo ejecutarse en tiempo real (1×). En
 
 <figure><video controls preload="none" playsinline aria-label="El BlueROV2 atraviesa el mismo túnel a la ida y a la vuelta" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/es/tunnel.mp4"></video><figcaption>La cámara exterior de Gazebo, la cámara del ROV y el sonar registraron a la vez el mismo recorrido en POSIM. En la vista exterior, las paredes del tanque y del túnel ocultan partes del cable. Para que se vea mejor, el cable de 7,6 mm de diámetro se muestra con un diámetro de 14 mm.</figcaption></figure>
 
-Ambos ejemplos requieren una instalación completa de POSIM con ROS 2, `gz-sim10`, POSIM Underwater y el paquete de Rust para el cable compilado en el paso anterior. Los complementos nativos usan la extensión `.dylib` en macOS y `.so` en Linux. Para el túnel, comprueba que `ardusub` esté en `PATH`, instala los paquetes de Python `numpy`, `Pillow` y `pymavlink` y deja libres los puertos locales 9232 y 14687.
+Ambos ejemplos requieren una instalación completa de POSIM con ROS 2, `gz-sim10`, POSIM Underwater y el paquete de Rust para el cable compilado en el paso anterior. Los complementos nativos usan la extensión `.dylib` en macOS y `.so` en Linux. Para el túnel, comprueba que `ardusub` esté en `PATH`, instala los paquetes de Python `numpy`, `Pillow` y `pymavlink` y deja libre el puerto local 9232.
 
 {{CODE:tether:1}}
 
@@ -71,7 +71,7 @@ Con estos valores, el cable se hunde. Calibra los parámetros para tu cable. Usa
 - **Alargamiento y flexión.** El solucionador añade o retira segmentos en la guía. Resuelve un sistema tridiagonal de restricciones axiales con rigidez `ea` (N) y tiene en cuenta la rigidez a flexión `ei` (N·m²). Al reducir `spacing` (m), se representan curvas más cerradas y aumenta el coste de cálculo. Antes de usar un cable más largo, reduce la separación y el paso de tiempo `substep` (s) y vuelve a comprobar la tensión máxima y los contactos.
 - **Torsión.** El solucionador transporta un sistema de referencia a lo largo del cable y mide el giro de la guía de popa respecto a él. El par de restitución sobre el eje del último segmento es `−gj × twist / length` (N·m). Un cambio de rumbo de 180° no implica necesariamente media vuelta de torsión.
 
-Antes de cada actualización de la física, el [adaptador de Gazebo](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) envía la posición y la orientación de la guía de popa al [solucionador en Rust](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src). Con `AddWorldWrench` aplica la fuerza y el par resultantes en el punto de unión.
+Antes de cada actualización de la física, el [adaptador de Gazebo](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) envía la posición y la orientación de la guía de popa al [solucionador en Rust](https://github.com/IOES-Lab/TetherDyn/tree/3e434868dda0debfa5ca258e55818d994bf312c9/src). Con `AddWorldWrench` aplica la fuerza y el par resultantes en el punto de unión.
 
 ## Interpreta las señales del cabrestante y de contacto
 

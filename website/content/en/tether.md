@@ -6,6 +6,7 @@ Set up [two terminals](terminals.md). Build with Cargo and Rust available in a P
 
 ```bash
 cd "$POSIM_WS"
+git -C src/posim submodule update --init -- gazebo/posim_gz_tether/tetherdyn
 source /opt/ros/lyrical/setup.bash
 colcon build --merge-install --packages-select posim_robot_models posim_gz_tether
 source install/setup.bash
@@ -21,7 +22,7 @@ All three demos target real time (1×). The playground keeps a 130° horizontal 
 
 <figure><video controls preload="none" playsinline aria-label="BlueROV2 passing through the same tunnel in both directions" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/en/tunnel.mp4"></video><figcaption>The video combines simultaneous recordings from the external Gazebo camera, the onboard ROV camera and the sonar during a single POSIM run. In the external view, the tank and tunnel walls hide parts of the tether. The 7.6 mm tether appears 14 mm thick for visibility.</figcaption></figure>
 
-Both demos require a full POSIM setup with ROS 2, `gz-sim10`, POSIM Underwater and the Rust tether package built above. Native plugins use `.dylib` on macOS and `.so` on Linux. For the playground, put `ardusub` on `PATH`, install `numpy`, `Pillow` and `pymavlink` for Python, and leave local ports 9232 and 14687 free.
+Both demos require a full POSIM setup with ROS 2, `gz-sim10`, POSIM Underwater and the Rust tether package built above. Native plugins use `.dylib` on macOS and `.so` on Linux. For the playground, put `ardusub` on `PATH`, install `numpy`, `Pillow` and `pymavlink` for Python, and leave local port 9232 free.
 
 ```bash
 export BLUE="$(ros2 pkg prefix --share posim_robot_models)"
@@ -135,7 +136,7 @@ These values describe a sinking line for this demo. Calibrate them for your cabl
 - **Stretch and bending.** The solver adds or removes segments at the guide. It solves a tridiagonal system for axial constraints with stiffness `ea` (N) and includes bending stiffness `ei` (N·m²). Smaller `spacing` (m) resolves tighter bends at higher cost. Check peak tension and contact again with finer spacing and a shorter `substep` (s) before using a longer line.
 - **Twist.** The solver transports a reference frame along the line and tracks the fitting’s rotation relative to it. The restoring torque along the last segment is `−gj × twist / length` (N·m). A 180° heading change need not produce half a turn of twist.
 
-The [Gazebo adapter](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) passes the fitting pose to the [Rust solver](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src) before each physics update. It applies the returned force and torque at the attachment with `AddWorldWrench`.
+The [Gazebo adapter](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) passes the fitting pose to the [Rust solver](https://github.com/IOES-Lab/TetherDyn/tree/3e434868dda0debfa5ca258e55818d994bf312c9/src) before each physics update. It applies the returned force and torque at the attachment with `AddWorldWrench`.
 
 ## Read the winch and contact signals
 

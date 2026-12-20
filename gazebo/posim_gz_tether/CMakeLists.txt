@@ -40,6 +40,12 @@ target_compile_features(TetherSystem PRIVATE cxx_std_17)
 target_link_libraries(TetherSystem PRIVATE
   "${RUST_LIB}" gz-sim::gz-sim gz-plugin::gz-plugin gz-transport::gz-transport
   gz-common::gz-common-graphics ${CMAKE_DL_LIBS})
+if(BUILD_TESTING)
+  add_test(NAME tether_plugin_load
+    COMMAND "${Python3_EXECUTABLE}" -c
+      "import ctypes, sys; ctypes.CDLL(sys.argv[1])"
+      "$<TARGET_FILE:TetherSystem>")
+endif()
 install(TARGETS TetherSystem LIBRARY DESTINATION lib/${PROJECT_NAME})
 
 add_executable(tunnel_server examples/bluerov2_playground/server.cc)

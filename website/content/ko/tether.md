@@ -16,7 +16,7 @@ BlueROV2는 수면에서 출발해 바닥에 안착한 뒤 수심 2.32 m까지 �
 
 <figure><video controls preload="none" playsinline aria-label="BlueROV2가 같은 터널을 왕복하는 모습" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/ko/tunnel.mp4"></video><figcaption>POSIM에서 한 번 주행하면서 Gazebo 외부 카메라, ROV 전방 카메라, 소나 영상을 동시에 녹화했습니다. 외부 화면에서는 수조 벽이나 터널 벽이 테더의 일부를 가립니다. 지름 7.6 mm인 테더가 잘 보이도록 화면에서는 14 mm로 표시합니다.</figcaption></figure>
 
-두 데모 모두 ROS 2와 `gz-sim10`, POSIM Underwater를 포함한 POSIM 전체 환경과 앞에서 빌드한 Rust 테더 패키지가 필요합니다. 네이티브 플러그인의 확장자는 macOS에서 `.dylib`, Linux에서 `.so`입니다. 터널 데모를 실행하려면 `PATH`에서 `ardusub`를 찾을 수 있게 설정하고 Python 패키지 `numpy`, `Pillow`, `pymavlink`를 설치하세요. 로컬 포트 9232와 14687도 비워 두세요.
+두 데모 모두 ROS 2와 `gz-sim10`, POSIM Underwater를 포함한 POSIM 전체 환경과 앞에서 빌드한 Rust 테더 패키지가 필요합니다. 네이티브 플러그인의 확장자는 macOS에서 `.dylib`, Linux에서 `.so`입니다. 터널 데모를 실행하려면 `PATH`에서 `ardusub`를 찾을 수 있게 설정하고 Python 패키지 `numpy`, `Pillow`, `pymavlink`를 설치하세요. 로컬 포트 9232도 비워 두세요.
 
 {{CODE:tether:1}}
 
@@ -71,7 +71,7 @@ bluerov2 playground처럼 `<spacing>0.05</spacing>`으로 절점 사이의 목�
 - **신장과 굽힘** — 가이드 쪽에서 줄 요소를 추가하거나 제거합니다. 축 강성 `ea`(N)을 반영한 삼중대각 연립방정식으로 길이 변화를 풀고 굽힘 강성 `ei`(N·m²)도 고려합니다. `spacing`(m)을 줄이면 급한 굽힘을 더 세밀하게 표현할 수 있지만 계산량이 늘어납니다. 긴 줄을 사용하기 전에 간격과 `substep`(초)을 줄여 최대 장력과 접촉 결과가 얼마나 달라지는지 확인하세요.
 - **비틀림** — 줄을 따라 기준 좌표계를 옮기면서 끝단 연결부가 이 좌표계에 대해 얼마나 회전했는지 추적합니다. 마지막 요소의 축 방향으로 작용하는 복원 토크는 `−gj × twist / length`(N·m)입니다. 기체가 180° 선회해도 줄이 정확히 반 바퀴 비틀린다고 볼 수는 없습니다.
 
-[Gazebo 어댑터](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc)는 물리 상태를 갱신하기 전에 연결부의 위치와 자세를 [Rust 해석기](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src)에 전달합니다. 해석기가 돌려준 힘과 토크를 `AddWorldWrench`로 기체 연결점에 적용합니다.
+[Gazebo 어댑터](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc)는 물리 상태를 갱신하기 전에 연결부의 위치와 자세를 [Rust 해석기](https://github.com/IOES-Lab/TetherDyn/tree/3e434868dda0debfa5ca258e55818d994bf312c9/src)에 전달합니다. 해석기가 돌려준 힘과 토크를 `AddWorldWrench`로 기체 연결점에 적용합니다.
 
 ## 윈치와 접촉 상태 읽기
 

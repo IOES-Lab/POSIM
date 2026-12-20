@@ -4,54 +4,63 @@
 
 import csv
 import math
+import threading
 import time
 from math import atan2, cos, sin
 
 import numpy as np
 
 started = time.monotonic()
+nav_lock = threading.Lock()
 nav = np.array([-1.5, 1.0, 0.0])
 M = np.array([[cos(-0.3), -sin(-0.3), 0], [sin(-0.3), cos(-0.3), 0], [0, 0, 1.0]])
 v = np.zeros(3)
 w = np.zeros(3)
-
-
-def log(name, header):
-    f = open(name + ".csv", "w", buffering=1)
-    f.write(header + "\n")
-    return csv.writer(f)
-
-
-truth = log("truth", "t,wall,x,y,z,qw,qx,qy,qz,u,v,w,p,q,r")
-record = log(
-    "nav",
-    "t,wall,stage,x,y,z,yaw,vx,vy,vz,rate,forward,right,lift,turn,range,age,length,load,wrap,twist,"
-    "twist_warning,yaw_offset",
-)
 prev = 0.0
 # The mission has a fixed time limit. Keep scalar snapshots off the send path.
 pending = []
 
 
-def flush_navigation():
-    record.writerows(pending)
-    pending.clear()
+def open_logs(files):
+    global truth
+
+    def log(name, header):
+        f = files.enter_context(open(name + ".csv", "x", buffering=1))
+        f.write(header + "\n")
+        return csv.writer(f)
+
+    truth = log("truth", "t,wall,x,y,z,qw,qx,qy,qz,u,v,w,p,q,r")
+    record = log(
+        "nav",
+        "t,wall,stage,x,y,z,yaw,vx,vy,vz,rate,forward,right,lift,turn,range,age,length,load,wrap,"
+        "twist,twist_warning,yaw_offset",
+    )
+
+    def flush_navigation():
+        record.writerows(pending)
+        pending.clear()
+
+    files.callback(flush_navigation)
 
 
 def update(z, t):
     global M, v, w, prev, nav
     a, b = z.twist.linear, z.twist.angular
-    w = np.array([b.x, b.y, b.z])
-    dt = t - prev if prev else 0
-    prev = t
+    angular = np.array([b.x, b.y, b.z])
     u = np.array([a.x, a.y, a.z])
     W = np.array([[0, -b.z, b.y], [b.z, 0, -b.x], [-b.y, b.x, 0]])
-    v = M @ u
-    nav = nav + v * dt
-    M = M @ (np.eye(3) + dt * W + 0.5 * dt**2 * (W @ W))
+    with nav_lock:
+        dt = t - prev if prev else 0
+        prev = t
+        w = angular
+        v = M @ u
+        nav = nav + v * dt
+        M = M @ (np.eye(3) + dt * W + 0.5 * dt**2 * (W @ W))
     # Score the navigation independently, never feed the published pose to control.
     p, q = z.pose.position, z.pose.orientation
-    truth.writerow([t, time.monotonic() - started, p.x, p.y, p.z, q.w, q.x, q.y, q.z, *u, *w])
+    truth.writerow(
+        [t, time.monotonic() - started, p.x, p.y, p.z, q.w, q.x, q.y, q.z, *u, *angular]
+    )
 
 
 yaw_offset = 0.0
@@ -61,9 +70,9 @@ entered = 0
 integral = np.zeros(3)
 
 
-def change(name, t):
+def change(name, t, position):
     global entered, state, integral
-    print("phase", round(t, 3), name, nav)
+    print("phase", round(t, 3), name, position)
     state, entered, integral = name, t, np.zeros(3)
 
 
@@ -85,58 +94,61 @@ stage = {
 
 def drive(t, dt, armed, line, depth, age, avoid_twist):
     global integral, yaw_offset
-    x, y, z = nav
-    yaw = atan2(M[1, 0], M[0, 0])
+    # update replaces each array, so these references stay valid for the entire command.
+    with nav_lock:
+        position, velocity, angular, rotation = nav, v, w, M
+    x, y, z = position
+    yaw = atan2(rotation[1, 0], rotation[0, 0])
     length, load, wrap, twist = (
         line.params[n].double_value for n in ("length", "anchor_N", "wrap", "twist")
     )
     elapsed = t - entered
     if armed and state == "wait" and age < 0.6:
-        change("dive", t)
+        change("dive", t, position)
         elapsed = 0.0
-    elif state == "dive" and z < -3.832 and abs(v[2]) < 0.035 and elapsed > 7:
-        change("rise", t)
-    elif state == "rise" and abs(z + 2.32) < 0.05 and abs(v[2]) < 0.045:
-        change("observe", t)
+    elif state == "dive" and z < -3.832 and abs(velocity[2]) < 0.035 and elapsed > 7:
+        change("rise", t, position)
+    elif state == "rise" and abs(z + 2.32) < 0.05 and abs(velocity[2]) < 0.045:
+        change("observe", t, position)
     elif state == "observe" and elapsed > 4:
-        change("lineup", t)
+        change("lineup", t, position)
     elif (
         state == "lineup"
         and abs(y + 0.35) < 0.037
         and abs(z + 3.7) < 0.05
         and abs(yaw) < 0.06
-        and abs(v[1]) < 0.045
+        and abs(velocity[1]) < 0.045
         and age < 0.45
     ):
-        change("out", t)
+        change("out", t, position)
     elif state == "out" and ((x > 1.34 and age < 0.35 and depth < 0.405) or x > 1.445):
-        change("far", t)
+        change("far", t, position)
     elif state == "far" and elapsed >= 2.5 and x > 1.42 and age < 0.35 and depth < 0.405:
-        change("turn", t)
+        change("turn", t, position)
     elif (
         state == "turn"
         and elapsed >= 7
         and line.params["mode"].string_value == "hold"
         and x > 1.395
         and abs(abs(yaw) - math.pi) < 0.035
-        and abs(w[2]) < 0.05
+        and abs(angular[2]) < 0.05
         and age < 0.35
         and abs(z + 3.70) < 0.045
         and abs(y + 0.35) < 0.035
     ):
-        change("back", t)
+        change("back", t, position)
     elif state == "back" and x < -1.45:
-        change("home", t)
+        change("home", t, position)
     elif (
         state == "home"
         and abs(y - stage["home"][1]) < 0.055
         and abs(x + 1.5) < 0.08
-        and abs(v[1]) < 0.045
+        and abs(velocity[1]) < 0.045
     ):
-        change("settle", t)
+        change("settle", t, position)
     elif state == "settle" and elapsed > 7:
-        change("done", t)
-    err = np.array(stage[state]) - nav
+        change("done", t, position)
+    err = np.array(stage[state]) - position
     limits = np.array([0.28, 0.28, 0.38])
     if state in ("out", "back"):
         limits[0] = 0.24
@@ -145,10 +157,10 @@ def drive(t, dt, armed, line, depth, age, avoid_twist):
         ref[0] = min(ref[0], 0.04)
     if state == "back" and (age > 0.55 or depth < 0.24):
         ref[0] = max(ref[0], -0.04)
-    dv = ref - v
+    dv = ref - velocity
     integral = np.clip(integral + dt * dv, -0.26, 0.26)
     force = dv * [46, 50, 56] + integral * 31 + np.abs(ref) * ref * [33.7, 54, 73.2]
-    fx, fy, fz = M.T @ force
+    fx, fy, fz = rotation.T @ force
     # Clear the surface guide before aligning the stern with the tunnel.
     heading = -0.3 if state in ("wait", "dive") and z > -0.6 else 0.0
     if state == "turn":
@@ -162,7 +174,7 @@ def drive(t, dt, armed, line, depth, age, avoid_twist):
         yaw_offset = -math.copysign(math.radians(85), twist)
         print("twist avoidance", t, twist, yaw_offset)
     heading += yaw_offset
-    torque = 3.2 * math.remainder(heading - yaw, 2 * math.pi) - 1.4 * w[2]
+    torque = 3.2 * math.remainder(heading - yaw, 2 * math.pi) - 1.4 * angular[2]
     out = np.rint(
         np.clip(
             [fx / 0.0707, -fy / 0.0707, fz / 0.1, -torque / 0.014],
@@ -177,10 +189,10 @@ def drive(t, dt, armed, line, depth, age, avoid_twist):
             t,
             time.monotonic() - started,
             state,
-            *nav,
+            *position,
             yaw,
-            *v,
-            w[2],
+            *velocity,
+            angular[2],
             *out,
             depth,
             age,

@@ -16,7 +16,7 @@ Alle drei Demos streben Echtzeit an (1×). Im Playground behält das Frontsonar 
 
 <figure><video controls preload="none" playsinline aria-label="Hin- und Rückfahrt des BlueROV2 durch denselben Tunnel" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/de/tunnel.mp4"></video><figcaption>Die Außenkamera in Gazebo, die Bordkamera des ROV und das Sonar zeichneten dieselbe Fahrt in POSIM gleichzeitig auf. In der Außenansicht verdecken die Wände des Beckens und des Tunnels Teile des Kabels. Damit das Kabel besser sichtbar ist, erscheint es mit 14 mm Durchmesser. Für die Berechnung gelten 7,6 mm.</figcaption></figure>
 
-Beide Beispiele setzen eine vollständige POSIM-Installation mit ROS 2, `gz-sim10` und POSIM Underwater sowie das oben erstellte Rust-Paket für die Kabelsimulation voraus. Native Plugins haben unter macOS die Endung `.dylib` und unter Linux `.so`. Für die Tunnelfahrt muss `ardusub` über `PATH` erreichbar sein. Installieren Sie die Python-Pakete `numpy`, `Pillow` und `pymavlink` und halten Sie die lokalen Ports 9232 und 14687 frei.
+Beide Beispiele setzen eine vollständige POSIM-Installation mit ROS 2, `gz-sim10` und POSIM Underwater sowie das oben erstellte Rust-Paket für die Kabelsimulation voraus. Native Plugins haben unter macOS die Endung `.dylib` und unter Linux `.so`. Für die Tunnelfahrt muss `ardusub` über `PATH` erreichbar sein. Installieren Sie die Python-Pakete `numpy`, `Pillow` und `pymavlink` und halten Sie den lokalen Port 9232 frei.
 
 {{CODE:tether:1}}
 
@@ -71,7 +71,7 @@ Die Beispielwerte gelten für ein sinkendes Kabel. Kalibrieren Sie die Parameter
 - **Dehnung und Biegung.** Der Löser fügt an der Führung Segmente hinzu oder entfernt sie. Für die axialen Zwangsbedingungen mit der Dehnsteifigkeit `ea` (N) löst er ein tridiagonales Gleichungssystem. Er berücksichtigt auch die Biegesteifigkeit `ei` (N·m²). Ein kleinerer Wert für `spacing` (m) ermöglicht engere Biegungen und erhöht den Rechenaufwand. Bevor Sie ein längeres Kabel einsetzen, prüfen Sie die maximale Zugkraft und die Kontakte erneut mit kleinerem Knotenabstand und kürzerem Zeitschritt `substep` (s).
 - **Verdrillung.** Der Löser führt ein Bezugssystem entlang des Kabels und erfasst die Drehung der Heckführung relativ zu diesem System. Das Rückstellmoment um die Achse des letzten Segments beträgt `−gj × twist / length` (N·m). Eine Kursänderung um 180° muss das Kabel dabei nicht um eine halbe Umdrehung verdrillen.
 
-Vor jedem Physikschritt übergibt der [Gazebo-Adapter](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) die Position und Orientierung der Heckführung an den [Rust-Löser](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src). Mit `AddWorldWrench` lässt er die berechnete Kraft und das Drehmoment am Befestigungspunkt wirken.
+Vor jedem Physikschritt übergibt der [Gazebo-Adapter](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc) die Position und Orientierung der Heckführung an den [Rust-Löser](https://github.com/IOES-Lab/TetherDyn/tree/3e434868dda0debfa5ca258e55818d994bf312c9/src). Mit `AddWorldWrench` lässt er die berechnete Kraft und das Drehmoment am Befestigungspunkt wirken.
 
 ## Signale der Winde und der Kontakte auswerten
 

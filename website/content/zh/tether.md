@@ -16,7 +16,7 @@ BlueROV2 从水面下潜，着底后上浮到水深 2.32 m 处，悬停 4 秒，
 
 <figure><video controls preload="none" playsinline aria-label="BlueROV2 往返穿越同一条隧道" width="1600" height="926" poster="{{ASSET_PREFIX}}media/tether/stern.jpg" src="{{ASSET_PREFIX}}media/tether/zh/tunnel.mp4"></video><figcaption>在同一次 POSIM 仿真中，同步录制了 Gazebo 外部相机、ROV 艇载相机和声呐的画面。外部相机看不到被池壁或隧道壁挡住的那部分缆绳。为便于观察，直径 7.6 mm 的缆绳在画面中按 14 mm 显示。</figcaption></figure>
 
-两个示例都需要完整的 POSIM 环境，包括 ROS 2、`gz-sim10`、POSIM Underwater 和上面构建的 Rust 脐带缆软件包。原生插件在 macOS 上的扩展名为 `.dylib`，在 Linux 上为 `.so`。运行隧道示例前，请确保能通过 `PATH` 找到 `ardusub`，安装 Python 包 `numpy`、`Pillow` 和 `pymavlink`，并留出本地端口 9232 和 14687。
+两个示例都需要完整的 POSIM 环境，包括 ROS 2、`gz-sim10`、POSIM Underwater 和上面构建的 Rust 脐带缆软件包。原生插件在 macOS 上的扩展名为 `.dylib`，在 Linux 上为 `.so`。运行隧道示例前，请确保能通过 `PATH` 找到 `ardusub`，安装 Python 包 `numpy`、`Pillow` 和 `pymavlink`，并留出本地端口 9232。
 
 {{CODE:tether:1}}
 
@@ -71,7 +71,7 @@ bluerov2 playground 用 `<spacing>0.05</spacing>` 设置节点的目标间距，
 - **拉伸与弯曲** — 求解器在导缆器一端增减缆段，用轴向刚度 `ea`（N）建立三对角线性方程组来求解轴向约束，同时考虑弯曲刚度 `ei`（N·m²）。减小 `spacing`（m）可以更细致地模拟急弯，也会增加计算量。使用更长的缆绳前，先缩小间距并缩短 `substep`（秒），再检查峰值张力和接触情况。
 - **扭转** — 求解器沿缆绳传递参考坐标系，跟踪末端连接件相对于该坐标系的转角。沿最后一段缆绳轴向的回复力矩为 `−gj × twist / length`（N·m）。ROV 转向 180° 并不一定会使缆绳扭转半圈。
 
-每次更新物理状态前，[Gazebo 适配器](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc)将连接件的位置和姿态传给 [Rust 求解器](https://github.com/IOES-Lab/POSIM/tree/main/gazebo/posim_gz_tether/src)，再调用 `AddWorldWrench` 将返回的力和力矩施加在连接点上。
+每次更新物理状态前，[Gazebo 适配器](https://github.com/IOES-Lab/POSIM/blob/main/gazebo/posim_gz_tether/src/TetherSystem.cc)将连接件的位置和姿态传给 [Rust 求解器](https://github.com/IOES-Lab/TetherDyn/tree/3e434868dda0debfa5ca258e55818d994bf312c9/src)，再调用 `AddWorldWrench` 将返回的力和力矩施加在连接点上。
 
 ## 读取绞车和接触状态
 
