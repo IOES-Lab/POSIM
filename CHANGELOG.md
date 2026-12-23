@@ -5,6 +5,12 @@ versioned section and add the publication date when that version ships.
 
 ## Unreleased
 
+### Changed
+
+- Remove unused `cv_bridge`, `image_transport`, `pcl_conversions` and
+  `posim_interfaces` dependencies from `multibeam_sonar`, and declare the
+  OpenCV and Eigen dependencies it uses.
+
 ## 1.2.0 - 2026-12-16
 
 [Release notes and migration guide](docs/releases/v1.2.0.md).
