@@ -68,6 +68,8 @@ El ejemplo solicita 512 haces horizontales en unos 130°, 300 rayos verticales e
 | `pointCloudTopicName` | Sufijo del tópico de nube de puntos de Gazebo | `point_cloud` | Igual |
 | `sonarImageRawTopicName` | Sufijo del tópico ROS de datos acústicos | `sonar_image_raw` | Igual |
 | `sonarImageTopicName` | Sufijo del tópico ROS de imagen | `sonar_image` | Igual |
+| `publishSonarImage` | `false` desactiva el publicador ROS de la vista previa del sonar y el procesamiento exclusivo de esa vista | true | Omitido |
+| `publishNormalImage` | `false` desactiva el publicador ROS de la vista previa de normales de superficie y el procesamiento exclusivo de esa vista | true | Omitido |
 | `frameName` | Identificador del sistema de referencia óptico | `forward_sonar_optical_link` | Igual |
 | `writeLog` | Guardar CSV en un directorio propio de cada ejecución | false | false |
 | `writeFrameInterval` | Número de fotogramas entre escrituras; entero positivo | 10 | 5 |
@@ -75,6 +77,8 @@ El ejemplo solicita 512 haces horizontales en unos 130°, 300 rayos verticales e
 | `plotScaler` | Se lee y se muestra, pero no interviene en la generación de imágenes | 10 | Omitido |
 
 Los modelos de sonar BlueView P900 y BlueROV2 Heavy incluidos usan `sensorGain=1`. Duplicar `sensorGain` duplica la amplitud bruta del eco y eleva el nivel unos 6,02 dB. La imagen muestra los 60 dB por debajo del máximo de cada fotograma. El tópico ROS bruto publica el nivel `20 × log10(|return|)` en dB, sin normalización. Los registros CSV guardan los ecos complejos.
+
+Estos dos booleanos son parámetros SDF independientes bajo `<gz:multibeam_sonar><spec>`, leídos al cargar, no controles GUI que se puedan cambiar durante la ejecución. Para funcionar sin interfaz gráfica ni estas vistas previas, establezca ambos en `false`; la presencia de suscriptores no anula este valor. La publicación de los ecos brutos como `ProjectedSonarImage` y los cálculos acústicos siguen activos y sin cambios. Las normales de superficie necesarias para la acústica se siguen calculando aunque su vista previa esté desactivada. El renderizado de Gazebo sigue siendo necesario.
 
 ### Tópicos y sistemas de referencia
 

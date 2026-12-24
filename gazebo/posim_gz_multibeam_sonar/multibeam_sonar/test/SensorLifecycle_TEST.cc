@@ -16,6 +16,7 @@
 #include <gz/rendering/Visual.hh>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <sdf/Link.hh>
 #include <sdf/Model.hh>
 #include <sdf/Root.hh>
@@ -119,10 +120,16 @@ bool CheckRawGain(
 
 int main(int argc, char ** argv)
 {
-  if (argc != 2)
+  const bool previewCase = argc == 3;
+  const std::string mode = previewCase ? argv[2] : "default";
+  if (
+    (argc != 2 && argc != 3) ||
+    (mode != "default" && mode != "11" && mode != "01" && mode != "10" && mode != "00"))
   {
     return 2;
   }
+  const bool publishSonar = mode == "default" || mode[0] == '1';
+  const bool publishNormal = mode == "default" || mode[1] == '1';
 #ifdef __APPLE__
   @autoreleasepool
 #endif
@@ -167,6 +174,29 @@ int main(int argc, char ** argv)
                                  ->GetElement("scan")
                                  ->GetElement("horizontal")
                                  ->Get<unsigned>("beams");
+    auto peerConfig = config;
+    if (previewCase && mode != "default")
+    {
+      const auto element = config.Element()->Clone();
+      const auto spec = element->GetElement("gz:multibeam_sonar")->GetElement("spec");
+      auto addSwitch = [&](const char * name, bool enabled)
+      {
+        auto value = spec->GetElement("writeLog")->Clone();
+        value->SetName(name);
+        if (!value->Set(enabled))
+        {
+          return false;
+        }
+        spec->InsertElement(value);
+        return true;
+      };
+      if (
+        !addSwitch("publishSonarImage", publishSonar) ||
+        !addSwitch("publishNormalImage", publishNormal) || !config.Load(element).empty())
+      {
+        return 2;
+      }
+    }
     config.SetTopic(
       "/sonar_lifecycle_" +
       std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -222,6 +252,9 @@ int main(int argc, char ** argv)
     executor.add_node(observer);
     std::set<int64_t> stamps;
     std::set<int64_t> imageStamps;
+    std::set<int64_t> normalStamps;
+    using Raw = marine_acoustic_msgs::msg::ProjectedSonarImage;
+    std::map<int64_t, Raw::ConstSharedPtr> rawFrames, peerRawFrames;
     int64_t minimumStamp = 0;
     bool valid = true;
     bool finiteReturn = false;
@@ -237,6 +270,19 @@ int main(int argc, char ** argv)
         if (stamp > minimumStamp)
         {
           stamps.insert(stamp);
+          if (previewCase)
+          {
+            rawFrames.emplace(stamp, msg);
+            valid &= msg->image.dtype == marine_acoustic_msgs::msg::SonarImageData::DTYPE_FLOAT32 &&
+                     msg->ranges.size() > 1 && msg->beam_directions.size() == expectedBeams &&
+                     msg->ping_info.frequency > 0 && msg->ping_info.sound_speed > 0 &&
+                     msg->ping_info.rx_beamwidths.size() == expectedBeams &&
+                     msg->ping_info.tx_beamwidths.size() == expectedBeams &&
+                     std::adjacent_find(
+                       msg->ranges.begin(), msg->ranges.end(), [](float x, float y)
+                       { return !std::isfinite(x) || !(x < y); }) == msg->ranges.end() &&
+                     std::isfinite(msg->ranges.back());
+          }
           for (size_t offset = 0; offset + sizeof(float) <= msg->image.data.size();
                offset += sizeof(float))
           {
@@ -248,26 +294,39 @@ int main(int argc, char ** argv)
       });
     // Preserve the legacy raw-only subscription control. The physical fixture
     // additionally checks that display and raw messages retain paired stamps.
-    rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr imageSub;
-    if (physical)
+    rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr imageSub, normalSub;
+    auto subscribeImage =
+      [&](const char * topic, const char * encoding, std::set<int64_t> & received)
     {
-      imageSub = observer->create_subscription<sensor_msgs::msg::Image>(
-        config.Topic() + "/sonar_image", rclcpp::SensorDataQoS(),
-        [&](sensor_msgs::msg::Image::ConstSharedPtr msg)
+      return observer->create_subscription<sensor_msgs::msg::Image>(
+        config.Topic() + topic, rclcpp::SensorDataQoS(),
+        [&, encoding, received = &received](sensor_msgs::msg::Image::ConstSharedPtr msg)
         {
           valid &= msg->width > 0 && msg->height > 0 && !msg->data.empty();
+          if (previewCase)
+          {
+            valid &= msg->encoding == encoding && msg->step >= msg->width * 3 &&
+                     msg->data.size() == size_t(msg->height) * msg->step;
+          }
           const int64_t stamp =
             int64_t(msg->header.stamp.sec) * 1000000000 + msg->header.stamp.nanosec;
           if (stamp > minimumStamp)
           {
-            imageStamps.insert(stamp);
+            received->insert(stamp);
           }
         });
+    };
+    if (physical)
+    {
+      imageSub = subscribeImage("/sonar_image", "bgr8", imageStamps);
+    }
+    if (previewCase)
+    {
+      normalSub = subscribeImage("/normal_image", "rgb8", normalStamps);
     }
     gz::sensors::WorldState state;
     // Keep another camera alive while the main sensor changes scenes. Its
     // compositor must still render after the main camera's materials disappear.
-    auto peerConfig = config;
     peerConfig.SetName(config.Name() + "_peer");
     peerConfig.SetTopic(config.Topic() + "_peer");
     auto peer = std::make_unique<gz::sensors::MultibeamSonarSensor>();
@@ -293,6 +352,10 @@ int main(int argc, char ** argv)
         if (stamp > minimumStamp)
         {
           peerStamps.insert(stamp);
+          if (previewCase)
+          {
+            peerRawFrames.emplace(stamp, msg);
+          }
           for (size_t offset = 0; offset + sizeof(float) <= msg->image.data.size();
                offset += sizeof(float))
           {
@@ -322,22 +385,49 @@ int main(int argc, char ** argv)
     {
       stamps.clear();
       imageStamps.clear();
+      normalStamps.clear();
+      rawFrames.clear();
+      peerRawFrames.clear();
       peerStamps.clear();
       peerFiniteReturn = false;
       finiteReturn = false;
       minimumStamp = sim;
-      auto paired = [&]()
+      auto paired = [&](const std::set<int64_t> & received)
       {
         size_t count = 0;
         for (auto stamp : stamps)
         {
-          count += imageStamps.count(stamp);
+          count += received.count(stamp);
         }
         return count;
       };
+      auto outputsReady = [&]()
+      {
+        return (!physical || !publishSonar || paired(imageStamps) >= 3) &&
+               (!previewCase || !publishNormal || paired(normalStamps) >= 3);
+      };
+      auto publishersReady = [&]()
+      {
+        return sub->get_publisher_count() == 1 && peerSub->get_publisher_count() == 1 &&
+               imageSub->get_publisher_count() == unsigned(publishSonar) &&
+               normalSub->get_publisher_count() == unsigned(publishNormal);
+      };
       bool updated = true;
       const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(8);
-      while ((stamps.size() < 3 || peerStamps.size() < 3 || (physical && paired() < 3)) &&
+      if (previewCase)
+      {
+        while (!publishersReady() && std::chrono::steady_clock::now() < deadline)
+        {
+          executor.spin_some();
+          std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        if (!publishersReady())
+        {
+          return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+      }
+      while ((stamps.size() < 3 || peerStamps.size() < 3 || !outputsReady()) &&
              std::chrono::steady_clock::now() < deadline)
       {
         sim += 500000000;
@@ -355,6 +445,23 @@ int main(int argc, char ** argv)
           break;
         }
         sensor->PostUpdate(std::chrono::nanoseconds(sim));
+        if (previewCase)
+        {
+          while ((!rawFrames.count(sim) || !peerRawFrames.count(sim) ||
+                  (publishSonar && !imageStamps.count(sim)) ||
+                  (publishNormal && !normalStamps.count(sim))) &&
+                 std::chrono::steady_clock::now() < deadline)
+          {
+            executor.spin_some();
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+          }
+          if (!rawFrames.count(sim) || !peerRawFrames.count(sim))
+          {
+            updated = false;
+            break;
+          }
+          valid &= *rawFrames.at(sim) == *peerRawFrames.at(sim);
+        }
         executor.spin_some();
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
       }
@@ -364,8 +471,10 @@ int main(int argc, char ** argv)
                 << ",\"has_connections\":" << sensor->HasConnections()
                 << ",\"a_sensors\":" << a->SensorCount() << ",\"b_sensors\":" << b->SensorCount()
                 << "}" << std::endl;
-      return updated && stamps.size() >= 3 && peerStamps.size() >= 3 && valid &&
-             (!physical || (paired() >= 3 && finiteReturn && peerFiniteReturn));
+      return updated && stamps.size() >= 3 && peerStamps.size() >= 3 && valid && outputsReady() &&
+             (!physical || (finiteReturn && peerFiniteReturn)) &&
+             (!previewCase || (publishersReady() && (publishSonar || imageStamps.empty()) &&
+                               (publishNormal || normalStamps.empty())));
     };
     sensor->SetScene(a);
     attach(a);
@@ -406,6 +515,7 @@ int main(int argc, char ** argv)
     sub.reset();
     peerSub.reset();
     imageSub.reset();
+    normalSub.reset();
     observer.reset();
     context->shutdown("control complete");
     engine->DestroyScene(a);

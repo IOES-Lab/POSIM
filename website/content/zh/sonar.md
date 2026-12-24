@@ -68,6 +68,8 @@ Gazebo 提供场景几何。声纳模型估计表面法线，计算声学后向�
 | `pointCloudTopicName` | Gazebo 点云话题后缀 | `point_cloud` | 相同 |
 | `sonarImageRawTopicName` | ROS 原始声学数据话题后缀 | `sonar_image_raw` | 相同 |
 | `sonarImageTopicName` | ROS 图像话题后缀 | `sonar_image` | 相同 |
+| `publishSonarImage` | `false` 禁用声纳预览的 ROS 发布器及仅供预览使用的处理 | true | 省略 |
+| `publishNormalImage` | `false` 禁用表面法线预览的 ROS 发布器及仅供预览使用的处理 | true | 省略 |
 | `frameName` | 光学坐标系 ID | `forward_sonar_optical_link` | 相同 |
 | `writeLog` | 将 CSV 写入每次运行的独立目录 | false | false |
 | `writeFrameInterval` | 两次写入之间的帧数，正整数 | 10 | 5 |
@@ -75,6 +77,8 @@ Gazebo 提供场景几何。声纳模型估计表面法线，计算声学后向�
 | `plotScaler` | 读取并输出，但不参与图像生成 | 10 | 未设置 |
 
 随附的 BlueView P900 和 BlueROV2 Heavy 声纳模型使用 `sensorGain=1`。将 `sensorGain` 加倍，原始回波幅值也会加倍，电平约升高 6.02 dB。显示图像的范围为每帧峰值以下 60 dB。原始 ROS 话题以 dB 为单位发布未经归一化的电平 `20 × log10(|return|)`。CSV 日志保存复数回波值。
+
+这两个布尔值是 `<gz:multibeam_sonar><spec>` 中相互独立的 SDF 配置，在加载时读取，并非运行时 GUI 控件。无头运行且不需要这些预览时，可将两者均设为 `false`；订阅者的存在不会覆盖 `false` 设置。原始 `ProjectedSonarImage` 回波发布和声学计算保持启用且不变，禁用法线预览后仍会计算声学计算所需的表面法线。Gazebo 渲染仍然必需。
 
 ### 话题与坐标系
 
