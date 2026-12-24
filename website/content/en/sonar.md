@@ -141,6 +141,8 @@ The actual received rate depends on computation and rendering. Read [the sensor 
 | `pointCloudTopicName` | Gazebo point-cloud suffix | `point_cloud` | Same |
 | `sonarImageRawTopicName` | ROS raw-return suffix | `sonar_image_raw` | Same |
 | `sonarImageTopicName` | ROS image suffix | `sonar_image` | Same |
+| `publishSonarImage` | `false` disables the sonar preview's ROS publisher and preview-only processing | true | Omitted |
+| `publishNormalImage` | `false` disables the surface-normal preview's ROS publisher and preview-only processing | true | Omitted |
 | `frameName` | Image optical frame ID | `forward_sonar_optical_link` | Same |
 | `writeLog` | Write raw CSV files in a separate run directory | false | false |
 | `writeFrameInterval` | Frames between CSV writes; use a positive integer | 10 | 5 |
@@ -148,6 +150,8 @@ The actual received rate depends on computation and rendering. Read [the sensor 
 | `plotScaler` | Parsed and printed, but not used in image generation | 10 | Omitted |
 
 The shipped BlueView P900 and BlueROV2 Heavy sonar models use `sensorGain=1`. Doubling `sensorGain` doubles the raw echo amplitude, an increase of about 6.02 dB. The display shows the 60 dB below each frame's peak. The raw ROS topic carries unnormalized levels as `20 × log10(|return|)` in dB. The CSV log stores the complex returns.
+
+These booleans are independent, load-time SDF settings under `<gz:multibeam_sonar><spec>`, not runtime GUI controls. Set both to `false` for headless use without these previews; subscribers cannot override `false`. Raw `ProjectedSonarImage` returns and acoustic calculations remain enabled and unchanged, including the surface normals needed for acoustics when the normal preview is disabled. Gazebo rendering is still required.
 
 ### Topics and frames
 

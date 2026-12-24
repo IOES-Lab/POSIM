@@ -141,6 +141,8 @@ Gazebo는 장면의 기하 정보를 제공합니다. 소나 모델은 표면 �
 | `pointCloudTopicName` | Gazebo 점군 토픽 접미사 | `point_cloud` | 동일 |
 | `sonarImageRawTopicName` | ROS 원시 관측 토픽 접미사 | `sonar_image_raw` | 동일 |
 | `sonarImageTopicName` | ROS 영상 토픽 접미사 | `sonar_image` | 동일 |
+| `publishSonarImage` | `false`이면 소나 미리보기의 ROS 발행자와 미리보기 전용 처리를 비활성화 | true | 생략 |
+| `publishNormalImage` | `false`이면 표면 법선 미리보기의 ROS 발행자와 미리보기 전용 처리를 비활성화 | true | 생략 |
 | `frameName` | 영상 광학 좌표계 ID | `forward_sonar_optical_link` | 동일 |
 | `writeLog` | 실행별 별도 디렉터리에 원시 CSV 기록 | false | false |
 | `writeFrameInterval` | CSV 기록 사이의 프레임 수. 양의 정수 사용 | 10 | 5 |
@@ -148,6 +150,8 @@ Gazebo는 장면의 기하 정보를 제공합니다. 소나 모델은 표면 �
 | `plotScaler` | 읽고 출력하지만 영상 생성에는 사용하지 않음 | 10 | 생략 |
 
 기본 제공 BlueView P900과 BlueROV2 Heavy 소나 모델은 `sensorGain=1`을 사용합니다. `sensorGain`을 두 배로 높이면 원시 반사 진폭이 두 배가 되어 레벨이 약 6.02 dB 올라갑니다. 표시 영상은 프레임마다 최댓값을 기준으로 아래 60 dB 범위를 보여 줍니다. 원시 ROS 토픽은 정규화하지 않은 레벨 `20 × log10(|return|)`을 dB 단위로 발행합니다. CSV 로그에는 복소 반사값을 저장합니다.
+
+두 불리언은 `<gz:multibeam_sonar><spec>` 아래에서 서로 독립적으로 지정하는 로드 시점 SDF 설정이며, 실행 중 GUI에서 조작하는 항목이 아닙니다. 미리보기 없이 헤드리스로 사용하려면 둘 다 `false`로 설정합니다. 구독자가 있어도 `false` 설정은 바뀌지 않습니다. 원시 `ProjectedSonarImage` 관측 발행과 음향 계산은 그대로 유지되며, 법선 미리보기를 꺼도 음향 계산에 필요한 표면 법선은 계속 계산합니다. Gazebo 렌더링은 여전히 필요합니다.
 
 ### 토픽과 좌표계
 

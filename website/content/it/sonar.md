@@ -68,6 +68,8 @@ L'esempio richiede 512 fasci orizzontali su circa 130°, 300 raggi verticali su 
 | `pointCloudTopicName` | Suffisso del topic Gazebo della nuvola di punti | `point_cloud` | Uguale |
 | `sonarImageRawTopicName` | Suffisso del topic ROS degli echi grezzi | `sonar_image_raw` | Uguale |
 | `sonarImageTopicName` | Suffisso del topic ROS dell'immagine | `sonar_image` | Uguale |
+| `publishSonarImage` | `false` disattiva il publisher ROS dell'anteprima sonar e l'elaborazione riservata a tale anteprima | true | Omesso |
+| `publishNormalImage` | `false` disattiva il publisher ROS dell'anteprima delle normali di superficie e l'elaborazione riservata a tale anteprima | true | Omesso |
 | `frameName` | Identificatore del sistema di riferimento ottico | `forward_sonar_optical_link` | Uguale |
 | `writeLog` | Scrivere CSV in una cartella distinta per ogni esecuzione | false | false |
 | `writeFrameInterval` | Fotogrammi tra due scritture; intero positivo | 10 | 5 |
@@ -75,6 +77,8 @@ L'esempio richiede 512 fasci orizzontali su circa 130°, 300 raggi verticali su 
 | `plotScaler` | Letto e stampato, ma non usato nella generazione dell'immagine | 10 | Non specificato |
 
 I modelli di sonar BlueView P900 e BlueROV2 Heavy inclusi usano `sensorGain=1`. Raddoppiare `sensorGain` raddoppia l'ampiezza grezza degli echi e aumenta il livello di circa 6,02 dB. La visualizzazione copre i 60 dB sotto il massimo di ciascun fotogramma. Il topic ROS grezzo pubblica il livello `20 × log10(|return|)` in dB senza normalizzazione. Il log CSV conserva gli echi complessi.
+
+Questi due booleani sono impostazioni SDF indipendenti in `<gz:multibeam_sonar><spec>`, lette al caricamento, non controlli GUI modificabili durante l'esecuzione. Per l'uso senza interfaccia grafica né queste anteprime, impostare entrambi su `false`; la presenza di sottoscrittori non annulla questo valore. La pubblicazione degli echi grezzi come `ProjectedSonarImage` e i calcoli acustici restano attivi e invariati. Le normali di superficie necessarie per l'acustica vengono comunque calcolate anche quando la relativa anteprima è disattivata. Il rendering di Gazebo resta necessario.
 
 ### Topic e sistemi di riferimento
 

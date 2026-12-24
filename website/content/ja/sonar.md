@@ -68,6 +68,8 @@ P900センサーはモデルの`<link>`内に配置します。
 | `pointCloudTopicName` | Gazeboの点群トピックの接尾辞 | `point_cloud` | 同じ |
 | `sonarImageRawTopicName` | ROSの生データトピックの接尾辞 | `sonar_image_raw` | 同じ |
 | `sonarImageTopicName` | ROSの画像トピックの接尾辞 | `sonar_image` | 同じ |
+| `publishSonarImage` | `false` でソナープレビューの ROS パブリッシャーとプレビュー専用処理を無効化 | true | 省略 |
+| `publishNormalImage` | `false` で表面法線プレビューの ROS パブリッシャーとプレビュー専用処理を無効化 | true | 省略 |
 | `frameName` | 光学座標系のID | `forward_sonar_optical_link` | 同じ |
 | `writeLog` | 実行ごとの専用ディレクトリにCSVを保存 | false | false |
 | `writeFrameInterval` | CSVを保存する間隔、フレーム数。正の整数 | 10 | 5 |
@@ -75,6 +77,8 @@ P900センサーはモデルの`<link>`内に配置します。
 | `plotScaler` | 読み込み・表示のみで、画像生成には使われない | 10 | 省略 |
 
 同梱の BlueView P900 と BlueROV2 Heavy のソナーモデルでは `sensorGain=1` です。`sensorGain` を 2 倍にすると、生の反射振幅も 2 倍になり、レベルは約 6.02 dB 上がります。表示画像は、各フレームの最大値から下に 60 dB の範囲を表示します。生データの ROS トピックは、正規化していないレベル `20 × log10(|return|)` を dB 単位で配信します。CSV ログには複素反射値を記録します。
+
+この 2 つの真偽値は、`<gz:multibeam_sonar><spec>` 内で個別に指定する読み込み時の SDF 設定であり、実行中に操作する GUI コントロールではありません。プレビューなしでヘッドレス運用する場合は、両方を `false` に設定します。サブスクライバーがあっても `false` の設定は変わりません。生データの `ProjectedSonarImage` の配信と音響計算は変わらず有効で、法線プレビューを無効にしても音響計算に必要な表面法線は計算します。Gazebo のレンダリングは引き続き必要です。
 
 ### トピックと座標系
 

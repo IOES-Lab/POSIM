@@ -68,6 +68,8 @@ Das Beispiel fordert 512 horizontale Strahlen über etwa 130°, 300 vertikale Ab
 | `pointCloudTopicName` | Suffix des Gazebo-Punktwolken-Topics | `point_cloud` | Gleich |
 | `sonarImageRawTopicName` | Suffix des ROS-Topics für Rohdaten | `sonar_image_raw` | Gleich |
 | `sonarImageTopicName` | Suffix des ROS-Bild-Topics | `sonar_image` | Gleich |
+| `publishSonarImage` | `false` deaktiviert den ROS-Publisher der Sonarvorschau und die reine Vorschauverarbeitung | true | Weggelassen |
+| `publishNormalImage` | `false` deaktiviert den ROS-Publisher der Oberflächennormalenvorschau und die reine Vorschauverarbeitung | true | Weggelassen |
 | `frameName` | Kennung des optischen Koordinatensystems | `forward_sonar_optical_link` | Gleich |
 | `writeLog` | CSV-Dateien in einem eigenen Verzeichnis je Lauf schreiben | false | false |
 | `writeFrameInterval` | Bilder zwischen zwei Schreibvorgängen; positive ganze Zahl | 10 | 5 |
@@ -75,6 +77,8 @@ Das Beispiel fordert 512 horizontale Strahlen über etwa 130°, 300 vertikale Ab
 | `plotScaler` | Wird eingelesen und ausgegeben, wirkt aber nicht auf die Bilderzeugung | 10 | Nicht gesetzt |
 
 Die mitgelieferten Sonarmodelle BlueView P900 und BlueROV2 Heavy verwenden `sensorGain=1`. Eine Verdopplung von `sensorGain` verdoppelt die Rohechoamplitude. Der Pegel steigt dabei um etwa 6,02 dB. Die Anzeige umfasst die 60 dB unterhalb des Maximums des jeweiligen Bildes. Das ROS-Rohdatentopic liefert den unnormierten Pegel `20 × log10(|return|)` in dB. Die CSV-Protokolle enthalten die komplexen Echos.
+
+Diese beiden booleschen Werte sind unabhängige SDF-Einstellungen unter `<gz:multibeam_sonar><spec>`, die beim Laden gelesen werden, keine GUI-Bedienelemente für die Laufzeit. Für den Headless-Betrieb ohne diese Vorschauen beide auf `false` setzen; Subscriber können `false` nicht überschreiben. Die Veröffentlichung der Rohdaten als `ProjectedSonarImage` und die akustischen Berechnungen bleiben unverändert aktiv. Auch bei deaktivierter Normalenvorschau werden die für die Akustik benötigten Oberflächennormalen berechnet. Gazebo-Rendering bleibt erforderlich.
 
 ### Topics und Koordinatensysteme
 
