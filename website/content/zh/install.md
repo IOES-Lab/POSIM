@@ -16,7 +16,7 @@
 
 {{CODE:install:1}}
 
-脚本安装ROS 2 Lyrical、Gazebo Jetty、ArduSub、ArduRover、MAVROS和波浪库。Wave Sim作为外部依赖，按固定版本获取并编译，不需要递归克隆POSIM。
+脚本安装ROS 2 Lyrical、Gazebo Jetty、ArduSub、ArduRover、MAVROS和波浪库。递归克隆会同时下载 TetherDyn。安装脚本会单独下载并编译指定版本的 Wave Sim。
 
 ## 3. 准备工作空间依赖
 

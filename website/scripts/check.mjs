@@ -134,6 +134,12 @@ for (const { code: lang } of languages) {
   }
 }
 if (haveSource) {
+  const demo = await readFile(path.join(repository, 'gazebo/posim_gz_tether/examples/bluerov2_tether.sdf'), 'utf8');
+  const guide = await readContent('en', 'tether');
+  const template = guide.match(/```xml\n([\s\S]*?)\n```/)?.[1];
+  if (!template || !demo.replace(/^ +/gm, '').includes(template.replace(/^ +/gm, ''))) {
+    fail('The tether SDF template must match the BlueROV2 demo');
+  }
   const worlds = (await readdir(path.join(repository, 'models/posim_worlds/worlds'))).filter(f => f.endsWith('.world')).sort();
   const objects = (await readdir(path.join(repository, 'models/posim_object_models/description'), { withFileTypes: true })).filter(f => f.isDirectory()).map(f => f.name).sort();
   if (JSON.stringify(worlds) !== JSON.stringify(catalog.worlds) || JSON.stringify(objects) !== JSON.stringify(catalog.objects)) fail('Catalog is stale; run pnpm catalog');

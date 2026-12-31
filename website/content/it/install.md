@@ -16,7 +16,7 @@ Usa un ambiente Ubuntu 26.04 dedicato. Lo script usa `sudo` per configurare come
 
 {{CODE:install:1}}
 
-Installa ROS 2 Lyrical, Gazebo Jetty, ArduSub, ArduRover, MAVROS e le librerie delle onde. Wave Sim viene scaricato a una revisione fissata e compilato come dipendenza esterna; non serve clonare POSIM in modo ricorsivo.
+Installa ROS 2 Lyrical, Gazebo Jetty, ArduSub, ArduRover, MAVROS e le librerie delle onde. Il clone ricorsivo include TetherDyn. Lo script scarica e compila separatamente la revisione specificata di Wave Sim.
 
 ## 3. Risolvere le dipendenze del workspace
 

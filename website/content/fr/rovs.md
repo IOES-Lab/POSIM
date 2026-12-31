@@ -2,6 +2,8 @@
 
 L'argument `namespace` sélectionne le répertoire d'un modèle installé. Les topics ROS suivent la configuration de ce modèle.
 
+Essayez le [câble ombilical et le treuil du BlueROV2](tether.md) dans Gazebo.
+
 ## Modèles disponibles
 
 | Modèle | Utilisation |

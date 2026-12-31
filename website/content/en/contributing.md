@@ -5,7 +5,7 @@ Contributions to POSIM's code and documentation are welcome. Start with a focuse
 ## Work in a branch
 
 ```bash
-git clone https://github.com/IOES-Lab/POSIM.git
+git clone --recurse-submodules https://github.com/IOES-Lab/POSIM.git
 cd POSIM
 git switch -c my-change
 ```

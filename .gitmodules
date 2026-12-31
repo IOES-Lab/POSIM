@@ -1,0 +1,3 @@
+[submodule "gazebo/posim_gz_tether/tetherdyn"]
+	path = gazebo/posim_gz_tether/tetherdyn
+	url = https://github.com/IOES-Lab/TetherDyn.git

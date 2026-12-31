@@ -16,7 +16,7 @@ Verwenden Sie eine eigene Ubuntu-26.04-Umgebung. Das Skript richtet mit `sudo` d
 
 {{CODE:install:1}}
 
-Das Skript installiert ROS 2 Lyrical, Gazebo Jetty, ArduSub, ArduRover, MAVROS und die Wellenbibliotheken. Wave Sim wird als externe Abhängigkeit aus einer festgelegten Revision gebaut. Ein rekursiver POSIM-Klon ist nicht nötig.
+Das Skript installiert ROS 2 Lyrical, Gazebo Jetty, ArduSub, ArduRover, MAVROS und die Wellenbibliotheken. Beim rekursiven Klonen wird auch TetherDyn heruntergeladen. Das Skript lädt Wave Sim separat in der festgelegten Revision herunter und kompiliert es.
 
 ## 3. Abhängigkeiten des Arbeitsbereichs auflösen
 

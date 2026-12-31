@@ -16,7 +16,7 @@ Ubuntu 26.04 の専用環境を推奨します。スクリプトは `sudo` を�
 
 {{CODE:install:1}}
 
-ROS 2 Lyrical、Gazebo Jetty、ArduSub、ArduRover、MAVROS、波のライブラリをインストールします。Wave Simは固定したリビジョンを取得してビルドする外部依存です。POSIMを再帰的にクローンする必要はありません。
+ROS 2 Lyrical、Gazebo Jetty、ArduSub、ArduRover、MAVROS、波のライブラリをインストールします。再帰的にクローンすると、TetherDyn も取得できます。スクリプトは Wave Sim を指定されたリビジョンで別途取得し、ビルドします。
 
 ## 3. ワークスペースの依存関係を準備する
 

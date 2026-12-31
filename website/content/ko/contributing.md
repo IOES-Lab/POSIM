@@ -5,7 +5,7 @@ POSIM 코드와 문서 개선에 참여해 주세요. 다른 사람이 재현할
 ## 브랜치에서 작업
 
 ```bash
-git clone https://github.com/IOES-Lab/POSIM.git
+git clone --recurse-submodules https://github.com/IOES-Lab/POSIM.git
 cd POSIM
 git switch -c my-change
 ```

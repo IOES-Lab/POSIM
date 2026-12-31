@@ -8,7 +8,7 @@ Run the following in Bash:
 
 ```bash
 mkdir -p ~/posim_ws/src
-git clone https://github.com/IOES-Lab/POSIM.git ~/posim_ws/src/posim
+git clone --recurse-submodules https://github.com/IOES-Lab/POSIM.git ~/posim_ws/src/posim
 cd ~/posim_ws
 ```
 
@@ -27,7 +27,7 @@ source /opt/ros/lyrical/setup.bash
 source "$HOME/.ros_ardusub_env/env"
 ```
 
-Wave Sim is fetched at the pinned upstream revision and built by the helper. It is an external build dependency; a recursive Git clone is not required.
+Cloning recursively checks out TetherDyn. The installer downloads and builds Wave Sim separately at its pinned revision.
 
 ## 3. Resolve workspace dependencies
 
@@ -77,6 +77,7 @@ Record the current revision, pull the desired POSIM revision, then repeat depend
 ```bash
 git -C ~/posim_ws/src/posim rev-parse HEAD
 git -C ~/posim_ws/src/posim pull --ff-only
+git -C ~/posim_ws/src/posim submodule update --init --recursive
 ```
 
 ## 5. Run the demo world

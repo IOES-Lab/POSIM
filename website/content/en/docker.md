@@ -33,7 +33,7 @@ Use documentation matching the selected revision. Pulling a new image does not u
 For a local modification, build the checkout you intend to run. On the host:
 
 ```bash
-git clone https://github.com/IOES-Lab/POSIM.git
+git clone --recurse-submodules https://github.com/IOES-Lab/POSIM.git
 cd POSIM
 git rev-parse HEAD
 ```

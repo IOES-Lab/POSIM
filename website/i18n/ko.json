@@ -64,6 +64,7 @@
     "heightmaps": "높이맵 지형",
     "sonar-tuning": "소나 설정과 실험",
     "currents": "해류",
+    "tether": "ROV 테더와 윈치",
     "underwater-rendering": "수중 장면 효과",
     "camera": "수중 카메라",
     "gnss": "해양 GNSS",

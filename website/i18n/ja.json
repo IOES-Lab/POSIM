@@ -36,6 +36,7 @@
     "heightmaps": "ハイトマップによる地形",
     "sonar-tuning": "ソナーの設定と調整",
     "currents": "海流",
+    "tether": "ROV のテザーとウインチ",
     "underwater-rendering": "水中シーンの表現",
     "camera": "水中カメラ",
     "gnss": "海洋GNSS",

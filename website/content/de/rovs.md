@@ -2,6 +2,8 @@
 
 Das Argument `namespace` wählt das Verzeichnis eines installierten Modells. Die ROS-Topics ergeben sich aus dessen Konfiguration.
 
+Testen Sie [Kabel und Winde des BlueROV2](tether.md) in Gazebo.
+
 ## Verfügbare Modelle
 
 | Modell | Verwendung |
