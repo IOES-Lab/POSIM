@@ -647,11 +647,17 @@ bool MultibeamSonarSensor::Implementation::InitializeBeamArrangement(MultibeamSo
     this->ros_node_->create_publisher<marine_acoustic_msgs::msg::ProjectedSonarImage>(
       _sensor->Topic() + "/" + this->sonarImageRawTopicName, rclcpp::SystemDefaultsQoS());
 
-  this->sonarImagePub = this->ros_node_->create_publisher<sensor_msgs::msg::Image>(
-    _sensor->Topic() + "/" + this->sonarImageTopicName, rclcpp::SystemDefaultsQoS());
+  if (sensorElement->Get<bool>("publishSonarImage", true).first)
+  {
+    this->sonarImagePub = this->ros_node_->create_publisher<sensor_msgs::msg::Image>(
+      _sensor->Topic() + "/" + this->sonarImageTopicName, rclcpp::SystemDefaultsQoS());
+  }
 
-  this->normalImagePub = this->ros_node_->create_publisher<sensor_msgs::msg::Image>(
-    _sensor->Topic() + "/normal_image", rclcpp::SystemDefaultsQoS());
+  if (sensorElement->Get<bool>("publishNormalImage", true).first)
+  {
+    this->normalImagePub = this->ros_node_->create_publisher<sensor_msgs::msg::Image>(
+      _sensor->Topic() + "/normal_image", rclcpp::SystemDefaultsQoS());
+  }
 
   // Configure skips
   if (this->raySkips == 0)
@@ -1654,117 +1660,123 @@ void MultibeamSonarSensor::Implementation::ComputeSonarImage()
   this->sonarRawDataMsg.image = sonar_image_data;
   this->sonarImageRawPub->publish(this->sonarRawDataMsg);
 
-  // Fan coordinates are metric (one range bin per pixel), not beam-index
-  // coordinates. Keep the full lateral extent and the zero-range origin inside
-  // the raster, independently of the number of horizontal beams.
-  const unsigned int radius = this->nFreq;
-  cv::Mat Intensity_image = cv::Mat::zeros(cv::Size(2 * radius + 1, radius + 1), CV_8UC1);
-
-  const float rangeMax = this->maxDistance;
-  const float rangeRes = ranges[1] - ranges[0];
-  const int nEffectiveRanges = ceil(rangeMax / rangeRes);
-  const cv::Point origin(radius, radius);
-  const float binThickness = 2 * ceil(radius / nEffectiveRanges);
-
-  struct BearingEntry
+  if (this->sonarImagePub)
   {
-    float begin, center, end;
-    BearingEntry(float b, float c, float e) : begin(b), center(c), end(e) { ; }
-  };
+    // Fan coordinates are metric (one range bin per pixel), not beam-index
+    // coordinates. Keep the full lateral extent and the zero-range origin inside
+    // the raster, independently of the number of horizontal beams.
+    const unsigned int radius = this->nFreq;
+    cv::Mat Intensity_image = cv::Mat::zeros(cv::Size(2 * radius + 1, radius + 1), CV_8UC1);
 
-  std::vector<BearingEntry> angles;
-  angles.reserve(this->nBeams);
+    const float rangeMax = this->maxDistance;
+    const float rangeRes = ranges[1] - ranges[0];
+    const int nEffectiveRanges = ceil(rangeMax / rangeRes);
+    const cv::Point origin(radius, radius);
+    const float binThickness = 2 * ceil(radius / nEffectiveRanges);
 
-  for (int b = 0; b < this->nBeams; ++b)
-  {
-    const float center = this->receiveAngles[b];
-    float begin = 0.0, end = 0.0;
-    if (b == 0)
+    struct BearingEntry
     {
-      end = (this->receiveAngles[b + 1] + center) / 2.0;
-      begin = 2 * center - end;
-    }
-    else if (b == this->nBeams - 1)
-    {
-      begin = angles[b - 1].end;
-      end = 2 * center - begin;
-    }
-    else
-    {
-      begin = angles[b - 1].end;
-      end = (this->receiveAngles[b + 1] + center) / 2.0;
-    }
-    angles.push_back(BearingEntry(begin, center, end));
-  }
+      float begin, center, end;
+      BearingEntry(float b, float c, float e) : begin(b), center(c), end(e) { ; }
+    };
 
-  const float ThetaShift = 1.5 * M_PI;
+    std::vector<BearingEntry> angles;
+    angles.reserve(this->nBeams);
 
-  float max_power = 0.0f;
-
-  for (size_t r = 0; r < P_Beams[0].size(); ++r)
-  {
-    for (size_t b = 0; b < this->nBeams; ++b)
-    {
-      float power = std::abs(P_Beams[b][r]);
-      if (power > max_power)
-      {
-        max_power = power;
-      }
-    }
-  }
-
-  float max_dB = 20.0f * log10(max_power + 1e-10f);
-  float min_dB = max_dB - 60.0f;
-
-  // With no returns, the per-bin and maximum powers share the epsilon floor.
-  // Normalizing it would draw a false full-white fan. Keep the black image
-  // instead; the raw -inf samples and positive-return rendering are unchanged.
-  for (int r = 0; max_power > 0.0f && r < ranges.size(); ++r)
-  {
-    // The last bin center may lie just beyond maxDistance. Render its
-    // overlapping half-cell at the outer edge without relabeling raw ranges.
-    if (ranges[r] - 0.5f * rangeRes > rangeMax)
-    {
-      continue;
-    }
     for (int b = 0; b < this->nBeams; ++b)
     {
-      const float range = ranges[r];
-      const float power = std::abs(P_Beams[this->nBeams - 1 - b][r]);
-      // No echo must stay black, including a frame with no finite returns.
-      // The logarithm epsilon otherwise maps an all-zero frame to full white.
-      const float power_dB =
-        power > 0.0f && std::isfinite(power) ? 20.0f * log10(power + 1e-10f) : min_dB;
-      int intensity = static_cast<int>(255.0f * (power_dB - min_dB) / (max_dB - min_dB));
-      const float begin = angles[b].begin + ThetaShift, end = angles[b].end + ThetaShift;
-      const float rad = static_cast<float>(radius) * std::min(range, rangeMax) / rangeMax;
-      // Assume angles are in image frame x-right, y-down
-      cv::ellipse(
-        Intensity_image, origin, cv::Size(rad, rad), 0.0, begin * 180.0 / M_PI, end * 180.0 / M_PI,
-        intensity, binThickness);
+      const float center = this->receiveAngles[b];
+      float begin = 0.0, end = 0.0;
+      if (b == 0)
+      {
+        end = (this->receiveAngles[b + 1] + center) / 2.0;
+        begin = 2 * center - end;
+      }
+      else if (b == this->nBeams - 1)
+      {
+        begin = angles[b - 1].end;
+        end = 2 * center - begin;
+      }
+      else
+      {
+        begin = angles[b - 1].end;
+        end = (this->receiveAngles[b + 1] + center) / 2.0;
+      }
+      angles.push_back(BearingEntry(begin, center, end));
     }
+
+    const float ThetaShift = 1.5 * M_PI;
+
+    float max_power = 0.0f;
+
+    for (size_t r = 0; r < P_Beams[0].size(); ++r)
+    {
+      for (size_t b = 0; b < this->nBeams; ++b)
+      {
+        float power = std::abs(P_Beams[b][r]);
+        if (power > max_power)
+        {
+          max_power = power;
+        }
+      }
+    }
+
+    float max_dB = 20.0f * log10(max_power + 1e-10f);
+    float min_dB = max_dB - 60.0f;
+
+    // With no returns, the per-bin and maximum powers share the epsilon floor.
+    // Normalizing it would draw a false full-white fan. Keep the black image
+    // instead; the raw -inf samples and positive-return rendering are unchanged.
+    for (int r = 0; max_power > 0.0f && r < ranges.size(); ++r)
+    {
+      // The last bin center may lie just beyond maxDistance. Render its
+      // overlapping half-cell at the outer edge without relabeling raw ranges.
+      if (ranges[r] - 0.5f * rangeRes > rangeMax)
+      {
+        continue;
+      }
+      for (int b = 0; b < this->nBeams; ++b)
+      {
+        const float range = ranges[r];
+        const float power = std::abs(P_Beams[this->nBeams - 1 - b][r]);
+        // No echo must stay black, including a frame with no finite returns.
+        // The logarithm epsilon otherwise maps an all-zero frame to full white.
+        const float power_dB =
+          power > 0.0f && std::isfinite(power) ? 20.0f * log10(power + 1e-10f) : min_dB;
+        int intensity = static_cast<int>(255.0f * (power_dB - min_dB) / (max_dB - min_dB));
+        const float begin = angles[b].begin + ThetaShift, end = angles[b].end + ThetaShift;
+        const float rad = static_cast<float>(radius) * std::min(range, rangeMax) / rangeMax;
+        // Assume angles are in image frame x-right, y-down
+        cv::ellipse(
+          Intensity_image, origin, cv::Size(rad, rad), 0.0, begin * 180.0 / M_PI,
+          end * 180.0 / M_PI, intensity, binThickness);
+      }
+    }
+
+    cv::Mat Itensity_image_color;
+    cv::applyColorMap(Intensity_image, Itensity_image_color, cv::COLORMAP_HOT);
+
+    this->sonarImgMsg.header.frame_id = this->frameName;
+    this->sonarImgMsg.header.stamp.sec = static_cast<int32_t>(capturedStamp.seconds());
+    this->sonarImgMsg.header.stamp.nanosec =
+      static_cast<uint32_t>(capturedStamp.nanoseconds() % 1000000000);
+
+    CopyImageToMessage(Itensity_image_color, sensor_msgs::image_encodings::BGR8, this->sonarImgMsg);
+    this->sonarImagePub->publish(this->sonarImgMsg);
   }
 
-  cv::Mat Itensity_image_color;
-  cv::applyColorMap(Intensity_image, Itensity_image_color, cv::COLORMAP_HOT);
+  if (this->normalImagePub)
+  {
+    this->normalImgMsg.header.frame_id = this->frameName;
+    this->normalImgMsg.header.stamp.sec = static_cast<int32_t>(capturedStamp.seconds());
+    this->normalImgMsg.header.stamp.nanosec =
+      static_cast<uint32_t>(capturedStamp.nanoseconds() % 1000000000);
 
-  this->sonarImgMsg.header.frame_id = this->frameName;
-  this->sonarImgMsg.header.stamp.sec = static_cast<int32_t>(capturedStamp.seconds());
-  this->sonarImgMsg.header.stamp.nanosec =
-    static_cast<uint32_t>(capturedStamp.nanoseconds() % 1000000000);
-
-  CopyImageToMessage(Itensity_image_color, sensor_msgs::image_encodings::BGR8, this->sonarImgMsg);
-  this->sonarImagePub->publish(this->sonarImgMsg);
-
-  this->normalImgMsg.header.frame_id = this->frameName;
-  this->normalImgMsg.header.stamp.sec = static_cast<int32_t>(capturedStamp.seconds());
-  this->normalImgMsg.header.stamp.nanosec =
-    static_cast<uint32_t>(capturedStamp.nanoseconds() % 1000000000);
-
-  cv::Mat normal_image8;
-  normal_image.convertTo(normal_image8, CV_8UC3, 255.0);
-  CopyImageToMessage(normal_image8, sensor_msgs::image_encodings::RGB8, this->normalImgMsg);
-  this->normalImagePub->publish(this->normalImgMsg);
+    cv::Mat normal_image8;
+    normal_image.convertTo(normal_image8, CV_8UC3, 255.0);
+    CopyImageToMessage(normal_image8, sensor_msgs::image_encodings::RGB8, this->normalImgMsg);
+    this->normalImagePub->publish(this->normalImgMsg);
+  }
 
   // ---------------------------------------- End of sonar calculation
 }

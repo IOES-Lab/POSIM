@@ -68,6 +68,8 @@ L'exemple demande 512 faisceaux horizontaux sur environ 130°, 300 rayons vertic
 | `pointCloudTopicName` | Suffixe du topic Gazebo du nuage de points | `point_cloud` | Identique |
 | `sonarImageRawTopicName` | Suffixe du topic ROS des échos bruts | `sonar_image_raw` | Identique |
 | `sonarImageTopicName` | Suffixe du topic ROS de l'image | `sonar_image` | Identique |
+| `publishSonarImage` | `false` désactive le publisher ROS de l'aperçu sonar et les traitements réservés à cet aperçu | true | Omis |
+| `publishNormalImage` | `false` désactive le publisher ROS de l'aperçu des normales de surface et les traitements réservés à cet aperçu | true | Omis |
 | `frameName` | Identifiant du repère optique | `forward_sonar_optical_link` | Identique |
 | `writeLog` | Écrire les CSV dans un répertoire propre à l'exécution | false | false |
 | `writeFrameInterval` | Nombre d'images entre deux écritures ; entier positif | 10 | 5 |
@@ -75,6 +77,8 @@ L'exemple demande 512 faisceaux horizontaux sur environ 130°, 300 rayons vertic
 | `plotScaler` | Lu et affiché, mais sans effet sur la génération de l'image | 10 | Non renseigné |
 
 Les modèles de sonar BlueView P900 et BlueROV2 Heavy fournis utilisent `sensorGain=1`. Doubler `sensorGain` double l'amplitude brute des échos, soit une hausse d'environ 6,02 dB. L'affichage couvre les 60 dB sous le maximum de chaque image. Le topic ROS brut publie le niveau `20 × log10(|return|)` en dB, sans normalisation. Les fichiers CSV contiennent les échos complexes.
+
+Ces deux booléens sont des paramètres SDF indépendants sous `<gz:multibeam_sonar><spec>`, lus au chargement, et non des commandes GUI utilisables à l'exécution. Pour fonctionner sans interface graphique ni ces aperçus, réglez les deux sur `false` ; la présence d'abonnés ne peut pas annuler ce réglage. La publication des échos bruts au format `ProjectedSonarImage` et les calculs acoustiques restent actifs et inchangés. Les normales de surface nécessaires à l'acoustique sont toujours calculées lorsque leur aperçu est désactivé. Le rendu Gazebo reste nécessaire.
 
 ### Topics et repères
 
