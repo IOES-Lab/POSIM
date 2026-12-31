@@ -25,7 +25,6 @@ find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(OpenCV REQUIRED)
-find_package(cv_bridge REQUIRED)
 find_package(marine_acoustic_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(wgpu_vendor 1.2.0 REQUIRED)
@@ -106,7 +105,6 @@ target_link_libraries(${PROJECT_NAME}
   ${OpenCV_LIBS}
   Eigen3::Eigen
   ${marine_acoustic_msgs_TARGETS}
-  cv_bridge::cv_bridge
 )
 
 if(TARGET gz-rendering::ogre2)
@@ -269,7 +267,7 @@ install(FILES config/fastdds_macos_local.xml
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_dependencies(
   gz-sim gz-sensors gz-msgs gz-transport gz-rendering
-  rclcpp sensor_msgs geometry_msgs OpenCV marine_acoustic_msgs cv_bridge
+  rclcpp sensor_msgs geometry_msgs OpenCV marine_acoustic_msgs
   Eigen3 wgpu_vendor
 )
 if(CUDAToolkit_FOUND)
